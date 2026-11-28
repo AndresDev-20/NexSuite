@@ -94,3 +94,45 @@
     animation: none;
   }
 }
+
+/* Fase 54.2: el aviso del recargo debajo de los pagos */
+.surcharge-note {
+  margin-top: 10px;
+}
+
+/* Fase 54.3: venta por financiera con % y cuota inicial */
+.finance-panel__sums {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, #3b82f6 28%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #3b82f6 8%, transparent);
+}
+
+.finance-panel__sums > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.finance-panel__sums dt { color: var(--color-text-muted); }
+.finance-panel__sums dd { margin: 0; font-weight: 600; }
+
+.finance-panel__owed {
+  padding-top: 6px;
+  margin-top: 2px;
+  border-top: 1px dashed color-mix(in srgb, #3b82f6 35%, transparent);
+}
+
+.finance-panel__owed dt,
+.finance-panel__owed dd {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+:root[data-theme="dark"] .finance-panel__owed dt,
+:root[data-theme="dark"] .finance-panel__owed dd { color: #93c5fd; }

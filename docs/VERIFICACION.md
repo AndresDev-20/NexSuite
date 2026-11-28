@@ -839,6 +839,25 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] En el detalle y el reporte, la venta vale $1.000.000 y el recargo sale aparte; la utilidad no lo incluye y a la caja solo entra el efectivo.
 - [ ] Lo mismo en Ventas → Pedidos por cobrar (Cobrar pedido).
 
+## 14.49 El recargo de la financiera sale de los pagos reales (Fase 54.2)
+
+- [ ] En Configuración → Medios de pago, Sistecrédito (y las demás financieras) tienen su % (por ejemplo 12 %).
+- [ ] Equipo de $3.300.000: Sistecrédito, «Crédito con Sistecrédito» $3.000.000 + Efectivo $660.000 → sale «Recargo de Sistecrédito: $360.000» y cobra $3.660.000.
+- [ ] Equipo de $1.000.000: Efectivo $200.000 + crédito $920.000 → recargo $120.000; cobra $1.120.000.
+- [ ] Todo por Sistecrédito: se puede cambiar el crédito a $1.120.000 (con el recargo adentro) y cobra.
+- [ ] Si el recargo pasa del % (Efectivo $300.000 + crédito $900.000 en un equipo de $1.000.000), no deja cobrar y dice el máximo.
+- [ ] En el detalle de la venta y en los reportes, la venta vale el precio del equipo y el recargo sale aparte; la utilidad no lo incluye.
+- [ ] Al cerrar la caja, el efectivo esperado incluye todo el efectivo que dio el cliente ($660.000 o $200.000).
+- [ ] En Pagos por medio, Sistecrédito muestra el crédito real de cada venta ($3.000.000, $920.000).
+- [ ] Lo mismo al cobrar un pedido de la tablet.
+
+## 14.50 Buscar por IMEI al vender (Fase 58.2)
+
+- [ ] En Vender, escribir los últimos 6 dígitos de un IMEI disponible: sale el celular con su IMEI; al tocarlo entra al carrito con ese IMEI.
+- [ ] Escribir o escanear el IMEI completo y Enter: entra directo.
+- [ ] En Pedido a caja (tablet), lo mismo: se busca por IMEI completo o por una parte.
+- [ ] Un IMEI apartado en otro pedido o de otra sucursal no aparece.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

@@ -1,130 +1,75 @@
 import Field from "../../../components/forms/Field/Field";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
-import { NO_SURCHARGE, paymentLabel, surchargeOf, takesSurcharge } from "./paymentMethods";
+import { paymentLabel, surchargeOf, takesSurcharge } from "./paymentMethods";
+import PaymentMethodSelect from "./PaymentMethodSelect";
+import "./installments.css";
 import "./surcharge.css";
 
 /*
- * Recargo de las financieras (Fase 54): se suma solo a lo que paga ese medio; el % viene del medio (Configuración →
- * Medios de pago) y el vendedor lo puede cambiar. No entra a la caja ni es utilidad: el servidor guarda el total de
- * la venta sin él y el recargo aparte.
+ * Recargo de las financieras (Fase 54.2, 2026-11-28): el cajero mete los pagos reales —lo que dio el cliente y el
+ * crédito real con la financiera— y lo que pase del precio de la venta es el recargo. No es ganancia (la venta queda en
+ * el precio) y tiene tope: el % de la financiera (Configuración → Medios de pago) sobre el precio. El servidor hace la
+ * misma cuenta al cobrar. Antes (54 y 54.1) el % se le sumaba a lo de la financiera; así no cuadraba cuando el cliente
+ * pagaba el recargo en efectivo.
  */
 const cents = (value) => Math.round(Number(value || 0) * 100);
 
-/** % del pago: el que escribió el vendedor o, si no, el del medio. */
-export const percentOf = (payment) => {
-  if (NO_SURCHARGE.includes(payment.method)) return 0;
-  if (payment.surcharge !== undefined && payment.surcharge !== "") return Math.min(Math.max(Number(payment.surcharge) || 0, 0), 100);
-  return surchargeOf(payment.method);
+/**
+ * El recargo de la venta según los pagos (todo en centavos). payments: los efectivos; total: el precio de la venta.
+ * Devuelve { surcharge, over, percent, cap, names }: surcharge es lo que pasa del precio con una financiera (dentro del
+ * tope); over, lo que pasa sin financiera o por encima del tope (no deja cobrar).
+ */
+export const realSurchargeOf = (payments, total, percentOverride = null) => {
+  const paid = payments.reduce((sum, payment) => sum + cents(payment.amount), 0);
+  const extra = paid - total;
+  const financed = payments.filter((payment) => takesSurcharge(payment.method));
+  // Fase 54.3: con el % que se puso en la venta por financiera; si no, el configurado en el medio
+  const percent = financed.length === 0 ? 0 : percentOverride !== null ? percentOverride : Math.max(...financed.map((payment) => surchargeOf(payment.method)));
+  const cap = Math.round((total * percent) / 100);
+  const names = [...new Set(financed.map((payment) => paymentLabel(payment.method)))].join(" y ");
+  if (extra <= 0) return { surcharge: 0, over: 0, percent, cap, names };
+  if (financed.length > 0 && extra <= cap) return { surcharge: extra, over: 0, percent, cap, names };
+  return { surcharge: 0, over: extra, percent, cap, names };
 };
 
-/** Recargo del pago, en centavos. */
-export const surchargeCents = (payment) => Math.round((cents(payment.amount) * percentOf(payment)) / 100);
-
-/*
- * Fase 54.1 (2026-11-27): con una financiera que lleva recargo, el cajero escribe lo que paga la financiera (lo que
- * le muestra Addi o Sistecrédito, ya con el recargo) en payment.gross, y la parte de la venta sale de ahí:
- * parte = paga ÷ (1 + % / 100). Así no se suma el recargo dos veces.
- */
-const ROUNDING_CENTS = 10000; // hasta $100 de diferencia por redondeo se ajustan solos
-
-/** ¿Este pago se escribe «con recargo»? (financiera o medio con % y más de un pago). */
-export const writesGross = (payment) => percentOf(payment) > 0;
-
-/** El pago con su parte de la venta calculada desde lo que paga la financiera (si lo escribieron así). */
-export const withSaleAmount = (payment) => {
-  if (payment.gross === undefined || !writesGross(payment)) return payment;
-  const gross = cents(payment.gross);
-  const base = Math.round((gross * 100) / (100 + percentOf(payment)));
-  return { ...payment, amount: gross > 0 ? String(base / 100) : "" };
+/** El problema de los pagos que pasan el precio (para la lista de «antes de cobrar»). */
+export const overProblem = (info) => {
+  if (info.over <= 0) return null;
+  const over = formatCurrency(info.over / 100);
+  if (!info.names) return `Los pagos pasan el total por ${over}.`;
+  if (info.percent <= 0) return `Los pagos pasan el total por ${over}: ${info.names} no tiene % de recargo en Configuración → Medios de pago.`;
+  return `Los pagos pasan el total por ${over}: el recargo de ${info.names} es máximo ${info.percent} % del precio (${formatCurrency(info.cap / 100)}).`;
 };
 
 /**
- * Si lo escrito con recargo deja la venta descuadrada solo por el redondeo (hasta $100), el pago con recargo absorbe
- * la diferencia. payments: los efectivos (con amount ya calculado); total en centavos. Devuelve { payments, adjusted }.
+ * El valor de un pago. Con una financiera es el crédito real (si el crédito trae el recargo adentro, con el recargo);
+ * con un solo pago por financiera también se puede cambiar. onChange(cambios del pago).
  */
-export const settleRounding = (payments, total) => {
-  const grossPayments = payments.filter((payment) => payment.gross !== undefined && writesGross(payment));
-  if (grossPayments.length !== 1 || payments.length < 2) return { payments, adjusted: 0 };
-  const gap = total - payments.reduce((sum, payment) => sum + cents(payment.amount), 0);
-  if (gap === 0 || Math.abs(gap) > ROUNDING_CENTS) return { payments, adjusted: 0 };
-  const target = grossPayments[0];
-  return {
-    adjusted: gap,
-    payments: payments.map((payment) => (payment.key === target.key ? { ...payment, amount: String((cents(payment.amount) + gap) / 100) } : payment)),
-  };
-};
+export const PaymentAmountField = ({ payment, readOnly, onChange }) => (
+  <Field
+    label={takesSurcharge(payment.method) ? `Crédito con ${paymentLabel(payment.method)}` : "Valor"}
+    inputMode="decimal"
+    autoComplete="off"
+    maxLength={12}
+    readOnly={readOnly}
+    onInput={sanitizeDecimal}
+    value={payment.amount}
+    hint={takesSurcharge(payment.method) && !readOnly ? "Lo que presta la financiera, tal cual" : undefined}
+    onChange={(event) => onChange({ amount: event.target.value, custom: true })}
+  />
+);
 
-/** Lo que paga la financiera (parte de la venta + recargo), en pesos, para mostrar en el campo. */
-const grossText = (payment, readOnly) => {
-  // Con un solo pago el valor lo pone la venta: lo escrito antes no cuenta
-  if (payment.gross !== undefined && !readOnly) return payment.gross;
-  return cents(payment.amount) > 0 ? String((cents(payment.amount) + surchargeCents(payment)) / 100) : "";
-};
-
-/**
- * El campo del valor de un pago. Con recargo dice «Addi paga (con recargo)» y se escribe lo que paga la financiera;
- * sin recargo, «Valor» (la parte de la venta), como siempre. onChange(cambios del pago).
- */
-export const PaymentAmountField = ({ payment, readOnly, onChange }) =>
-  writesGross(payment) ? (
-    <Field
-      label={`${paymentLabel(payment.method)} paga (con recargo)`}
-      inputMode="decimal"
-      autoComplete="off"
-      maxLength={12}
-      readOnly={readOnly}
-      onInput={sanitizeDecimal}
-      value={grossText(payment, readOnly)}
-      onChange={(event) => onChange({ gross: event.target.value })}
-    />
-  ) : (
-    <Field
-      label="Valor"
-      inputMode="decimal"
-      autoComplete="off"
-      maxLength={12}
-      readOnly={readOnly}
-      onInput={sanitizeDecimal}
-      value={payment.amount}
-      onChange={(event) => onChange({ amount: event.target.value, gross: undefined })}
-    />
-  );
-
-/** Para el envío al servidor: solo si lleva recargo. */
-export const surchargePayload = (payment) => {
-  const percent = percentOf(payment);
-  return percent > 0 ? { surchargepercent: percent } : {};
-};
-
-/** Campo «% recargo» del pago y lo que cobra la financiera. onChange(texto). */
-export const SurchargeField = ({ payment, onChange }) => {
-  if (!takesSurcharge(payment.method) && !(Number(payment.surcharge) > 0)) return null;
-  const percent = percentOf(payment);
-  const extra = surchargeCents(payment);
-  return (
-    <div className="surcharge-field">
-      <Field
-        label="% recargo"
-        inputMode="decimal"
-        autoComplete="off"
-        maxLength={6}
-        placeholder={String(surchargeOf(payment.method))}
-        value={payment.surcharge ?? String(surchargeOf(payment.method))}
-        onInput={sanitizeDecimal}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {percent > 0 && cents(payment.amount) > 0 && (
-        <p className="surcharge-field__total" key={extra}>
-          Parte de la venta <strong>{formatCurrency(cents(payment.amount) / 100)}</strong>
-          <small>
-            Recargo {percent} %: + {formatCurrency(extra / 100)} · {paymentLabel(payment.method)} paga {formatCurrency((cents(payment.amount) + extra) / 100)} · no entra a la caja ni es ganancia
-          </small>
-        </p>
-      )}
-    </div>
-  );
-};
+/** El aviso del recargo debajo de los pagos: cuánto es, qué % del precio y que no es ganancia. */
+export const RealSurchargeNote = ({ info, total }) =>
+  info.surcharge > 0 ? (
+    <p className="surcharge-field__total surcharge-note" role="status" key={info.surcharge}>
+      Recargo de {info.names}: <strong>{formatCurrency(info.surcharge / 100)}</strong>
+      <small>
+        {total > 0 ? `${((info.surcharge * 100) / total).toLocaleString("es-CO", { maximumFractionDigits: 1 })} % del precio` : ""} · máximo {info.percent} % ({formatCurrency(info.cap / 100)}) · no es ganancia
+      </small>
+    </p>
+  ) : null;
 
 /** Filas del resumen: el recargo y el total que paga el cliente. surcharge y total en centavos. */
 export const SurchargeTotals = ({ surcharge, total }) =>
@@ -140,3 +85,110 @@ export const SurchargeTotals = ({ surcharge, total }) =>
       </div>
     </>
   ) : null;
+
+/*
+ * Fase 54.3 (2026-11-28, reunión con Carlos): venta por una financiera con % y cuota inicial, como la hace él.
+ * Precio $2.400.000 · Addi 10 % → recargo $240.000 (sobre el precio) → total $2.640.000 · cuota inicial $640.000 en
+ * efectivo (entra a la caja) · Addi paga $2.000.000. La venta queda en el precio: la ganancia es precio − costo y el
+ * recargo va aparte (no es ganancia).
+ */
+
+/** % de recargo de la venta por financiera: el que escribió el vendedor o, si no, el del medio. */
+export const financePercentOf = (payment) => {
+  if (payment.surcharge !== undefined && payment.surcharge !== "") return Math.min(Math.max(Number(payment.surcharge) || 0, 0), 100);
+  return surchargeOf(payment.method);
+};
+
+/**
+ * Los pagos de una venta por financiera con cuota inicial. total y todo en centavos. Devuelve { payments, percent,
+ * surcharge, downCents, financed }: la cuota inicial (con su medio) y lo que paga la financiera (precio + recargo − cuota).
+ */
+export const financePayments = (payment, total, down) => {
+  const percent = financePercentOf(payment);
+  const surcharge = Math.round((total * percent) / 100);
+  const downCents = Math.min(cents(down.amount), total + surcharge);
+  const financed = total + surcharge - downCents;
+  return {
+    percent,
+    surcharge,
+    downCents,
+    financed,
+    payments: [
+      ...(downCents > 0 ? [{ key: "down", method: down.method, amount: String(downCents / 100), received: down.received, reference: down.reference }] : []),
+      { ...payment, amount: financed > 0 ? String(financed / 100) : "" },
+    ],
+  };
+};
+
+/**
+ * El bloque de la venta por financiera: % de recargo, cuota inicial (medio, valor, recibido o referencia), la
+ * referencia de la financiera y las cuentas. methodControl: el selector del medio (para cambiarlo).
+ */
+export const FinancePanel = ({ payment, total, plan, down, onDownChange, onChange, methodControl }) => {
+  const name = paymentLabel(payment.method);
+  return (
+    <section className="credit-panel finance-panel" aria-label={`Venta por ${name}`}>
+      <header className="credit-panel__head">
+        <div>
+          <p className="credit-panel__title">Venta por {name}</p>
+          <p className="credit-panel__meta">El recargo va sobre el precio y no es ganancia.</p>
+        </div>
+        {methodControl}
+      </header>
+
+      <div className="credit-panel__row">
+        <Field
+          label="% recargo"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={6}
+          placeholder={String(surchargeOf(payment.method))}
+          onInput={sanitizeDecimal}
+          value={payment.surcharge ?? String(surchargeOf(payment.method))}
+          onChange={(event) => onChange({ surcharge: event.target.value })}
+        />
+        <Field label={`Referencia de ${name}`} autoComplete="off" maxLength={100} placeholder="Nº del crédito" value={payment.reference} onChange={(event) => onChange({ reference: event.target.value })} />
+      </div>
+
+      <div className="credit-panel__step">
+        <p className="credit-panel__step-title">
+          Cuota inicial <span className="credit-panel__step-hint">lo que el cliente da hoy (entra a la caja)</span>
+        </p>
+        <div className="credit-panel__row">
+          <PaymentMethodSelect use="pay" label="Medio" value={down.method} onChange={(event) => onDownChange({ ...down, method: event.target.value, received: "", reference: "" })} />
+          <Field label="Valor" inputMode="decimal" autoComplete="off" maxLength={12} placeholder="0" onInput={sanitizeDecimal} value={down.amount} onChange={(event) => onDownChange({ ...down, amount: event.target.value })} />
+          {down.method === "efectivo" ? (
+            <Field label="Recibido" inputMode="decimal" autoComplete="off" maxLength={12} placeholder="Con cuánto paga" onInput={sanitizeDecimal} value={down.received} onChange={(event) => onDownChange({ ...down, received: event.target.value })} />
+          ) : (
+            <Field label="Referencia" autoComplete="off" maxLength={100} placeholder="Nº de la transacción" value={down.reference} onChange={(event) => onDownChange({ ...down, reference: event.target.value })} />
+          )}
+        </div>
+      </div>
+
+      <dl className="finance-panel__sums">
+        <div>
+          <dt>Precio (la venta)</dt>
+          <dd>{formatCurrency(total / 100)}</dd>
+        </div>
+        <div>
+          <dt>Recargo {plan.percent} % · no es ganancia</dt>
+          <dd>+ {formatCurrency(plan.surcharge / 100)}</dd>
+        </div>
+        <div>
+          <dt>Total con recargo</dt>
+          <dd>{formatCurrency((total + plan.surcharge) / 100)}</dd>
+        </div>
+        {plan.downCents > 0 && (
+          <div>
+            <dt>Cuota inicial</dt>
+            <dd>− {formatCurrency(plan.downCents / 100)}</dd>
+          </div>
+        )}
+        <div className="finance-panel__owed">
+          <dt>{name} paga</dt>
+          <dd key={plan.financed}>{formatCurrency(plan.financed / 100)}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+};

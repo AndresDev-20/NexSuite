@@ -7,7 +7,7 @@ import Modal from "../../../components/feadback/Modal/Modal";
 import { FormActions } from "../../../components/forms/FormLayout/FormLayout";
 import { pickSession, rememberSession, sessionOptions } from "../../sales/sales/useOpenRegisters";
 import { FINANCED_METHODS, FINANCED_PROBLEM, newSaleKey } from "../../sales/sales/useSales";
-import { usePaymentMethods } from "../../sales/sales/paymentMethods";
+import { takesSurcharge, usePaymentMethods } from "../../sales/sales/paymentMethods";
 import { emptyPlan, planPayload, planProblems } from "../../sales/sales/InstallmentsEditor";
 import { CreditPanel, buildPayments, creditAccess, downProblems, emptyDown } from "../../sales/sales/downPayment";
 import usePermissions from "../../auth/usePermissions";
@@ -19,7 +19,7 @@ import UnitPickerModal from "../../sales/PosPage/UnitPickerModal";
 import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../../sales/offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../../sales/sales/imeiCustomer";
-import { PaymentAmountField, settleRounding, withSaleAmount, SurchargeField, surchargeCents, surchargePayload } from "../../sales/sales/surcharge";
+import { PaymentAmountField, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
 
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const pesos = (value) => value / 100;
@@ -49,14 +49,14 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
 
   const total = Math.max(cents(order.total) - offers.savings, 0);
   const singlePayment = payments.length === 1;
-  // Fase 54.1: con recargo se escribe lo que paga la financiera; la parte de la venta sale de ahí (y el redondeo se ajusta)
-  const built = buildPayments({ payments: payments.map(withSaleAmount), total, down });
-  const { creditOnly } = built;
-  const { payments: effectivePayments, adjusted: roundingAdjusted } = settleRounding(built.effectivePayments, total);
+  const { effectivePayments: built, creditOnly } = buildPayments({ payments, total, down });
+  // Fase 54.2: con un solo pago por financiera se escribe el crédito real (puede traer el recargo adentro)
+  const effectivePayments = singlePayment && takesSurcharge(payments[0].method) && payments[0].custom ? [{ ...built[0], amount: payments[0].amount }] : built;
   const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount), 0);
-  const pending = total - paid;
-  // Fase 54: recargo de las financieras (aparte: no entra a la caja ni es ganancia)
-  const surchargeTotal = effectivePayments.reduce((sum, payment) => sum + surchargeCents(payment), 0);
+  // Fase 54.2: lo que pase del precio con una financiera es su recargo (hasta su %): aparte, no entra a la ganancia
+  const surchargeInfo = realSurchargeOf(effectivePayments, total);
+  const surchargeTotal = surchargeInfo.surcharge;
+  const pending = total + surchargeTotal - paid;
 
   const customer = customers.find((item) => String(item.id) === customerId) ?? null;
   const { canCredit, overLimit, problem: creditProblem } = creditAccess(customer, can("sales.credit-override"));
@@ -65,7 +65,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   const methods = saleMethods.filter((method) => method.value !== "credito" || canCredit);
 
   const updatePayment = (key, changes) => setPayments((current) => current.map((payment) => (payment.key === key ? { ...payment, ...changes } : payment)));
-  const addPayment = () => setPayments([...effectivePayments.map((payment) => (singlePayment ? { ...payment, gross: undefined } : payment)), emptyPayment("transferencia", pending > 0 ? String(pesos(pending)) : "")]);
+  const addPayment = () => setPayments([...effectivePayments.map((payment) => (singlePayment ? { ...payment, custom: undefined } : payment)), emptyPayment("transferencia", pending > 0 ? String(pesos(pending)) : "")]);
   const removePayment = (key) => setPayments((current) => current.filter((payment) => payment.key !== key));
 
   const cashPayment = effectivePayments.find((payment) => payment.method === "efectivo");
@@ -81,7 +81,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   if (!offersReady) problems.push("Calculando las ofertas… un momento.");
   problems.push(...gifts.problems);
   if (!sessionId) problems.push("Elige la caja donde se cobra.");
-  if (pending !== 0) problems.push(pending > 0 ? `Faltan ${formatCurrency(pesos(pending))} por pagar.` : `Los pagos pasan el total por ${formatCurrency(pesos(-pending))}.`);
+  if (pending !== 0) problems.push(pending > 0 ? `Faltan ${formatCurrency(pesos(pending))} por pagar.` : overProblem(surchargeInfo));
   if (payments.some((payment) => payment.method === "credito") && !canCredit) problems.push("Para fiar elige un cliente con cupo.");
   if (credit > 0 && creditProblem) problems.push(creditProblem);
   if (credit > 0 && effectivePayments.some((payment) => FINANCED_METHODS.includes(payment.method))) problems.push(FINANCED_PROBLEM);
@@ -106,7 +106,6 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
               amount: Number(payment.amount),
               ...(payment.method === "efectivo" && payment.received && { received: Number(payment.received) }),
               ...(payment.reference.trim() && { reference: payment.reference.trim() }),
-              ...surchargePayload(payment),
             })),
           ...(gifts.items.length > 0 && { gifts: gifts.items }),
           ...planPayload(plan, pesos(credit), customer?.creditDays),
@@ -225,8 +224,8 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
       <ul className="pos__payments">
         {effectivePayments.map((payment) => (
           <li className="pos__payment" key={payment.key}>
-            <Select label="Medio" options={methods} value={payment.method} onChange={(event) => updatePayment(payment.key, { method: event.target.value, received: "", reference: "", surcharge: undefined, gross: undefined })} />
-            <PaymentAmountField payment={payment} readOnly={singlePayment} onChange={(changes) => updatePayment(payment.key, changes)} />
+            <Select label="Medio" options={methods} value={payment.method} onChange={(event) => updatePayment(payment.key, { method: event.target.value, received: "", reference: "", custom: undefined })} />
+            <PaymentAmountField payment={payment} readOnly={singlePayment && !takesSurcharge(payment.method)} onChange={(changes) => updatePayment(payment.key, changes)} />
             {payment.method === "efectivo" ? (
               <Field
                 label="Recibido"
@@ -252,10 +251,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
                 Queda fiado a {customer?.name}.{overLimit && " Sin cupo: con tu permiso «Fiar sin cupo»."}
               </p>
             )}
-            <SurchargeField payment={payment} onChange={(value) => updatePayment(payment.key, { surcharge: value })} />
-            {roundingAdjusted !== 0 && payment.gross !== undefined && (
-              <p className="pos__hint">Se ajustaron {formatCurrency(Math.round(Math.abs(roundingAdjusted) / 100))} por redondeo en la parte de la venta.</p>
-            )}
+
             {!singlePayment && (
               <button type="button" className="pos__remove" aria-label="Quitar este pago" onClick={() => removePayment(payment.key)}>
                 <Icon name="x" />
@@ -277,6 +273,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
             Cambios: <strong>{formatCurrency(pesos(change))}</strong>
           </p>
         )}
+        <RealSurchargeNote info={surchargeInfo} total={total} />
         {!singlePayment && pending !== 0 && (
           <p className={`pos__pending ${pending < 0 ? "pos__pending--over" : ""}`.trim()}>
             {pending > 0 ? `Falta ${formatCurrency(pesos(pending))}` : `Sobra ${formatCurrency(pesos(-pending))}`}

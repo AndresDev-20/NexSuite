@@ -11,6 +11,7 @@ import { FormActions } from "../../../components/forms/FormLayout/FormLayout";
 import useActiveBranch from "../../branches/useActiveBranch";
 import { normalizeProduct } from "../../inventory/products/useProducts";
 import UnitPickerModal from "../../sales/PosPage/UnitPickerModal";
+import { ImeiMatches, exactUnit, unitForCart, useImeiMatches } from "../../sales/sales/imeiSearch";
 import { OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
 import { useCartOffers } from "../../sales/offers/cartOffersLogic";
 import NewCustomerButton from "../../sales/customers/NewCustomerButton";
@@ -154,18 +155,26 @@ const OrderPage = () => {
     if (!term) return [];
     return products.items.filter((product) => normalizeText(`${product.name} ${product.sku} ${product.barcode}`).includes(term)).slice(0, MAX_RESULTS);
   }, [products.items, query]);
+  // IMEI mientras se escribe (completo o una parte): las unidades disponibles de la sucursal, sin las apartadas
+  const { matches: imeiMatches, searching: imeiSearching } = useImeiMatches(branchId, query);
 
   const updateLine = (productId, changes) => setLines((current) => current.map((line) => (line.productId === productId ? { ...line, ...changes } : line)));
   const removeLine = (productId) => setLines((current) => current.filter((line) => line.productId !== productId));
 
-  const addProduct = (product) => {
+  const addProduct = (product, units = null) => {
     setError("");
     const existing = lines.find((line) => line.productId === product.id);
     const free = freeOf(product);
     if (product.hasSerial) {
       const line = existing ?? { productId: product.id, name: product.name, price: product.salePrice, hasSerial: true, available: free, units: [] };
-      if (!existing) setLines((current) => [...current, line]);
-      setPicking(line);
+      if (units) {
+        // Con el IMEI ya elegido (buscado por IMEI): se agrega sin abrir la lista
+        const merged = [...line.units, ...units.filter((unit) => !line.units.some((current) => current.id === unit.id))];
+        setLines((current) => (existing ? current.map((item) => (item.productId === product.id ? { ...item, units: merged } : item)) : [...current, { ...line, units: merged }]));
+      } else {
+        if (!existing) setLines((current) => [...current, line]);
+        setPicking(line);
+      }
     } else if (existing) {
       updateLine(product.id, { quantity: String(Math.min(Number(existing.quantity || 0) + 1, existing.available)) });
     } else {
@@ -181,6 +190,11 @@ const OrderPage = () => {
     const exact = products.items.find((product) => [product.barcode, product.sku].some((code) => code && code.toUpperCase() === text.toUpperCase()));
     if (exact) return addProduct(exact);
     if (results.length === 1) return addProduct(results[0]);
+    // El IMEI encontrado mientras escribía (exacto, o el único que coincide)
+    const typed = exactUnit(imeiMatches, text) ?? (imeiMatches.length === 1 ? imeiMatches[0] : null);
+    const typedProduct = typed && products.items.find((item) => item.id === typed.idproduct);
+    if (typedProduct) return addProduct(typedProduct, [unitForCart(typed)]);
+    if (text) setError(`No se encontró "${text}" en esta sucursal.`);
   };
 
   const step = (line, delta) => updateLine(line.productId, { quantity: String(Math.min(Math.max(lineQuantity(line) + delta, 1), line.available)) });
@@ -312,7 +326,7 @@ const OrderPage = () => {
               ref={searchRef}
               className="pos__search-input"
               autoComplete="off"
-              placeholder="Nombre, SKU o código de barras"
+              placeholder="Nombre, SKU, código de barras o IMEI"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -323,7 +337,15 @@ const OrderPage = () => {
           </div>
           {products.loading && <p className="pos__hint">Cargando productos…</p>}
           {products.error && <p className="pos__error">{products.error}</p>}
-          {query.trim() && !products.loading && results.length === 0 && <p className="pos__hint">Ningún producto coincide.</p>}
+          {query.trim() && !products.loading && results.length === 0 && imeiMatches.length === 0 && (
+            <p className="pos__hint">{imeiSearching ? "Buscando el IMEI…" : "Ningún producto ni IMEI coincide."}</p>
+          )}
+          <ImeiMatches
+            matches={imeiMatches}
+            productOf={(id) => products.items.find((item) => item.id === id)}
+            inCart={(unitId) => lines.some((line) => line.units.some((unit) => unit.id === unitId))}
+            onPick={(unit, product) => addProduct(product, [unitForCart(unit)])}
+          />
           {results.length > 0 && (
             <ul className="pos__results">
               {results.map((product) => {

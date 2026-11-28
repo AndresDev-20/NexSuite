@@ -17,7 +17,7 @@ import { CreditPanel, buildPayments, creditAccess, downProblems, emptyDown } fro
 import useOpenRegisters, { pickSession, rememberSession, sessionOptions } from "../sales/useOpenRegisters";
 import { useReservedQuantities } from "../../saleOrders/useSaleOrders";
 import useSales, { FINANCED_METHODS, FINANCED_PROBLEM, newSaleKey } from "../sales/useSales";
-import { usePaymentMethods } from "../sales/paymentMethods";
+import { isFinancedMethod, takesSurcharge, usePaymentMethods } from "../sales/paymentMethods";
 import { unwrap } from "../../../utils/apiResponse";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
@@ -25,12 +25,13 @@ import normalizeText from "../../../utils/normalizeText";
 import { sanitizeDecimal } from "../../../utils/validators";
 import SaleDoneModal from "./SaleDoneModal";
 import UnitPickerModal from "./UnitPickerModal";
+import { ImeiMatches, exactUnit, unitForCart, useImeiMatches } from "../sales/imeiSearch";
 import LayawayCreateModal from "../layaways/LayawayCreateModal";
 import LayawayDetailModal from "../layaways/LayawayDetailModal";
 import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../sales/imeiCustomer";
-import { PaymentAmountField, settleRounding, withSaleAmount, SurchargeField, SurchargeTotals, surchargeCents, surchargePayload } from "../sales/surcharge";
+import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
 import "../../../styles/listPage.css";
 import "./pos.css";
 
@@ -133,6 +134,8 @@ const PosPage = () => {
       .filter((product) => normalizeText(`${product.name} ${product.sku} ${product.barcode}`).includes(term))
       .slice(0, MAX_RESULTS);
   }, [products.items, query]);
+  // IMEI mientras se escribe (completo o una parte): las unidades disponibles de la sucursal
+  const { matches: imeiMatches, searching: imeiSearching } = useImeiMatches(branchId, query);
 
   const inCart = (productId) => lines.find((line) => line.productId === productId);
 
@@ -169,6 +172,10 @@ const PosPage = () => {
     const exact = products.items.find((product) => [product.barcode, product.sku].some((code) => code && code.toUpperCase() === text.toUpperCase()));
     if (exact) return addProduct(exact);
     if (results.length === 1) return addProduct(results[0]);
+    // El IMEI ya encontrado mientras escribía (exacto, o el único que coincide)
+    const typed = exactUnit(imeiMatches, text) ?? (imeiMatches.length === 1 ? imeiMatches[0] : null);
+    const typedProduct = typed && products.items.find((item) => item.id === typed.idproduct);
+    if (typedProduct) return addProduct(typedProduct, [unitForCart(typed)]);
 
     // ¿Un IMEI? Se busca la unidad disponible en la sucursal y se agrega con su producto
     try {
@@ -213,14 +220,17 @@ const PosPage = () => {
   // Con un solo pago, su valor es el total (se calcula al mostrar, no se guarda aparte); si es fiado,
   // la cuota inicial va primero y lo fiado es el resto
   const singlePayment = payments.length === 1;
-  // Fase 54.1: con recargo se escribe lo que paga la financiera; la parte de la venta sale de ahí (y el redondeo se ajusta)
-  const built = buildPayments({ payments: payments.map(withSaleAmount), total, down });
-  const { creditOnly } = built;
-  const { payments: effectivePayments, adjusted: roundingAdjusted } = settleRounding(built.effectivePayments, total);
+  const { effectivePayments: built, creditOnly } = buildPayments({ payments, total, down });
+  // Fase 54.3: un solo pago por financiera (crédito): % de recargo sobre el precio y cuota inicial (entra a la caja);
+  // la financiera paga el resto. La venta queda en el precio: el recargo va aparte y no es ganancia
+  const finance = singlePayment && isFinancedMethod(payments[0].method) ? financePayments(payments[0], total, down) : null;
+  // Fase 54.2: con un solo pago de otro medio con recargo se escribe el valor real
+  const effectivePayments = finance ? finance.payments : singlePayment && takesSurcharge(payments[0].method) && payments[0].custom ? [{ ...built[0], amount: payments[0].amount }] : built;
   const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount), 0);
-  const pending = total - paid;
-  // Fase 54: recargo de las financieras (aparte del total: no entra a la caja ni es ganancia)
-  const surchargeTotal = effectivePayments.reduce((sum, payment) => sum + surchargeCents(payment), 0);
+  // Fase 54.2: lo que pase del precio con una financiera es su recargo (hasta su %): aparte, no entra a la ganancia
+  const surchargeInfo = realSurchargeOf(effectivePayments, total, finance ? finance.percent : null);
+  const surchargeTotal = surchargeInfo.surcharge;
+  const pending = total + surchargeTotal - paid;
 
   const customer = customers.find((item) => String(item.id) === customerId) ?? null;
   // Con cupo, o sin cupo con «Fiar sin cupo» (19.3)
@@ -231,7 +241,7 @@ const PosPage = () => {
 
   const updatePayment = (key, changes) => setPayments((current) => current.map((payment) => (payment.key === key ? { ...payment, ...changes } : payment)));
   // Al pasar de uno a varios medios, el primero conserva el total para que se reparta a mano
-  const addPayment = () => setPayments([...effectivePayments.map((payment) => (singlePayment ? { ...payment, gross: undefined } : payment)), emptyPayment("transferencia", pending > 0 ? String(pesos(pending)) : "")]);
+  const addPayment = () => setPayments([...effectivePayments.map((payment) => (singlePayment ? { ...payment, custom: undefined } : payment)), emptyPayment("transferencia", pending > 0 ? String(pesos(pending)) : "")]);
   const removePayment = (key) => setPayments((current) => current.filter((payment) => payment.key !== key));
 
   const cashPayment = effectivePayments.find((payment) => payment.method === "efectivo");
@@ -255,11 +265,12 @@ const PosPage = () => {
   });
   if (!offersReady) problems.push("Calculando las ofertas… un momento.");
   problems.push(...gifts.problems);
-  if (total > 0 && pending !== 0) problems.push(pending > 0 ? `Faltan ${formatCurrency(pesos(pending))} por pagar.` : `Los pagos pasan el total por ${formatCurrency(pesos(-pending))}.`);
+  if (total > 0 && pending !== 0) problems.push(pending > 0 ? `Faltan ${formatCurrency(pesos(pending))} por pagar.` : overProblem(surchargeInfo));
   if (payments.some((payment) => payment.method === "credito") && !canCredit) problems.push("Para fiar elige un cliente con cupo.");
   if (credit > 0 && creditProblem) problems.push(creditProblem);
   if (credit > 0 && effectivePayments.some((payment) => FINANCED_METHODS.includes(payment.method))) problems.push(FINANCED_PROBLEM);
   problems.push(...downProblems(down, total, creditOnly));
+  if (finance && total > 0 && finance.financed <= 0) problems.push("La cuota inicial cubre todo: si paga todo hoy, cambia el medio de pago.");
   if (cashPayment && cashPayment.received && change < 0) problems.push("Lo recibido en efectivo no alcanza.");
   if (!sellerId) problems.push("Elige quién hizo la venta (vendedor).");
   problems.push(...planProblems(plan, pesos(credit), customer?.creditDays));
@@ -308,8 +319,9 @@ const PosPage = () => {
             amount: Number(payment.amount),
             ...(payment.method === "efectivo" && payment.received && { received: Number(payment.received) }),
             ...(payment.reference.trim() && { reference: payment.reference.trim() }),
-            ...surchargePayload(payment),
           })),
+        // Fase 54.3: el % de la financiera que se puso en la venta (el servidor lo usa de tope del recargo)
+        ...(finance && { financepercent: finance.percent }),
         ...planPayload(plan, pesos(credit), customer?.creditDays),
         ...(notes.trim() && { notes: notes.trim() }),
       });
@@ -489,7 +501,15 @@ const PosPage = () => {
 
           {products.loading && <p className="pos__hint">Cargando productos…</p>}
           {products.error && <p className="pos__error">{products.error}</p>}
-          {query.trim() && !products.loading && results.length === 0 && <p className="pos__hint">Ningún producto coincide. Si es un IMEI, presiona Enter.</p>}
+          {query.trim() && !products.loading && results.length === 0 && imeiMatches.length === 0 && (
+            <p className="pos__hint">{imeiSearching ? "Buscando el IMEI…" : "Ningún producto ni IMEI coincide."}</p>
+          )}
+          <ImeiMatches
+            matches={imeiMatches}
+            productOf={(id) => products.items.find((item) => item.id === id)}
+            inCart={(unitId) => lines.some((line) => line.units.some((unit) => unit.id === unitId))}
+            onPick={(unit, product) => addProduct(product, [unitForCart(unit)])}
+          />
 
           {results.length > 0 && (
             <ul className="pos__results">
@@ -748,6 +768,23 @@ const PosPage = () => {
                 />
               }
             />
+          ) : finance ? (
+            <FinancePanel
+              payment={payments[0]}
+              total={total}
+              plan={finance}
+              down={down}
+              onDownChange={setDown}
+              onChange={(changes) => updatePayment(payments[0].key, changes)}
+              methodControl={
+                <Select
+                  label="Medio de pago"
+                  options={methods}
+                  value={payments[0].method}
+                  onChange={(event) => updatePayment(payments[0].key, { method: event.target.value, received: "", reference: "", surcharge: undefined })}
+                />
+              }
+            />
           ) : (
           <ul className="pos__payments">
             {effectivePayments.map((payment) => (
@@ -756,9 +793,9 @@ const PosPage = () => {
                   label="Medio"
                   options={methods}
                   value={payment.method}
-                  onChange={(event) => updatePayment(payment.key, { method: event.target.value, received: "", reference: "", surcharge: undefined, gross: undefined })}
+                  onChange={(event) => updatePayment(payment.key, { method: event.target.value, received: "", reference: "", custom: undefined })}
                 />
-                <PaymentAmountField payment={payment} readOnly={singlePayment} onChange={(changes) => updatePayment(payment.key, changes)} />
+                <PaymentAmountField payment={payment} readOnly={singlePayment && !takesSurcharge(payment.method)} onChange={(changes) => updatePayment(payment.key, changes)} />
                 {payment.method === "efectivo" ? (
                   <Field
                     label="Recibido"
@@ -785,10 +822,7 @@ const PosPage = () => {
                   </p>
                 )}
                 {/* Fase 54: el recargo de la financiera (el % del medio; el vendedor lo puede cambiar) */}
-                <SurchargeField payment={payment} onChange={(value) => updatePayment(payment.key, { surcharge: value })} />
-                {roundingAdjusted !== 0 && payment.gross !== undefined && (
-                  <p className="pos__hint">Se ajustaron {formatCurrency(Math.round(Math.abs(roundingAdjusted) / 100))} por redondeo en la parte de la venta.</p>
-                )}
+
                 {!singlePayment && (
                   <button type="button" className="pos__remove" aria-label="Quitar este pago" onClick={() => removePayment(payment.key)}>
                     <Icon name="x" />
@@ -811,6 +845,7 @@ const PosPage = () => {
                 <strong>{formatCurrency(pesos(change))}</strong>
               </p>
             )}
+            {!finance && <RealSurchargeNote info={surchargeInfo} total={total} />}
             {!singlePayment && pending !== 0 && (
               <p className={`pos__pending ${pending < 0 ? "pos__pending--over" : ""}`.trim()}>
                 {pending > 0 ? `Falta ${formatCurrency(pesos(pending))}` : `Sobra ${formatCurrency(pesos(-pending))}`}
