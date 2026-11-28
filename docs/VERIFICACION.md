@@ -858,6 +858,43 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] En Pedido a caja (tablet), lo mismo: se busca por IMEI completo o por una parte.
 - [ ] Un IMEI apartado en otro pedido o de otra sucursal no aparece.
 
+## 14.51 Pagar comisiones por fuera o de la caja (Fase 56.2)
+
+- [ ] En Ventas → Comisiones → un vendedor → «Pagar comisiones» salen las dos opciones: «Por fuera de la caja» y «De una caja abierta».
+- [ ] Por fuera de la caja: se paga y la caja no cambia.
+- [ ] De una caja abierta: se elige la caja, se paga y en esa caja aparece el retiro «Pago de comisiones COM-…»; al cerrarla, el esperado ya lo descuenta.
+- [ ] Si la caja no tiene tanto efectivo, no deja pagar.
+- [ ] La tirilla y la carta del pago dicen «Salió de: Retiro de Caja … » o «Por fuera de la caja».
+
+## 14.52 Pagar comisiones con la entrega del cajero (Fase 56.3)
+
+- [ ] El cajero cuenta la caja; en Caja → Turnos, «Recibir» muestra «Pagar comisiones con esta entrega» con los vendedores que tienen comisiones pendientes.
+- [ ] Al tocar «Pagar» sale el comprobante COM- (tirilla y carta) y las cuentas: entrega − comisiones = debes recibir; «Dinero recibido» se ajusta solo.
+- [ ] Confirmar lo recibido sin nota cuando cuadra con «debes recibir».
+- [ ] El cuadre del turno muestra las comisiones pagadas con la entrega y lo que recibe el administrador.
+- [ ] Si las comisiones pasan de la entrega, el botón dice «No alcanza».
+- [ ] En Comisiones → Pagar comisiones sale por defecto «De una caja abierta».
+
+## 14.53 Elegir cuáles comisiones se pagan (Fase 56.4)
+
+- [ ] Con un administrador, en Comisiones → vendedor → Pagar comisiones, cada comisión pendiente tiene su casilla (todas marcadas).
+- [ ] Al desmarcar una, el texto y el botón muestran solo lo marcado; se paga y la desmarcada sigue pendiente.
+- [ ] Un cajero o vendedor no ve el botón de pagar ni las casillas.
+
+## 14.54 Comisión fija por unidad en una regla de producto (Fase 56.7)
+
+- [ ] En Configurar reglas, una regla de un producto con valor fijo dice «Comisión por cada unidad» y la tarjeta «Por cada unidad».
+- [ ] Vender 2 unidades de ese producto deja el doble de comisión; el detalle del vendedor dice «$… por unidad».
+- [ ] Devolver 1 de las 2 unidades baja la comisión a una sola unidad.
+
+## 14.55 Anular un pago de comisiones (Fase 56.8)
+
+- [ ] Con un administrador, en Comisiones → vendedor → Pagos, «Anular pago» pide el motivo; al anular, el pago sale como «Anulado» y sus comisiones vuelven a pendiente.
+- [ ] Un pago que salió de una caja abierta: al anularlo, en esa caja aparece el ingreso «Anulación del pago COM-…» y el esperado sube.
+- [ ] Un pago de una caja ya cerrada no se deja anular (sale el aviso).
+- [ ] La tirilla y la carta del pago anulado dicen ANULADO con el motivo.
+- [ ] Un cajero o vendedor no ve «Anular pago».
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

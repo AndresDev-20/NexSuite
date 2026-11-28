@@ -178,6 +178,15 @@ const SessionsPage = () => {
     }
   };
 
+  // Fase 56.3: se abre con el turno completo (trae las comisiones ya pagadas con la entrega)
+  const openReceive = async (session) => {
+    try {
+      setReceiving(await getSession(session.id));
+    } catch (err) {
+      toast.error(getErrorMessage(err, "No se pudo cargar el turno."));
+    }
+  };
+
   const handleReceive = async (payload) => {
     const updated = await receiveHandover(receiving.id, payload);
     setReceiving(null);
@@ -246,7 +255,7 @@ const SessionsPage = () => {
                 />
               )}
               {canReceive(session) && (
-                <RowAction icon="wallet" label={`Recibir ${formatCurrency(session.handoverAmount)} de ${session.registerName}`} onClick={() => setReceiving(session)} />
+                <RowAction icon="wallet" label={`Recibir ${formatCurrency(session.handoverAmount)} de ${session.registerName}`} onClick={() => openReceive(session)} />
               )}
               {canReopen(session) && (
                 <RowAction icon="refresh" label={`Reabrir el conteo de ${session.registerName}`} onClick={() => setReopening(session)} />

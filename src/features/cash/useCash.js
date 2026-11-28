@@ -81,6 +81,9 @@ export const normalizeSession = (session) => ({
   keptAmount: money(session.keptamount),
   handoverAmount: money(session.handoveramount),
   receivedAmount: money(session.receivedamount),
+  // Fase 56.3: comisiones pagadas con la entrega y lo que queda por recibir
+  handoverCommissions: (session.handoverCommissions ?? []).map((payout) => ({ ...payout, amount: toNumber(payout.amount) })),
+  handoverToReceive: money(session.handoverToReceive ?? session.handoveramount),
   receivedAt: session.receivedat ?? null,
   receivedNotes: session.receivednotes ?? "",
   receivedByName: session.receiver ? getFullName(session.receiver) : "",

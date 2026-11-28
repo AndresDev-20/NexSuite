@@ -1,0 +1,93 @@
+/* Fase 56.3: pagar comisiones con la entrega del cajero (Recibir dinero) */
+.handover-commissions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 12px;
+  background: var(--gray-50);
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+}
+
+.handover-commissions__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.handover-commissions__hint {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+}
+
+.handover-commissions__list,
+.handover-commissions__paid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handover-commissions__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.handover-commissions__list li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.handover-commissions__list small {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.handover-commissions__paid li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  color: #17733f;
+  background: color-mix(in srgb, #1f9d55 10%, transparent);
+  border-radius: 10px;
+}
+
+.handover-commissions__sums {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.handover-commissions__sums > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.handover-commissions__sums dt { color: var(--color-text-muted); }
+.handover-commissions__sums dd { margin: 0; font-weight: 600; }
+.handover-commissions__owed { padding-top: 6px; border-top: 1px dashed var(--color-border); }
+.handover-commissions__owed dt, .handover-commissions__owed dd { font-weight: 800; color: inherit; }
+
+@media (max-width: 560px) {
+  .handover-commissions__list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .handover-commissions__list li > button { grid-column: 1 / -1; }
+}

@@ -20,6 +20,14 @@ const EMPTY = { idbranch: "", target: "todos", idcategory: "", idsubcategory: ""
 const tierValue = (tier) => (tier.kind === "porcentaje" ? `${tier.value.toLocaleString("es-CO")} %` : formatCurrency(tier.value));
 const tierRange = (tier) => (tier.maxAmount != null ? `${formatCurrency(tier.minAmount)} a ${formatCurrency(tier.maxAmount)}` : `${formatCurrency(tier.minAmount)} en adelante`);
 
+/** 2026-11-28: regla de un producto = un solo valor (fijo o %) por cada venta de ese producto, sin rangos. */
+const productExample = (tier, name) => {
+  if (!(Number(tier?.value) > 0)) return "";
+  return tier.kind === "porcentaje"
+    ? `Cada venta de ${name} deja el ${Number(tier.value).toLocaleString("es-CO")} % de lo que se cobra por él.`
+    : `Cada unidad de ${name} que se venda deja ${formatCurrency(Number(tier.value))} de comisión (2 unidades, ${formatCurrency(Number(tier.value) * 2)}).`;
+};
+
 /** Ejemplo en palabras con el primer tramo completo: «Una venta de $350.000 en Celulares deja $5.000». */
 const exampleOf = (tiers, scopeLabel) => {
   const tier = tiers.find((item) => Number(item.minamount) > 0 && Number(item.value) > 0);
@@ -89,7 +97,10 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
       : form.target === "subcategoria" && category && form.idsubcategory
         ? category.subcategories.find((item) => String(item.id) === form.idsubcategory)?.name ?? "la subcategoría"
         : category?.name ?? "la categoría";
-  const example = useMemo(() => exampleOf(form.tiers, scopeLabel), [form.tiers, scopeLabel]);
+  const example = useMemo(
+    () => (form.target === "producto" ? productExample(form.tiers[0], form.product?.label ?? "el producto") : exampleOf(form.tiers, scopeLabel)),
+    [form.target, form.tiers, form.product, scopeLabel]
+  );
 
   const startNew = () => {
     setForm({ ...EMPTY, idbranch: allBranches ? "" : String(branches[0]?.id ?? ""), tiers: [newTier()] });
@@ -133,7 +144,13 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
     if (form.target === "producto" && !form.product) return setProblem("Busca y elige el producto.");
     if ((form.target === "categoria" || form.target === "subcategoria") && !form.idcategory) return setProblem("Elige la categoría.");
     if (form.target === "subcategoria" && !form.idsubcategory) return setProblem("Elige la subcategoría.");
-    const found = tiersProblem(form.tiers);
+    // Por producto: un solo valor, sin rangos (el precio es el del producto)
+    const productTier = form.tiers[0];
+    if (form.target === "producto") {
+      if (!(Number(productTier?.value) > 0)) return setProblem("Escribe cuánto se paga por ese producto.");
+      if (productTier.kind === "porcentaje" && Number(productTier.value) > 100) return setProblem("El porcentaje no puede pasar de 100.");
+    }
+    const found = form.target === "producto" ? "" : tiersProblem(form.tiers);
     if (found) return setProblem(found);
     setBusy(true);
     setProblem("");
@@ -143,7 +160,7 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
         idcategory: form.target === "categoria" || form.target === "subcategoria" ? Number(form.idcategory) : null,
         idsubcategory: form.target === "subcategoria" ? Number(form.idsubcategory) : null,
         idproduct: form.target === "producto" ? form.product.id : null,
-        tiers: form.tiers.map((tier) => ({
+        tiers: (form.target === "producto" ? [{ ...productTier, minamount: "0", maxamount: "" }] : form.tiers).map((tier) => ({
           minamount: Number(tier.minamount),
           maxamount: tier.maxamount === "" ? null : Number(tier.maxamount),
           kind: tier.kind,
@@ -200,12 +217,19 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                   )}
                 </div>
                 <ul className="commission-rule__tiers">
-                  {rule.tiers.map((tier, position) => (
-                    <li key={position}>
-                      <span>{tierRange(tier)}</span>
-                      <strong>{tierValue(tier)}</strong>
+                  {rule.productId && rule.tiers.length === 1 && rule.tiers[0].minAmount === 0 && rule.tiers[0].maxAmount == null ? (
+                    <li>
+                      <span>{rule.tiers[0].kind === "fijo" ? "Por cada unidad" : "De lo que se cobra"}</span>
+                      <strong>{tierValue(rule.tiers[0])}</strong>
                     </li>
-                  ))}
+                  ) : (
+                    rule.tiers.map((tier, position) => (
+                      <li key={position}>
+                        <span>{tierRange(tier)}</span>
+                        <strong>{tierValue(tier)}</strong>
+                      </li>
+                    ))
+                  )}
                 </ul>
               </li>
             ))}
@@ -265,6 +289,27 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
               )}
             </div>
 
+            {form.target === "producto" ? (
+              <div className="commission-product-value">
+                <Select
+                  label="Tipo"
+                  value={form.tiers[0]?.kind ?? "fijo"}
+                  onChange={setTier(form.tiers[0]?.key, "kind")}
+                  options={[
+                    { value: "fijo", label: "Valor fijo" },
+                    { value: "porcentaje", label: "Porcentaje" },
+                  ]}
+                />
+                <Field
+                  label={form.tiers[0]?.kind === "porcentaje" ? "Comisión (% de lo que se cobra)" : "Comisión por cada unidad ($)"}
+                  inputMode="decimal"
+                  value={form.tiers[0]?.value ?? ""}
+                  onInput={sanitizeDecimal}
+                  onChange={setTier(form.tiers[0]?.key, "value")}
+                  placeholder={form.tiers[0]?.kind === "porcentaje" ? "3" : "20000"}
+                />
+              </div>
+            ) : (
             <div className="commission-tiers">
               <div className="commission-tiers__head" aria-hidden="true">
                 <span>Desde</span>
@@ -299,6 +344,7 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                 </button>
               )}
             </div>
+            )}
 
             <p className="commission-rules__preview" aria-live="polite">
               {example || "Se mira solo el valor de esos productos dentro de la venta (con el descuento repartido y sin el recargo de la financiera). «Desde» y «Hasta» incluyen el valor; el último tramo puede quedar sin «Hasta»."}

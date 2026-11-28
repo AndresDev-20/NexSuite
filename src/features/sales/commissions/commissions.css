@@ -553,3 +553,358 @@
     transform: none;
   }
 }
+
+/* Fase 56.2: de dónde sale la plata del pago */
+.commission-source {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.commission-source__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  color: inherit;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.commission-source__option small {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.commission-source__option.is-on {
+  border-color: var(--color-primary, #d6203a);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #d6203a) 18%, transparent);
+}
+
+@media (max-width: 560px) {
+  .commission-source {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 2026-11-28: elegir cuáles comisiones se pagan */
+.commission-row__pick {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  accent-color: var(--color-primary, #d6203a);
+  cursor: pointer;
+}
+
+/* 2026-11-28: cada comisión como tarjeta, con lo vendido, IMEI, cliente y medios */
+.commission-sales {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commission-sale {
+  position: relative;
+  padding: 12px 14px 12px 18px;
+  overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary, #d6203a) 5%, var(--white)), var(--white) 60%);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease, opacity 200ms ease;
+  animation: commission-sale-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+/* Franja de color a la izquierda según el estado */
+.commission-sale::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  content: "";
+  background: #e0a100;
+}
+
+.commission-sale--pagada::before { background: #1f9d55; }
+.commission-sale--anulada::before { background: var(--gray-300, #cbd5e1); }
+.commission-sale--minus::before { background: #dc2626; }
+
+/* Un brillo que cruza la tarjeta al pasar el mouse */
+.commission-sale::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 66%);
+  transform: translateX(-120%);
+}
+
+.commission-sale:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -18px rgba(15, 23, 42, 0.45);
+}
+
+.commission-sale:hover::after {
+  transform: translateX(120%);
+  transition: transform 900ms ease;
+}
+
+.commission-sale--skipped {
+  opacity: 0.55;
+}
+
+.commission-sale__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.commission-sale__number {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.commission-sale__amount {
+  margin-left: auto;
+  font-size: 1.15rem;
+  font-weight: 800;
+  animation: commission-amount-in 600ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 70ms + 180ms);
+}
+
+.commission-sale--minus .commission-sale__amount { color: #dc2626; }
+
+.commission-sale__when {
+  margin: 2px 0 8px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.commission-sale__products {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.commission-sale__products > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  animation: commission-product-in 420ms ease both;
+  animation-delay: calc(var(--i) * 70ms + 120ms + var(--j) * 60ms);
+}
+
+.commission-sale__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 1.1rem;
+  background: color-mix(in srgb, var(--color-primary, #d6203a) 10%, transparent);
+  border-radius: 10px;
+}
+
+.commission-sale__product {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.commission-sale__product strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commission-sale__product small {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.commission-sale__returned { color: #dc2626; font-weight: 700; }
+
+.commission-sale__imeis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.commission-sale__imei {
+  padding: 1px 8px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: #1e4fb0;
+  background: #e7f0ff;
+  border-radius: 999px;
+  animation: commission-chip-in 380ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 70ms + 300ms);
+}
+
+:root[data-theme="dark"] .commission-sale__imei { color: #93c5fd; background: color-mix(in srgb, #3b82f6 20%, transparent); }
+
+.commission-sale__value {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.commission-sale__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.78rem;
+}
+
+.commission-sale__tag {
+  padding: 2px 9px;
+  background: var(--gray-50);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.commission-sale__tag--method {
+  font-weight: 600;
+}
+
+.commission-sale__rule {
+  color: var(--color-text-muted);
+}
+
+.commission-sale__paid {
+  margin-left: auto;
+  font-weight: 700;
+  color: #17733f;
+}
+
+@keyframes commission-sale-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes commission-product-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes commission-amount-in {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes commission-chip-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .commission-sale__products > li { grid-template-columns: auto minmax(0, 1fr); }
+  .commission-sale__value { grid-column: 2; }
+  .commission-sale__paid { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .commission-sale,
+  .commission-sale__amount,
+  .commission-sale__products > li,
+  .commission-sale__imei { animation: none; }
+  .commission-sale,
+  .commission-sale:hover { transform: none; transition: none; }
+  .commission-sale::after { display: none; }
+}
+
+/* 2026-11-28: regla de un producto, un solo valor */
+.commission-product-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  animation: commission-product-in 320ms ease both;
+}
+
+@media (max-width: 560px) {
+  .commission-product-value { grid-template-columns: 1fr; }
+}
+
+/* Fase 56.8: anular un pago de comisiones */
+.commission-payout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.commission-payout__tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #b42318;
+  background: color-mix(in srgb, #ef4444 14%, transparent);
+}
+
+.commission-payout--voided .sheet__number {
+  text-decoration: line-through;
+  color: var(--gray-500);
+}
+
+.commission-payout__void-note {
+  font-size: 0.82rem;
+  color: #b42318;
+}
+
+.commission-void {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, #ef4444 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #ef4444 6%, transparent);
+  animation: commission-void-in 220ms ease-out both;
+}
+
+.commission-void p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.commission-void__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@keyframes commission-void-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .commission-void { animation: none; }
+}
+
+:root[data-theme="dark"] .commission-payout__tag,
+:root[data-theme="dark"] .commission-payout__void-note { color: #fca5a5; }

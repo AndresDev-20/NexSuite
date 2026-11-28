@@ -47,10 +47,14 @@ export const normalizeRow = (row) => ({
   status: row.status,
   base: toNumber(row.baseamount),
   amount: toNumber(row.amount),
-  rule: { kind: row.rulekind, value: toNumber(row.rulevalue), minAmount: toNumber(row.ruleminamount), maxAmount: row.rulemaxamount == null ? null : toNumber(row.rulemaxamount) },
+  rule: { kind: row.rulekind, value: toNumber(row.rulevalue), minAmount: toNumber(row.ruleminamount), maxAmount: row.rulemaxamount == null ? null : toNumber(row.rulemaxamount), perUnit: (row.ruletiers ?? []).some((tier) => tier.perunit) },
   scope: row.scope ?? "",
   note: row.note ?? "",
   payout: row.payout ? { id: row.payout.id, number: row.payout.number } : null,
+  // 2026-11-28: qué se vendió (productos de su grupo, con IMEI), a quién y cómo pagó
+  products: (row.products ?? []).map((product) => ({ ...product, total: toNumber(product.total) })),
+  customer: row.customer ?? "",
+  methods: row.methods ?? [],
 });
 
 export const normalizePayout = (payout) => ({
@@ -63,6 +67,11 @@ export const normalizePayout = (payout) => ({
   from: payout.fromdate,
   to: payout.todate,
   notes: payout.notes ?? "",
+  // Fase 56.2: de dónde salió la plata («Por fuera de la caja» o «Retiro de Caja 1 · Centro»)
+  source: payout.source ?? { kind: "fuera", label: "Por fuera de la caja" },
+  // Fase 56.8: anulado por error ({ at, by, reason })
+  status: payout.status ?? "pagado",
+  voided: payout.voided ?? null,
 });
 
 export const getSummary = async (params) => {
@@ -76,6 +85,12 @@ export const getCommissions = async (params) => unwrap(await api.get(BASE, { par
 export const getPayouts = async (params) => unwrap(await api.get(`${BASE}/payouts`, { params: clean(params) })).map(normalizePayout);
 export const payCommissions = async (body) => {
   const { data } = await api.post(`${BASE}/payouts`, clean(body));
+  return { payout: normalizePayout(data.data), message: data.message };
+};
+
+/** Fase 56.8: anula un pago hecho por error (sus comisiones vuelven a pendiente). */
+export const voidPayout = async (id, reason) => {
+  const { data } = await api.post(`${BASE}/payouts/${id}/void`, { reason });
   return { payout: normalizePayout(data.data), message: data.message };
 };
 

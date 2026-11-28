@@ -7,19 +7,34 @@ import Modal from "../../../components/feadback/Modal/Modal";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
+import usePermissions from "../../auth/usePermissions";
+import HandoverCommissions from "./HandoverCommissions";
 
 const toCents = (value) => Math.round(Number(value) * 100);
 
 const ReceiveForm = ({ session, busy, onCancel, onSubmit }) => {
   const [serverError, setServerError] = useState("");
+  const { can } = usePermissions();
+  // Fase 56.3: comisiones pagadas con esta entrega; lo que se recibe es la entrega menos eso
+  const [paid, setPaid] = useState(session.handoverCommissions ?? []);
+  const paidTotal = paid.reduce((sum, payout) => sum + toCents(payout.amount), 0) / 100;
+  const toReceive = Math.max((toCents(session.handoverAmount) - toCents(paidTotal)) / 100, 0);
+  const canPayCommissions = can("commissions.pay") && can("commissions.read-all");
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
-  } = useForm({ defaultValues: { receivedamount: String(session.handoverAmount), receivednotes: "" } });
+  } = useForm({ defaultValues: { receivedamount: String(toReceive), receivednotes: "" } });
   const received = watch("receivedamount");
-  const difference = received !== "" && Number.isFinite(Number(received)) ? (toCents(received) - toCents(session.handoverAmount)) / 100 : 0;
+  const difference = received !== "" && Number.isFinite(Number(received)) ? (toCents(received) - toCents(toReceive)) / 100 : 0;
+  const onPaid = (payout) => {
+    const next = [...paid, payout];
+    setPaid(next);
+    // Lo que se recibe baja con cada pago
+    setValue("receivedamount", String(Math.max((toCents(session.handoverAmount) - next.reduce((sum, item) => sum + toCents(item.amount), 0)) / 100, 0)));
+  };
 
   const submit = handleSubmit(async (values) => {
     setServerError("");
@@ -38,6 +53,23 @@ const ReceiveForm = ({ session, busy, onCancel, onSubmit }) => {
         <strong>{formatCurrency(session.handoverAmount)}</strong> (contó {formatCurrency(session.countedAmount)} y dejó{" "}
         {formatCurrency(session.keptAmount)} de base en la caja).
       </p>
+      {canPayCommissions && <HandoverCommissions session={session} left={toReceive} paid={paid} onPaid={onPaid} />}
+      {paidTotal > 0 && (
+        <dl className="handover-commissions__sums">
+          <div>
+            <dt>Entrega del cajero</dt>
+            <dd>{formatCurrency(session.handoverAmount)}</dd>
+          </div>
+          <div>
+            <dt>Comisiones pagadas con la entrega</dt>
+            <dd>− {formatCurrency(paidTotal)}</dd>
+          </div>
+          <div className="handover-commissions__owed">
+            <dt>Debes recibir</dt>
+            <dd>{formatCurrency(toReceive)}</dd>
+          </div>
+        </dl>
+      )}
       <Field
         label="Dinero recibido"
         required
@@ -59,7 +91,7 @@ const ReceiveForm = ({ session, busy, onCancel, onSubmit }) => {
         error={errors.receivednotes?.message}
         {...register("receivednotes", {
           validate: (value, values) =>
-            toCents(values.receivedamount) === toCents(session.handoverAmount) || value.trim().length > 0 || "Explica la diferencia.",
+            toCents(values.receivedamount) === toCents(toReceive) || value.trim().length > 0 || "Explica la diferencia.",
         })}
       />
       <FormActions>
@@ -86,7 +118,7 @@ const ReceiveHandoverModal = ({ session, onClose, onSubmit }) => {
     }
   };
   return (
-    <Modal icon="wallet" open={Boolean(session)} title="Recibir el dinero de la caja" onClose={onClose} busy={busy}>
+    <Modal icon="wallet" size="wide" open={Boolean(session)} title="Recibir el dinero de la caja" onClose={onClose} busy={busy}>
       {session && <ReceiveForm key={session.id} session={session} busy={busy} onCancel={onClose} onSubmit={handleSubmit} />}
     </Modal>
   );
