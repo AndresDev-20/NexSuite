@@ -519,6 +519,13 @@ te da un comando `rclone authorize "drive" "…"` que corres **en tu equipo** (c
 con la cuenta de Google de los respaldos y pegas en el VPS lo que te devuelve. Prueba: `rclone lsd drive:`.
 En el `.env` de cada empresa: `BACKUP_REMOTE=drive:NexSuite-respaldos/empresa1` (cada una en su subcarpeta).
 
+**Llave propia (2026-11-28):** la llave compartida de rclone se retira en 2026. En el VPS se usa la del proyecto
+de Google Cloud «NexSuite Respaldos» (Google Drive API habilitada, app **publicada «En producción»** —en «Prueba»
+la llave se apaga a los 7 días—, cliente «App de escritorio»). Para volver a enlazar: `enlazar-drive.ps1` en la
+carpeta NexSuite (pide el ID y el secreto, abre Google y lo guarda en el VPS como `gdrive`). Cada empresa va por
+el id de su carpeta (`BACKUP_REMOTE=gdrive,root_folder_id=<id>:` y `BACKUP_REMOTE_LABEL=` con el nombre que se
+lee), así la carpeta se puede mover o renombrar en el Drive.
+
 Fase 57.1: en **Configuración → Respaldos (Developer)** se ve si el Drive está enlazado, el último
 respaldo (y si se subió), si el automático está corriendo, se saca uno al momento y se descargan (con la
 contraseña del Developer). Restaurar sigue siendo solo por consola (13.3).
