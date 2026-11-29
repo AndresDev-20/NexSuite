@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Política de privacidad · NexSuite Respaldos</title>
+  <meta name="description" content="Cómo NexSuite Respaldos usa Google Drive para guardar las copias de seguridad de la base de datos de cada negocio." />
+  <link rel="icon" href="/nexsuite-logo-icono.png" />
+  <style>
+    :root { --bg: #f6f7fb; --card: #ffffff; --text: #1d2433; --muted: #5b6478; --accent: #c8102e; --line: #e4e7ef; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f1626; --card: #172036; --text: #e8ecf5; --muted: #a4adc2; --accent: #ff5a6e; --line: #26314d; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 40px 16px 56px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px clamp(18px, 4vw, 40px); }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    header img { width: 40px; height: 40px; }
+    h1 { margin: 0; font-size: clamp(1.4rem, 3.5vw, 1.8rem); line-height: 1.25; }
+    .updated { margin: 0 0 24px; color: var(--muted); font-size: 0.9rem; }
+    h2 { margin: 28px 0 8px; font-size: 1.1rem; color: var(--accent); }
+    p, li { color: var(--text); }
+    ul { padding-left: 22px; margin: 8px 0; }
+    li + li { margin-top: 6px; }
+    a { color: var(--accent); }
+    footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <article class="card">
+      <header>
+        <img src="/nexsuite-logo-icono.png" alt="" />
+        <h1>Política de privacidad de NexSuite Respaldos</h1>
+      </header>
+      <p class="updated">Última actualización: 28 de noviembre de 2026</p>
+
+      <p>
+        <strong>NexSuite</strong> es el sistema de ventas, inventario y caja que <strong>NEXOON</strong> desarrolla y
+        administra para sus negocios clientes. <strong>NexSuite Respaldos</strong> es la parte de NexSuite que guarda
+        las copias de seguridad de la base de datos de cada negocio en Google Drive, para que la información no se
+        pierda si el servidor falla.
+      </p>
+
+      <h2>Qué permiso pide en Google</h2>
+      <p>
+        Solo el permiso <strong>«ver, editar, crear y borrar únicamente los archivos de Google Drive que usa esta app»</strong>
+        (<code>drive.file</code>). Con él, NexSuite Respaldos:
+      </p>
+      <ul>
+        <li>Crea las carpetas de respaldos y sube a ellas las copias de la base de datos del negocio.</li>
+        <li>Borra de esas carpetas las copias viejas (se guardan las de los últimos 30 días y una por mes durante 12 meses).</li>
+        <li><strong>No ve, no lee, no cambia ni borra</strong> ningún otro archivo del Drive.</li>
+        <li>No usa el correo, los contactos, el calendario ni ningún otro dato de la cuenta de Google.</li>
+      </ul>
+
+      <h2>Qué información se guarda</h2>
+      <p>
+        Las copias son la base de datos del propio negocio en NexSuite (productos, ventas, clientes, caja y usuarios del
+        sistema; las contraseñas van cifradas). Se guardan en la cuenta de Google Drive del negocio y en su servidor de
+        NexSuite. NEXOON las usa solo para recuperar la información del negocio si algo falla.
+      </p>
+
+      <h2>Qué no hacemos</h2>
+      <ul>
+        <li>No vendemos, no compartimos y no le pasamos a terceros ningún dato.</li>
+        <li>No usamos los datos para publicidad ni para entrenar modelos de inteligencia artificial.</li>
+        <li>La autorización de Google queda solo en el servidor de NexSuite, con acceso restringido.</li>
+      </ul>
+      <p>
+        El uso que NexSuite Respaldos hace de la información recibida de las APIs de Google cumple la
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Política de datos del usuario de los servicios de API de Google</a>,
+        incluidos los requisitos de uso limitado.
+      </p>
+
+      <h2>Cómo quitar el permiso</h2>
+      <p>
+        El dueño de la cuenta puede quitarle el acceso en cualquier momento desde
+        <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.
+        Desde ese momento los respaldos dejan de subirse a Google Drive (las copias ya subidas quedan en el Drive).
+      </p>
+
+      <h2>Contacto</h2>
+      <p>Para cualquier pregunta sobre esta política: <a href="mailto:andresmarroquin887@gmail.com">andresmarroquin887@gmail.com</a>.</p>
+    </article>
+    <footer>NexSuite · Hecho por NEXOON</footer>
+  </main>
+</body>
+</html>
