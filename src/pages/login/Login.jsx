@@ -10,10 +10,16 @@ import { GREETING_FLAG } from "../../features/seasons/WelcomeGreeting";
 import { SeasonScene, SeasonSky } from "../../features/seasons/SeasonScene";
 import { SIGNATURE, useBrand } from "../../features/brand/brandContext";
 import BrandWordmark from "../../features/brand/BrandWordmark";
+import LoginLoader from "./LoginLoader";
+import { useSeason } from "../../features/seasons/seasonContext";
 
 // Tiempos de las animaciones (deben coincidir con --power-ms en login.css)
 const LOADING_MS = 2400;
 const SUCCESS_MS = 900;
+const XMAS_SUCCESS_MS = 1800; // Navidad: Papá Noel se monta en el trineo y se va con los renos
+const FAIL_MS = 1100; // clave incorrecta: el anillo se pone rojo
+const MIN_BEFORE_FAIL_MS = 1000; // con clave incorrecta, la carga se ve al menos 1 s antes del fallo
+const SEASON_FAIL_MS = 1700; // clave incorrecta en Navidad (se van sin él) y Halloween (la bruja se cae)
 
 /* Logo de NexSuite: sus colores se controlan desde el CSS (bloque .logo) */
 function LogoMark({ className = "" }) {
@@ -104,10 +110,13 @@ function Login() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [shake, setShake] = useState(false);
-  const [status, setStatus] = useState("idle"); // idle | loading | success
+  const [status, setStatus] = useState("idle"); // idle | loading | success | failed
   const [loginError, setLoginError] = useState(""); // mensaje del servidor (credenciales, usuario inactivo…)
   const [forgotOpen, setForgotOpen] = useState(false); // aviso de «¿Olvidaste tu contraseña?»
   const timers = useRef([]);
+  const { shown } = useSeason();
+  const successMs = shown === "christmas" ? XMAS_SUCCESS_MS : SUCCESS_MS;
+  const failMs = shown === "christmas" || shown === "halloween" ? SEASON_FAIL_MS : FAIL_MS;
 
   const { login } = useAuthentication();
 
@@ -129,13 +138,22 @@ function Login() {
   const onValid = async (data) => {
     setLoginError("");
     setStatus("loading");
+    const startedAt = Date.now();
 
     try {
       await login(data);
     } catch (error) {
-      setStatus("idle");
-      setLoginError(getErrorMessage(error, "No se pudo iniciar sesión. Inténtalo de nuevo."));
-      setShake(true);
+      // 2026-11-28: primero se ve que no se pudo (la animación de fallo) y luego el mensaje
+      const message = getErrorMessage(error, "No se pudo iniciar sesión. Inténtalo de nuevo.");
+      const wait = Math.max(MIN_BEFORE_FAIL_MS - (Date.now() - startedAt), 0);
+      timers.current.push(
+        setTimeout(() => setStatus("failed"), wait),
+        setTimeout(() => {
+          setStatus("idle");
+          setLoginError(message);
+          setShake(true);
+        }, wait + failMs)
+      );
       return;
     }
 
@@ -147,7 +165,7 @@ function Login() {
     }
     timers.current.push(
       setTimeout(() => setStatus("success"), LOADING_MS),
-      setTimeout(() => navigate("/welcome"), LOADING_MS + SUCCESS_MS), // cambia la ruta si es otra
+      setTimeout(() => navigate("/welcome"), LOADING_MS + successMs), // cambia la ruta si es otra
     );
   };
 
@@ -302,32 +320,12 @@ function Login() {
           </p>
         </div>
 
-        {/* Animación de carga: aura de poder alrededor del logo */}
+        {/* Animación de carga (2026-11-28): Papá Noel en Navidad, la bruja en Halloween y el logo el resto del año */}
         {status !== "idle" && (
-          <div
-            className={`login__power power ${status === "success" ? "power--done" : ""}`}
-            role="status"
-            aria-live="polite"
-          >
-            <div className="power__stage">
-              <span className="power__ring" />
-              <span className="power__ring" />
-              <span className="power__ring" />
-              <span className="power__spikes" />
-              <span className="power__aura" />
-              {brand.hasLogo ? <img className="power__logo power__logo--company" src={brand.logoUrl} alt="" /> : <LogoMark className="power__logo" />}
-            </div>
-
-            <p className="power__text">
-              {status === "success"
-                ? "¡Acceso concedido!"
-                : "Cargando tu poder…"}
-            </p>
-
-            <div className="power__bar">
-              <span className="power__fill" />
-            </div>
-          </div>
+          <LoginLoader
+            status={status}
+            logo={brand.hasLogo ? <img src={brand.logoUrl} alt="" /> : <LogoMark />}
+          />
         )}
       </section>
     </main>

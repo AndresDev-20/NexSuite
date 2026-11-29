@@ -895,6 +895,22 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] La tirilla y la carta del pago anulado dicen ANULADO con el motivo.
 - [ ] Un cajero o vendedor no ve «Anular pago».
 
+## 14.56 Animación de carga al entrar (Fase 56.9)
+
+- [ ] Con la temporada de Navidad (forzada en Configuración): Papá Noel lanza los 3 regalos del montón al trineo; al entrar se monta y se va volando con los renos.
+- [ ] En Navidad con clave incorrecta: los renos se van sin Papá Noel y luego sale el mensaje.
+- [ ] Con Halloween: la bruja vuela suave frente a la luna; con clave incorrecta se cae de la escoba.
+- [ ] Sin temporada: anillo de progreso con chispas y visto verde; con clave incorrecta, anillo rojo con X.
+
+## 14.57 Respaldos en Google Drive (Fase 57.1)
+
+- [ ] Con el Developer, en Configuración → Respaldos se ve «Google Drive enlazado» y el último respaldo dice «Subido a Google Drive».
+- [ ] «Hacer respaldo ahora» saca uno y aparece en la lista y en la carpeta del Drive.
+- [ ] Descargar pide la contraseña; con una equivocada no baja nada.
+- [ ] Al día siguiente, «Respaldo automático: cada noche» con la fecha del de anoche.
+- [ ] Un administrador que no es Developer no ve la sección.
+- [ ] (Una vez) Bajar un respaldo del Drive y meterlo en una base de revisión con `npm run restore … --crear`: están las ventas.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

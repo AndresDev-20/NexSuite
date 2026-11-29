@@ -512,15 +512,22 @@ El sitio de **demostración** sigue como está. Cada empresa tiene **su propio s
 rclone config
 ```
 
-Crea un destino (*remote*), por ejemplo `drive` de tipo Google Drive, y sigue las instrucciones
-(autoriza desde tu navegador). Prueba: `rclone lsd drive:`. En el `.env` de cada empresa:
-`BACKUP_REMOTE=drive:nexsuite-respaldos/empresa1` (cada una en su subcarpeta).
+Crea un destino (*remote*), por ejemplo `drive` de tipo Google Drive, con el alcance **`drive.file`**
+(rclone solo ve los archivos que él crea, no el resto del Drive) y sigue las instrucciones. El VPS no
+tiene navegador: cuando rclone pregunte «Use web browser to automatically authenticate?» responde `n`;
+te da un comando `rclone authorize "drive" "…"` que corres **en tu equipo** (con rclone instalado), entras
+con la cuenta de Google de los respaldos y pegas en el VPS lo que te devuelve. Prueba: `rclone lsd drive:`.
+En el `.env` de cada empresa: `BACKUP_REMOTE=drive:NexSuite-respaldos/empresa1` (cada una en su subcarpeta).
+
+Fase 57.1: en **Configuración → Respaldos (Developer)** se ve si el Drive está enlazado, el último
+respaldo (y si se subió), si el automático está corriendo, se saca uno al momento y se descargan (con la
+contraseña del Developer). Restaurar sigue siendo solo por consola (13.3).
 
 ### 13.2 Probar y programar
 
 ```bash
 cd ~/apps/empresa1/BackEnd
-npm run backup        # debe decir ✅ Respaldo… y ☁️ Copia fuera del servidor…
+npm run backup        # debe decir ✅ Respaldo… y ☁️ Copia fuera del servidor… (si sale ⚠️, el Drive falló)
 crontab -e
 ```
 
