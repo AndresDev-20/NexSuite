@@ -911,6 +911,13 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] Un administrador que no es Developer no ve la sección.
 - [ ] (Una vez) Bajar un respaldo del Drive y meterlo en una base de revisión con `npm run restore … --crear`: están las ventas.
 
+## 14.58 Comisión por medio de pago (Fase 56.10)
+
+- [ ] En Comisiones → Configurar reglas → Nueva regla, «Aplica a: Un medio de pago»: elegir Addi, Porcentaje 2 y crearla.
+- [ ] Vender un celular con cuota en efectivo + Addi con recargo: el vendedor tiene la comisión de la categoría **y** una línea «Pagado con Addi» con el 2 % de lo que pagó Addi sin el recargo.
+- [ ] Una venta solo en efectivo no tiene la línea de Addi.
+- [ ] Anular la venta deja la de Addi en $0 (o en ajuste negativo si ya se había pagado).
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

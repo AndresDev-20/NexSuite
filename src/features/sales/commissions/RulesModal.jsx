@@ -12,10 +12,11 @@ import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
 import useActiveBranch from "../../branches/useActiveBranch";
 import { getCategoryOptions, getRules, saveRule, searchRuleProducts } from "./useCommissions";
+import { usePaymentMethods } from "../sales/paymentMethods";
 
 const MAX_TIERS = 10;
 const newTier = (minamount = "") => ({ key: Math.random().toString(36).slice(2), minamount, maxamount: "", kind: "fijo", value: "" });
-const EMPTY = { idbranch: "", target: "todos", idcategory: "", idsubcategory: "", product: null, tiers: [newTier()] };
+const EMPTY = { idbranch: "", target: "todos", idcategory: "", idsubcategory: "", product: null, method: "", tiers: [newTier()] };
 
 const tierValue = (tier) => (tier.kind === "porcentaje" ? `${tier.value.toLocaleString("es-CO")} %` : formatCurrency(tier.value));
 const tierRange = (tier) => (tier.maxAmount != null ? `${formatCurrency(tier.minAmount)} a ${formatCurrency(tier.maxAmount)}` : `${formatCurrency(tier.minAmount)} en adelante`);
@@ -26,6 +27,16 @@ const productExample = (tier, name) => {
   return tier.kind === "porcentaje"
     ? `Cada venta de ${name} deja el ${Number(tier.value).toLocaleString("es-CO")} % de lo que se cobra por él.`
     : `Cada unidad de ${name} que se venda deja ${formatCurrency(Number(tier.value))} de comisión (2 unidades, ${formatCurrency(Number(tier.value) * 2)}).`;
+};
+
+/** Fase 56.10: regla por medio de pago = fijo por venta o % de lo pagado con ese medio (sin el recargo). */
+const methodExample = (tier, name) => {
+  if (!(Number(tier?.value) > 0) || !name) return "";
+  if (tier.kind === "porcentaje") {
+    const sample = 2000000;
+    return `Si en una venta se pagan ${formatCurrency(sample)} con ${name} (sin contar el recargo), deja ${formatCurrency(Math.round((sample * Number(tier.value)) / 100))} más de comisión.`;
+  }
+  return `Cada venta pagada con ${name} deja ${formatCurrency(Number(tier.value))} más de comisión, además de la de los productos.`;
 };
 
 /** Ejemplo en palabras con el primer tramo completo: «Una venta de $350.000 en Celulares deja $5.000». */
@@ -97,9 +108,18 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
       : form.target === "subcategoria" && category && form.idsubcategory
         ? category.subcategories.find((item) => String(item.id) === form.idsubcategory)?.name ?? "la subcategoría"
         : category?.name ?? "la categoría";
+  // Fase 56.10: los medios de pago para la regla (Efectivo, los activos y Crédito (fiado))
+  const { saleMethods, labelOf } = usePaymentMethods();
+  const single = form.target === "producto" || form.target === "medio"; // un solo valor, sin rangos
   const example = useMemo(
-    () => (form.target === "producto" ? productExample(form.tiers[0], form.product?.label ?? "el producto") : exampleOf(form.tiers, scopeLabel)),
-    [form.target, form.tiers, form.product, scopeLabel]
+    () =>
+      form.target === "producto"
+        ? productExample(form.tiers[0], form.product?.label ?? "el producto")
+        : form.target === "medio"
+          ? methodExample(form.tiers[0], form.method ? labelOf(form.method) : "")
+          : exampleOf(form.tiers, scopeLabel),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [form.target, form.tiers, form.product, form.method, scopeLabel]
   );
 
   const startNew = () => {
@@ -112,7 +132,8 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
     setEditing(rule.id);
     setForm({
       idbranch: rule.branchId ? String(rule.branchId) : "",
-      target: rule.productId ? "producto" : rule.subcategoryId ? "subcategoria" : rule.categoryId ? "categoria" : "todos",
+      target: rule.methodCode ? "medio" : rule.productId ? "producto" : rule.subcategoryId ? "subcategoria" : rule.categoryId ? "categoria" : "todos",
+      method: rule.methodCode ?? "",
       product: rule.productId ? { id: rule.productId, label: rule.productName, detail: rule.productSku } : null,
       idcategory: rule.categoryId ? String(rule.categoryId) : "",
       idsubcategory: rule.subcategoryId ? String(rule.subcategoryId) : "",
@@ -144,13 +165,14 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
     if (form.target === "producto" && !form.product) return setProblem("Busca y elige el producto.");
     if ((form.target === "categoria" || form.target === "subcategoria") && !form.idcategory) return setProblem("Elige la categoría.");
     if (form.target === "subcategoria" && !form.idsubcategory) return setProblem("Elige la subcategoría.");
-    // Por producto: un solo valor, sin rangos (el precio es el del producto)
+    if (form.target === "medio" && !form.method) return setProblem("Elige el medio de pago.");
+    // Por producto o por medio de pago: un solo valor, sin rangos
     const productTier = form.tiers[0];
-    if (form.target === "producto") {
-      if (!(Number(productTier?.value) > 0)) return setProblem("Escribe cuánto se paga por ese producto.");
+    if (single) {
+      if (!(Number(productTier?.value) > 0)) return setProblem(form.target === "medio" ? "Escribe cuánto se paga por ese medio de pago." : "Escribe cuánto se paga por ese producto.");
       if (productTier.kind === "porcentaje" && Number(productTier.value) > 100) return setProblem("El porcentaje no puede pasar de 100.");
     }
-    const found = form.target === "producto" ? "" : tiersProblem(form.tiers);
+    const found = single ? "" : tiersProblem(form.tiers);
     if (found) return setProblem(found);
     setBusy(true);
     setProblem("");
@@ -160,7 +182,8 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
         idcategory: form.target === "categoria" || form.target === "subcategoria" ? Number(form.idcategory) : null,
         idsubcategory: form.target === "subcategoria" ? Number(form.idsubcategory) : null,
         idproduct: form.target === "producto" ? form.product.id : null,
-        tiers: (form.target === "producto" ? [{ ...productTier, minamount: "0", maxamount: "" }] : form.tiers).map((tier) => ({
+        paymentmethod: form.target === "medio" ? form.method : null,
+        tiers: (single ? [{ ...productTier, minamount: "0", maxamount: "" }] : form.tiers).map((tier) => ({
           minamount: Number(tier.minamount),
           maxamount: tier.maxamount === "" ? null : Number(tier.maxamount),
           kind: tier.kind,
@@ -192,7 +215,7 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
   const sorted = (rules ?? []).slice().sort((a, b) => b.active - a.active || a.scope.localeCompare(b.scope, "es"));
 
   return (
-    <Modal open={open} icon="settings" title="Reglas de comisión" subtitle="Cada producto cuenta en la regla más específica: producto, subcategoría, categoría o todos" size="wide" busy={busy} onClose={onClose}>
+    <Modal open={open} icon="settings" title="Reglas de comisión" subtitle="Cada producto cuenta en la regla más específica (producto, subcategoría, categoría o todos); la del medio de pago se suma" size="wide" busy={busy} onClose={onClose}>
       <div className="commission-rules">
         {rules === null ? (
           <p className="sheet__loading">Cargando reglas…</p>
@@ -217,7 +240,12 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                   )}
                 </div>
                 <ul className="commission-rule__tiers">
-                  {rule.productId && rule.tiers.length === 1 && rule.tiers[0].minAmount === 0 && rule.tiers[0].maxAmount == null ? (
+                  {rule.methodCode && rule.tiers.length === 1 ? (
+                    <li>
+                      <span>{rule.tiers[0].kind === "fijo" ? "Por cada venta, además de la de los productos" : `De lo pagado con ${rule.methodLabel} (sin recargo)`}</span>
+                      <strong>{tierValue(rule.tiers[0])}</strong>
+                    </li>
+                  ) : rule.productId && rule.tiers.length === 1 && rule.tiers[0].minAmount === 0 && rule.tiers[0].maxAmount == null ? (
                     <li>
                       <span>{rule.tiers[0].kind === "fijo" ? "Por cada unidad" : "De lo que se cobra"}</span>
                       <strong>{tierValue(rule.tiers[0])}</strong>
@@ -261,8 +289,12 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                   { value: "categoria", label: "Una categoría" },
                   { value: "subcategoria", label: "Una subcategoría" },
                   { value: "producto", label: "Un producto (opcional)" },
+                  { value: "medio", label: "Un medio de pago (se suma)" },
                 ]}
               />
+              {form.target === "medio" && (
+                <Select label="Medio de pago" value={form.method} placeholder="Elige el medio de pago" onChange={set("method")} options={saleMethods} />
+              )}
               {form.target === "producto" && (
                 <LookupFilter
                   label="Producto"
@@ -289,7 +321,7 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
               )}
             </div>
 
-            {form.target === "producto" ? (
+            {single ? (
               <div className="commission-product-value">
                 <Select
                   label="Tipo"
@@ -301,7 +333,15 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                   ]}
                 />
                 <Field
-                  label={form.tiers[0]?.kind === "porcentaje" ? "Comisión (% de lo que se cobra)" : "Comisión por cada unidad ($)"}
+                  label={
+                    form.target === "medio"
+                      ? form.tiers[0]?.kind === "porcentaje"
+                        ? "Comisión (% de lo pagado con ese medio)"
+                        : "Comisión por cada venta ($)"
+                      : form.tiers[0]?.kind === "porcentaje"
+                        ? "Comisión (% de lo que se cobra)"
+                        : "Comisión por cada unidad ($)"
+                  }
                   inputMode="decimal"
                   value={form.tiers[0]?.value ?? ""}
                   onInput={sanitizeDecimal}

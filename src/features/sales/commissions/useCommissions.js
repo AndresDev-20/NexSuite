@@ -29,6 +29,9 @@ export const normalizeRule = (rule) => ({
   productId: rule.idproduct ?? null,
   productName: rule.product?.nameproduct ?? "",
   productSku: rule.product?.sku ?? "",
+  // Fase 56.10: regla por medio de pago (Addi, Sistecrédito…)
+  methodCode: rule.paymentmethod ?? null,
+  methodLabel: rule.methodlabel ?? rule.paymentmethod ?? "",
   scope: rule.scope ?? "Todos los productos",
   tiers: (rule.tiers ?? []).map(normalizeTier),
   active: Boolean(rule.isactive),
@@ -47,7 +50,7 @@ export const normalizeRow = (row) => ({
   status: row.status,
   base: toNumber(row.baseamount),
   amount: toNumber(row.amount),
-  rule: { kind: row.rulekind, value: toNumber(row.rulevalue), minAmount: toNumber(row.ruleminamount), maxAmount: row.rulemaxamount == null ? null : toNumber(row.rulemaxamount), perUnit: (row.ruletiers ?? []).some((tier) => tier.perunit) },
+  rule: { kind: row.rulekind, value: toNumber(row.rulevalue), minAmount: toNumber(row.ruleminamount), maxAmount: row.rulemaxamount == null ? null : toNumber(row.rulemaxamount), perUnit: (row.ruletiers ?? []).some((tier) => tier.perunit), method: row.paymentmethod ?? null },
   scope: row.scope ?? "",
   note: row.note ?? "",
   payout: row.payout ? { id: row.payout.id, number: row.payout.number } : null,

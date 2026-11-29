@@ -13,7 +13,12 @@ import { STATUS_LABELS, getCommissions, getPayouts, payCommissions, payoutReceip
 
 // Fase 56.1: el tramo que le tocó («$10.000 de $400.001 a $1.000.000»)
 const ruleText = (rule) =>
-  rule.perUnit && rule.kind === "fijo"
+  // Fase 56.10: por medio de pago (la línea ya dice «Pagado con Addi» y cuánto se pagó con él, sin recargo)
+  rule.method
+    ? rule.kind === "porcentaje"
+      ? `${rule.value.toLocaleString("es-CO")} % de lo pagado con ese medio`
+      : `${formatCurrency(rule.value)} por venta`
+    : rule.perUnit && rule.kind === "fijo"
     ? `${formatCurrency(rule.value)} por unidad`
     : `${rule.kind === "porcentaje" ? `${rule.value.toLocaleString("es-CO")} %` : formatCurrency(rule.value)} ${
     rule.maxAmount != null ? `de ${formatCurrency(rule.minAmount)} a ${formatCurrency(rule.maxAmount)}` : `desde ${formatCurrency(rule.minAmount)}`
