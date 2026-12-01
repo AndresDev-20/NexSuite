@@ -918,6 +918,11 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] Una venta solo en efectivo no tiene la línea de Addi.
 - [ ] Anular la venta deja la de Addi en $0 (o en ajuste negativo si ya se había pagado).
 
+## 14.59 Cambio en el comprobante de venta (Fase 56.11)
+
+- [ ] Vender en efectivo escribiendo «Recibido» (ej. $50.000 por $42.000): la tirilla y la carta muestran debajo del TOTAL «Efectivo recibido $50.000» y «CAMBIO $8.000».
+- [ ] Sin escribir «Recibido» o pagando con Nequi, no sale el cambio.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
