@@ -263,3 +263,245 @@
 :root[data-theme="dark"] .orders-charge__surcharge {
   color: #93c5fd;
 }
+
+/* ---------- Fase 60: el descuento al cobrar ---------- */
+.charge-discount,
+.charge-discount__open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--gray-50), var(--white));
+}
+
+.charge-discount--seller {
+  flex-direction: row;
+  align-items: center;
+  border-color: color-mix(in srgb, var(--success) 30%, transparent);
+  background: color-mix(in srgb, var(--success) 8%, var(--white));
+}
+
+.charge-discount--seller .charge-discount__icon {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  box-shadow: none;
+}
+
+.charge-discount__amount {
+  color: var(--success);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.charge-discount__open {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-style: dashed;
+  border-color: rgba(220, 38, 38, 0.35);
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.charge-discount__open:hover {
+  border-style: solid;
+  border-color: rgba(220, 38, 38, 0.55);
+  box-shadow: 0 8px 20px -14px rgba(220, 38, 38, 0.7);
+  transform: translateY(-1px);
+}
+
+.charge-discount__open:focus-visible {
+  outline: 3px solid rgba(214, 24, 46, 0.35);
+  outline-offset: 2px;
+}
+
+.charge-discount__plus {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--red-600);
+}
+
+.charge-discount__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  border-radius: 10px;
+  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.7);
+}
+
+.charge-discount__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.charge-discount__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.charge-discount__text > span {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.charge-discount--open {
+  border-color: rgba(220, 38, 38, 0.3);
+  animation: charge-discount-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.charge-discount--active {
+  border-color: rgba(220, 38, 38, 0.5);
+  box-shadow: 0 10px 24px -16px rgba(220, 38, 38, 0.8);
+}
+
+.charge-discount__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.charge-discount__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  color: var(--gray-500);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.charge-discount__close:hover {
+  color: var(--danger);
+  background: var(--red-50);
+}
+
+.charge-discount__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.charge-discount__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: end;
+}
+
+.charge-discount__row > :last-child {
+  grid-column: 1 / -1;
+}
+
+.charge-discount__modes {
+  display: inline-flex;
+  height: 44px;
+  padding: 3px;
+  background: var(--gray-100);
+  border-radius: 12px;
+}
+
+.charge-discount__modes button {
+  min-width: 42px;
+  padding: 0 12px;
+  color: var(--gray-500);
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.charge-discount__modes button.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  box-shadow: 0 4px 10px -4px rgba(220, 38, 38, 0.7);
+}
+
+.charge-discount__preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 10px 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--red-50);
+  border-radius: 10px;
+  animation: charge-discount-in 220ms ease both;
+}
+
+.charge-discount__preview s {
+  color: var(--color-text-muted);
+}
+
+.charge-discount__preview strong {
+  color: var(--red-700);
+  font-size: 1.15rem;
+}
+
+.charge-discount__arrow {
+  width: 14px;
+  height: 14px;
+  color: var(--red-600);
+  transform: rotate(180deg);
+}
+
+.charge-discount__saving {
+  margin-left: auto;
+  padding: 3px 10px;
+  color: var(--success);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  border-radius: 999px;
+}
+
+@media (min-width: 640px) {
+  .charge-discount__row {
+    grid-template-columns: auto minmax(0, 0.9fr) minmax(0, 1.4fr);
+  }
+
+  .charge-discount__row > :last-child {
+    grid-column: auto;
+  }
+}
+
+@keyframes charge-discount-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+:root[data-motion="reduced"] .charge-discount--open,
+:root[data-motion="reduced"] .charge-discount__preview {
+  animation: none;
+}
+
+.charge-discount__suffix {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  transform: translateY(-50%);
+  pointer-events: none;
+}

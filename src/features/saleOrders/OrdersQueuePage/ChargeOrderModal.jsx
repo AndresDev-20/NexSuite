@@ -25,6 +25,110 @@ const cents = (value) => Math.round(Number(value || 0) * 100);
 const pesos = (value) => value / 100;
 const emptyPayment = (method = "efectivo", amount = "") => ({ key: newSaleKey(), method, amount, received: "", reference: "" });
 
+/**
+ * Fase 60: el descuento al cobrar. Si el vendedor ya dio descuento, llega puesto y no se cambia; si llega en cero,
+ * quien tiene «Dar descuentos» puede darlo al total, en pesos o en %, con motivo opcional.
+ */
+const ChargeDiscount = ({ order, base, discount, canDiscount, onChange }) => {
+  const sellerDiscount = order.discountTotal > 0;
+  if (sellerDiscount) {
+    return (
+      <section className="charge-discount charge-discount--seller" aria-label="Descuento">
+        <span className="charge-discount__icon" aria-hidden="true">
+          <Icon name="lock" />
+        </span>
+        <div className="charge-discount__text">
+          <strong>
+            Descuento del vendedor <span className="charge-discount__amount">− {formatCurrency(order.discountTotal)}</span>
+          </strong>
+          <span>
+            Ya viene en el pedido{order.discountReason ? ` · ${order.discountReason}` : ""}. No se cambia al cobrar: si no estás de acuerdo, rechaza el pedido.
+          </span>
+        </div>
+      </section>
+    );
+  }
+  if (!canDiscount) return null;
+
+  const { open, mode, value, reason, amount } = discount;
+  const set = (changes) => onChange({ ...discount, ...changes });
+  if (!open) {
+    return (
+      <button type="button" className="charge-discount__open" onClick={() => set({ open: true })}>
+        <span className="charge-discount__icon" aria-hidden="true">
+          <Icon name="ticket" />
+        </span>
+        <span className="charge-discount__text">
+          <strong>Dar descuento</strong>
+          <span>Opcional · el pedido llegó sin descuento del vendedor</span>
+        </span>
+        <Icon name="plus" className="charge-discount__plus" />
+      </button>
+    );
+  }
+  const after = Math.max(base - amount, 0);
+  return (
+    <section className={`charge-discount charge-discount--open${amount > 0 ? " charge-discount--active" : ""}`} aria-label="Dar descuento">
+      <header className="charge-discount__head">
+        <span className="charge-discount__icon" aria-hidden="true">
+          <Icon name="ticket" />
+        </span>
+        <div className="charge-discount__text">
+          <strong>Dar descuento</strong>
+          <span>Al total del pedido. Queda en la factura como «Descuento en caja».</span>
+        </div>
+        <button type="button" className="charge-discount__close" aria-label="Quitar el descuento" title="Quitar el descuento" onClick={() => onChange(emptyDiscount())}>
+          <Icon name="x" />
+        </button>
+      </header>
+      <div className="charge-discount__row">
+        <div className="charge-discount__modes" role="radiogroup" aria-label="Descontar en">
+          {[
+            ["$", "Pesos"],
+            ["%", "Porcentaje"],
+          ].map(([key, label]) => (
+            <button key={key} type="button" role="radio" aria-checked={mode === key} aria-label={label} className={mode === key ? "is-active" : ""} onClick={() => set({ mode: key, value: "" })}>
+              {key}
+            </button>
+          ))}
+        </div>
+        <Field
+          label={mode === "%" ? "Porcentaje" : "Valor"}
+          prefix={mode === "$" ? "$" : undefined}
+          endAdornment={mode === "%" ? <span className="charge-discount__suffix" aria-hidden="true">%</span> : undefined}
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={mode === "%" ? 5 : 13}
+          value={value}
+          autoFocus
+          onInput={sanitizeDecimal}
+          onChange={(event) => set({ value: event.target.value })}
+        />
+        <Field label="Motivo (opcional)" maxLength={255} value={reason} placeholder="Ej: cliente frecuente" onChange={(event) => set({ reason: event.target.value })} />
+      </div>
+      {amount > 0 && (
+        <p className="charge-discount__preview">
+          <span>
+            Total <s>{formatCurrency(pesos(base))}</s>
+          </span>
+          <Icon name="arrowLeft" className="charge-discount__arrow" />
+          <strong>{formatCurrency(pesos(after))}</strong>
+          <span className="charge-discount__saving">Ahorra {formatCurrency(pesos(amount))}</span>
+        </p>
+      )}
+    </section>
+  );
+};
+
+const emptyDiscount = () => ({ open: false, mode: "$", value: "", reason: "", amount: 0 });
+
+/** Lo que vale el descuento en centavos (en % se redondea al peso). */
+const discountCents = (discount, base) => {
+  if (!discount.open || discount.value === "") return 0;
+  if (discount.mode === "%") return Math.round((base * Number(discount.value)) / 100 / 100) * 100;
+  return cents(discount.value);
+};
+
 /** Contenido del cobro (solo existe mientras el modal está abierto). */
 const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustomerCreated, onCancel, onCharge }) => {
   // Solo las cajas abiertas de la sucursal del pedido
@@ -42,12 +146,18 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   const [error, setError] = useState("");
   // Ofertas (Fase 31): se aplican al cobrar; el regalo lo agrega la caja ({ [idoffer]: { productId | null, units } })
   const [giftChoices, setGiftChoices] = useState({});
+  // Fase 60: el descuento al cobrar (solo si el pedido llegó sin el del vendedor)
+  const [discountState, setDiscount] = useState(emptyDiscount);
   const [picking, setPicking] = useState(null);
   const bought = useMemo(() => order.items.map((item) => ({ idproduct: item.productId, quantity: Number(item.quantity) })), [order.items]);
   const { offers, ready: offersReady } = useCartOffers(order.branchId, bought);
   const gifts = giftLinesOf(offers.gifts, giftChoices);
 
-  const total = Math.max(cents(order.total) - offers.savings, 0);
+  const base = Math.max(cents(order.total) - offers.savings, 0);
+  const canDiscount = can("sales.discount") && !(order.discountTotal > 0);
+  const discountAmount = canDiscount ? discountCents(discountState, base) : 0;
+  const discount = { ...discountState, amount: discountAmount };
+  const total = Math.max(base - discountAmount, 0);
   const singlePayment = payments.length === 1;
   const { effectivePayments: built, creditOnly } = buildPayments({ payments, total, down });
   // Fase 54.2: con un solo pago por financiera se escribe el crédito real (puede traer el recargo adentro)
@@ -78,6 +188,8 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
 
   const problems = [];
   if (needsCustomer) problems.push(IMEI_NEEDS_CUSTOMER);
+  if (discountState.mode === "%" && Number(discountState.value) > 100) problems.push("El descuento no puede pasar del 100 %.");
+  if (discountAmount > base) problems.push(`El descuento supera lo que vale el pedido (${formatCurrency(pesos(base))}).`);
   if (!offersReady) problems.push("Calculando las ofertas… un momento.");
   problems.push(...gifts.problems);
   if (!sessionId) problems.push("Elige la caja donde se cobra.");
@@ -110,6 +222,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
           ...(gifts.items.length > 0 && { gifts: gifts.items }),
           ...planPayload(plan, pesos(credit), customer?.creditDays),
           ...(notes.trim() && { notes: notes.trim() }),
+          ...(discountAmount > 0 && { chargediscount: pesos(discountAmount), ...(discountState.reason.trim() && { chargediscountreason: discountState.reason.trim() }) }),
         },
         change > 0 ? pesos(change) : 0
       );
@@ -143,14 +256,8 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
           </li>
         ))}
       </ul>
-      {/* Fase 43: el descuento del vendedor ya va en el total; si no se está de acuerdo, se rechaza el pedido */}
-      {order.discountTotal > 0 && (
-        <p className="orders-discount__note">
-          Descuento del vendedor <strong>− {formatCurrency(order.discountTotal)}</strong>
-          {order.orderDiscount > 0 && order.orderDiscount !== order.discountTotal && ` (al pedido ${formatCurrency(order.orderDiscount)})`}
-          {order.discountReason && ` · ${order.discountReason}`}
-        </p>
-      )}
+      {/* Fase 43: el descuento del vendedor ya va en el total. Fase 60: si no trae, quien cobra puede darlo */}
+      <ChargeDiscount order={order} base={base} discount={discount} canDiscount={can("sales.discount")} onChange={setDiscount} />
       <GiftLines
         gifts={offers.gifts}
         choices={giftChoices}

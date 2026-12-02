@@ -958,6 +958,14 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] El nombre nuevo sale también en Inventario → Productos.
 - [ ] Un usuario sin «Editar productos» no ve el botón.
 
+## 14.65 Descuento opcional al cobrar un pedido (Fase 60)
+
+- [ ] Un pedido sin descuento: en Cobrar sale «Dar descuento»; con 10 % el total baja y el botón dice el nuevo valor.
+- [ ] La tirilla dice «Descuento en caja (motivo)».
+- [ ] Un pedido con descuento del vendedor: en Cobrar sale ya puesto, con candado, y no deja dar otro.
+- [ ] Un cajero sin «Dar descuentos» no ve «Dar descuento».
+- [ ] Para Armando: en Roles, quitar «Dar descuentos» al Vendedor y dejarlo al Cajero.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
