@@ -937,6 +937,27 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] El ojito de un celular vendido muestra la venta (cliente, vendedor, precio, garantía) y su historia (ingreso, traslado, venta).
 - [ ] Un usuario sin «Ver costos» no ve el costo en la ficha.
 
+## 14.62 Precio de venta desde la compra (Fase 59)
+
+- [ ] En una compra nueva, al elegir un producto sale «Precio de venta» con el precio de hoy.
+- [ ] Al subirlo sale «Sube a $X (+%)» y la ganancia por unidad; «Dejar el de hoy» lo devuelve.
+- [ ] Con el borrador guardado el producto sigue con el precio de antes; al **confirmar** la compra queda con el precio nuevo (en Vender y en Productos).
+- [ ] Si cancelas el borrador, el precio no cambia.
+- [ ] Un usuario sin «Editar productos» ve el precio pero no lo puede cambiar.
+
+## 14.63 Cambiar de sucursal: «Estás en…» (Fase 59.1)
+
+- [ ] En Ventas, Compras o Caja, al cambiar la sucursal arriba sale la carga, luego «Estás en [sucursal]» y quedas en el inicio.
+- [ ] En Inventario → Productos no te saca de la pantalla: sale «Filtrando los productos de…» y la lista queda de esa sucursal.
+- [ ] Con «Todas mis sucursales» dice «Todas tus sucursales».
+- [ ] Un toque o Esc la cierra antes.
+
+## 14.64 Editar el producto desde la compra (Fase 59.2)
+
+- [ ] En una compra, «Editar» en un producto abre su formulario encima; cambias el nombre, «Guardar cambios» y la tarjeta muestra el nombre nuevo sin perder cantidades ni IMEI.
+- [ ] El nombre nuevo sale también en Inventario → Productos.
+- [ ] Un usuario sin «Editar productos» no ve el botón.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

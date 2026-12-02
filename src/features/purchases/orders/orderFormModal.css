@@ -811,3 +811,233 @@
     animation: none;
   }
 }
+
+/* ---------- Fase 59: el precio de venta en la tarjeta del producto ---------- */
+.purchase-price {
+  --price-accent: var(--red-600);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 14px 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(220, 38, 38, 0.07), transparent 55%),
+    linear-gradient(180deg, var(--gray-50), var(--white));
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.purchase-price::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--red-500), var(--red-700));
+  opacity: 0.55;
+  transition: opacity 220ms ease;
+}
+
+.purchase-price--changed {
+  border-color: rgba(220, 38, 38, 0.35);
+  box-shadow: 0 6px 18px -10px rgba(220, 38, 38, 0.45);
+}
+
+.purchase-price--changed::before {
+  opacity: 1;
+}
+
+.purchase-price__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.purchase-price__head strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 0.95rem;
+}
+
+.purchase-price__head span:not(.purchase-price__icon) {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.purchase-price__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--on-accent, #fff);
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  border-radius: 10px;
+  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.7);
+}
+
+.purchase-price__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.purchase-price__body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px 14px;
+  align-items: end;
+}
+
+.purchase-price__body input {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-price__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 40px;
+}
+
+.purchase-price__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  color: var(--gray-700);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background-color: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  animation: purchase-price-chip 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.purchase-price__chip b {
+  color: var(--color-text);
+}
+
+.purchase-price__chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.purchase-price__chip--up {
+  color: var(--red-700);
+  background-color: var(--red-50);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.purchase-price__chip--up b,
+.purchase-price__chip--down b {
+  color: inherit;
+}
+
+.purchase-price__chip--down {
+  color: var(--warning-strong);
+  background-color: var(--warning-soft);
+  border-color: transparent;
+}
+
+.purchase-price__chip--profit {
+  color: var(--success);
+  background-color: var(--success-soft);
+  border-color: transparent;
+}
+
+.purchase-price__chip--profit b {
+  color: inherit;
+}
+
+.purchase-price__chip--loss {
+  color: var(--white);
+  background-color: var(--danger);
+  border-color: transparent;
+}
+
+.purchase-price__chip--loss b {
+  color: inherit;
+}
+
+.purchase-price__undo {
+  padding: 4px 8px;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.purchase-price__undo:hover {
+  color: var(--red-700);
+}
+
+@keyframes purchase-price-chip {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+@media (min-width: 720px) {
+  .purchase-price__body {
+    grid-template-columns: minmax(180px, 240px) 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .purchase-price__chip {
+    animation: none;
+  }
+}
+
+/* 2026-12-02: «Editar» el producto sin salir de la compra */
+.purchase-line__edit {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--red-700);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background-color: var(--red-50);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.purchase-line__edit:hover:not(:disabled) {
+  background-color: var(--white);
+  border-color: rgba(220, 38, 38, 0.45);
+  transform: translateY(-1px);
+}
+
+.purchase-line__edit:focus-visible {
+  outline: 3px solid rgba(214, 24, 46, 0.35);
+  outline-offset: 2px;
+}
+
+.purchase-line__edit:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.purchase-form__edit-error {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--red-700);
+  background-color: var(--red-50);
+  border-radius: 10px;
+}

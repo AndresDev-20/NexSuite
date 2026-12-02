@@ -12,7 +12,8 @@ import usePermissions from "../../../features/auth/usePermissions";
 import NoBranchesMessage from "../../../features/branches/NoBranchesMessage";
 import useActiveBranch from "../../../features/branches/useActiveBranch";
 import useCategories from "../../../features/inventory/categories/useCategories";
-import useProducts from "../../../features/inventory/products/useProducts";
+import useProducts, { normalizeProduct } from "../../../features/inventory/products/useProducts";
+import api from "../../../api/client";
 import OrderCancelModal from "../../../features/purchases/orders/OrderCancelModal";
 import OrderDetailModal from "../../../features/purchases/orders/OrderDetailModal";
 import OrderFormModal from "../../../features/purchases/orders/OrderFormModal";
@@ -47,7 +48,7 @@ const OrdersPage = () => {
     useOrders();
   const { addPayment, cancelPayment } = usePayables();
   const { suppliers, getAllSuppliers, createSupplier } = useSuppliers();
-  const { products, loading: productsLoading, error: productsError, getAllProducts, createProduct } = useProducts();
+  const { products, loading: productsLoading, error: productsError, getAllProducts, createProduct, updateProduct } = useProducts();
   const { categories, loading: categoriesLoading, getAllCategories } = useCategories();
   const { status: branchStatus, branches, hasBranches, activeBranchId, activeBranch } = useActiveBranch();
   const toast = useToast();
@@ -61,6 +62,7 @@ const OrdersPage = () => {
   const canCancel = can("orders.cancel");
   const canAudit = can("audit.read");
   const canCreateProduct = can("products.create");
+  const canEditProduct = can("products.update");
   // Sin "Ver precio de costo" el servidor no envía el costo actual de los productos
   const showCost = can("costs.read");
   const canCreateSupplier = can("suppliers.create");
@@ -200,13 +202,21 @@ const OrdersPage = () => {
           supplierId: created.idsupplier ?? null,
         };
       },
+      // 2026-12-02: editar el producto (nombre, precio…) sin salir de la compra
+      canEditProduct,
+      loadProduct: async (id) => normalizeProduct(unwrap(await api.get(`/products/${id}`))),
+      updateProduct: async (id, payload) => {
+        const updated = normalizeProduct(unwrap({ data: await updateProduct(id, payload) }));
+        toast.success(`Producto ${updated.name} actualizado.`);
+        return updated;
+      },
       createSupplier: async (payload) => {
         const created = unwrap({ data: await createSupplier(payload) });
         toast.success(`Proveedor ${created.companyname} creado.`);
         return created;
       },
     }),
-    [canCreateProduct, canCreateSupplier, showCost, categories, categoriesLoading, createProduct, createSupplier, toast]
+    [canCreateProduct, canCreateSupplier, canEditProduct, showCost, categories, categoriesLoading, createProduct, updateProduct, createSupplier, toast]
   );
 
   /* ---------- Detalle ---------- */

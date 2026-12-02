@@ -19,6 +19,9 @@ const normalizeItem = (item) => ({
   unit: item.product?.unit ?? "unidad",
   hasSerial: Boolean(item.product?.hasserial),
   unitCost: toNumber(item.unitcost),
+  // Fase 59: el precio de venta de hoy y el que se pidió en la compra (se aplica al confirmarla)
+  currentSalePrice: item.product?.sale_price != null ? toNumber(item.product.sale_price) : null,
+  newSalePrice: item.newsaleprice != null ? toNumber(item.newsaleprice) : null,
   serialType: item.serialtype ?? null,
   warrantyMonths: item.warrantymonths ?? null,
   quantity: toNumber(item.quantity),

@@ -11,7 +11,7 @@ const ALL = "all";
  */
 const BranchSelector = ({ className = "" }) => {
   const id = useId();
-  const { status, branches, activeBranchId, setActiveBranch } = useActiveBranch();
+  const { status, branches, activeBranchId, switchBranch } = useActiveBranch();
 
   if (status !== "ready" || branches.length === 0) return null;
 
@@ -34,7 +34,7 @@ const BranchSelector = ({ className = "" }) => {
         id={id}
         className="branch-selector__select"
         value={activeBranchId === null ? ALL : String(activeBranchId)}
-        onChange={(event) => setActiveBranch(event.target.value === ALL ? null : Number(event.target.value))}
+        onChange={(event) => switchBranch(event.target.value === ALL ? null : Number(event.target.value))}
       >
         <option value={ALL}>Todas mis sucursales</option>
         {branches.map((branch) => (

@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import { unwrap } from "../../utils/apiResponse";
 import { getUser } from "../../utils/session";
 import BranchContext from "./BranchContext";
+import BranchSwitchOverlay from "./BranchSwitchOverlay";
+
+// Al cambiar de sucursal (2026-12-02): en Productos se queda y filtra; en las demás pantallas vuelve al inicio
+const STAY_PATHS = ["/inventario/productos"];
+const HOME = "/welcome";
 
 const ALL = "all";
 
@@ -43,6 +49,9 @@ const initialActive = (branches) => {
  */
 const BranchProvider = ({ children }) => {
   const [state, setState] = useState({ status: "loading", branches: [], allBranches: false, activeId: null });
+  const [announce, setAnnounce] = useState(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const load = useCallback(async () => {
     try {
@@ -64,6 +73,21 @@ const BranchProvider = ({ children }) => {
     setState((current) => ({ ...current, activeId: id }));
   }, []);
 
+  /**
+   * Cambio desde el selector del encabezado: cambia la sucursal, muestra «Estás en…» y, fuera de Productos,
+   * lleva al inicio (así nadie se queda viendo datos de la sucursal anterior).
+   */
+  const switchBranch = useCallback(
+    (id) => {
+      if (id === state.activeId) return;
+      const stay = STAY_PATHS.some((path) => pathname.startsWith(path));
+      setActiveBranch(id);
+      setAnnounce({ key: Date.now(), name: state.branches.find((branch) => branch.id === id)?.name ?? null, stay });
+      if (!stay && pathname !== HOME) navigate(HOME);
+    },
+    [state.activeId, state.branches, pathname, setActiveBranch, navigate]
+  );
+
   const value = useMemo(() => {
     const activeBranch = state.branches.find((branch) => branch.id === state.activeId) ?? null;
     return {
@@ -74,11 +98,17 @@ const BranchProvider = ({ children }) => {
       activeBranchId: activeBranch?.id ?? null,
       activeBranch,
       setActiveBranch,
+      switchBranch,
       reload: load,
     };
-  }, [state, setActiveBranch, load]);
+  }, [state, setActiveBranch, switchBranch, load]);
 
-  return <BranchContext.Provider value={value}>{children}</BranchContext.Provider>;
+  return (
+    <BranchContext.Provider value={value}>
+      {children}
+      {announce && <BranchSwitchOverlay key={announce.key} name={announce.name} stay={announce.stay} onDone={() => setAnnounce(null)} />}
+    </BranchContext.Provider>
+  );
 };
 
 export default BranchProvider;

@@ -23,6 +23,7 @@ import {
   loadedCount,
   newProductLine,
   parseSerials,
+  priceChanged,
   purchaseTotal,
   toPayload,
   validate,
@@ -69,8 +70,79 @@ const stockHint = (byBranch, branchId) => {
   return quantity === 0 ? "Hoy: no hay" : `Hoy hay ${quantity}`;
 };
 
+/* ---------- Fase 59: el precio de venta del producto (se puede subir; cambia al confirmar la compra) ---------- */
+const PricePanel = ({ line, onChange }) => {
+  const { can } = usePermissions();
+  const canPrice = can("products.update");
+  const canProfit = can("profits.read");
+  const current = line.currentPrice;
+  const price = Number(line.salePrice);
+  const cost = Number(line.unitCost);
+  const hasPrice = line.salePrice !== "" && price > 0;
+  const changed = priceChanged(line);
+  const diff = changed ? price - current : 0;
+  const percent = changed && current > 0 ? (diff / current) * 100 : 0;
+  const profit = hasPrice && line.unitCost !== "" ? price - cost : null;
+  const margin = profit != null && price > 0 ? (profit / price) * 100 : null;
+  const pct = (value) => `${value > 0 ? "+" : ""}${value.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`;
+  if (current == null) return null;
+  return (
+    <section className={`purchase-price${changed ? " purchase-price--changed" : ""}`} aria-label="Precio de venta">
+      <div className="purchase-price__head">
+        <span className="purchase-price__icon" aria-hidden="true">
+          <Icon name="wallet" />
+        </span>
+        <div>
+          <strong>Precio de venta</strong>
+          <span>{canPrice ? "Si lo cambias, el producto queda con el precio nuevo al confirmar la compra." : "Para cambiarlo necesitas el permiso «Editar productos»."}</span>
+        </div>
+      </div>
+      <div className="purchase-price__body">
+        <Field
+          label="Vender a"
+          prefix="$"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={MAX_COST_LENGTH}
+          value={line.salePrice}
+          disabled={!canPrice}
+          onInput={sanitizeDecimal}
+          onChange={(event) => onChange({ salePrice: event.target.value })}
+        />
+        <div className="purchase-price__facts">
+          <span className="purchase-price__chip">
+            Hoy <b>{formatCurrency(current)}</b>
+          </span>
+          {changed && (
+            <span className={`purchase-price__chip purchase-price__chip--${diff > 0 ? "up" : "down"}`}>
+              <Icon name={diff > 0 ? "sparkles" : "alert"} />
+              {diff > 0 ? "Sube" : "Baja"} a <b>{formatCurrency(price)}</b> ({pct(percent)})
+            </span>
+          )}
+          {changed && (
+            <button type="button" className="purchase-price__undo" onClick={() => onChange({ salePrice: String(current) })}>
+              Dejar el de hoy
+            </button>
+          )}
+          {canProfit && profit != null && (
+            <span className={`purchase-price__chip purchase-price__chip--${profit < 0 ? "loss" : "profit"}`}>
+              {profit < 0 ? "Pierdes" : "Ganas"} <b>{formatCurrency(Math.abs(profit))}</b> por unidad
+              {margin != null && profit >= 0 && ` · ${margin.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`}
+            </span>
+          )}
+          {!canProfit && hasPrice && line.unitCost !== "" && price < cost && (
+            <span className="purchase-price__chip purchase-price__chip--loss">
+              <Icon name="alert" /> El precio queda por debajo del costo
+            </span>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 /* ---------- Un producto de la compra: costo, reparto por sucursal e IMEIs ---------- */
-const ProductLine = ({ line, index, leaving = false, branches, errors, onChange, onRemove }) => {
+const ProductLine = ({ line, index, leaving = false, branches, errors, onChange, onRemove, onEdit, editing = false }) => {
   const quantity = lineQuantity(line);
   const set = (changes) => onChange({ ...line, ...changes });
   const setQuantity = (branchId, value) => set({ quantities: { ...line.quantities, [branchId]: value } });
@@ -93,6 +165,18 @@ const ProductLine = ({ line, index, leaving = false, branches, errors, onChange,
             {line.hasSerial && " · con serial"}
           </span>
         </div>
+        {onEdit && (
+          <button
+            type="button"
+            className="purchase-line__edit"
+            title="Editar el producto (nombre, precio, categoría…) sin salir de la compra"
+            disabled={editing}
+            onClick={onEdit}
+          >
+            <Icon name="edit" className="purchase-line__remove-icon" />
+            <span>{editing ? "Abriendo…" : "Editar"}</span>
+          </button>
+        )}
         <button type="button" className="purchase-line__remove" aria-label={`Quitar ${line.name}`} onClick={onRemove}>
           <Icon name="trash" className="purchase-line__remove-icon" />
         </button>
@@ -172,6 +256,8 @@ const ProductLine = ({ line, index, leaving = false, branches, errors, onChange,
           </>
         )}
       </div>
+
+      <PricePanel line={line} onChange={set} />
 
       <fieldset className="purchase-line__split">
         <legend className="purchase-line__legend">
@@ -287,6 +373,10 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
   const [errors, setErrors] = useState({ header: {}, products: {} });
   const [serverError, setServerError] = useState("");
   const [creating, setCreating] = useState(null); // "product" | "supplier"
+  // 2026-12-02: el producto que se edita sin salir de la compra (y cuál se está abriendo)
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [openingId, setOpeningId] = useState(null);
+  const [editError, setEditError] = useState("");
   const [extraProducts, setExtraProducts] = useState([]); // creados aquí (la lista de la página aún no los trae)
   const [supplierNote, setSupplierNote] = useState(""); // «Proveedor de este producto» cuando se elige solo
   const today = todayInColombia();
@@ -348,6 +438,40 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
     setExtraProducts((current) => [...current, product]);
     addLine(product);
     setCreating(null);
+  };
+
+  const canEditProduct = Boolean(creation.canEditProduct && creation.loadProduct);
+  const openProductEdit = async (productId) => {
+    setOpeningId(productId);
+    setEditError("");
+    try {
+      setEditingProduct(await creation.loadProduct(productId));
+    } catch (error) {
+      setEditError(getErrorMessage(error, "No se pudo abrir el producto. Inténtalo de nuevo."));
+    } finally {
+      setOpeningId(null);
+    }
+  };
+
+  /** Guarda el producto y la tarjeta de la compra toma el nombre, el código y el precio nuevos. */
+  const handleEditProduct = async (payload) => {
+    const updated = await creation.updateProduct(editingProduct.id, payload);
+    setState((current) => ({
+      ...current,
+      products: current.products.map((line) => {
+        if (line.productId !== updated.id) return line;
+        // Si no habían pedido otro precio en la compra, sigue el precio nuevo del producto
+        const keepsPrice = line.salePrice === "" || Number(line.salePrice) === Number(line.currentPrice);
+        return {
+          ...line,
+          name: updated.name,
+          sku: updated.sku,
+          currentPrice: updated.salePrice,
+          salePrice: keepsPrice ? String(updated.salePrice) : line.salePrice,
+        };
+      }),
+    }));
+    setEditingProduct(null);
   };
 
   const handleCreateSupplier = async (payload) => {
@@ -448,6 +572,8 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
                     errors={errors.products[line.productId]}
                     onChange={setLine}
                     onRemove={() => removeLine(line.productId)}
+                    onEdit={canEditProduct ? () => openProductEdit(line.productId) : undefined}
+                    editing={openingId === line.productId}
                   />
                 ))}
               </ul>
@@ -619,6 +745,20 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
         showCost={creation.showCost}
         onClose={() => setCreating(null)}
         onSubmit={handleCreateProduct}
+      />
+      {editError && (
+        <p className="purchase-form__edit-error" role="alert">
+          {editError}
+        </p>
+      )}
+      <ProductFormModal
+        open={Boolean(editingProduct)}
+        product={editingProduct}
+        categories={creation.categories}
+        categoryHint={creation.categoryHint}
+        showCost={creation.showCost}
+        onClose={() => setEditingProduct(null)}
+        onSubmit={handleEditProduct}
       />
       <SupplierFormModal open={creating === "supplier"} onClose={() => setCreating(null)} onSubmit={handleCreateSupplier} />
     </>

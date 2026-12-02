@@ -43,6 +43,9 @@ export const newProductLine = (product, defaultBranchId, loadedStock = null) => 
     sku: product.sku,
     hasSerial: product.hasSerial,
     unitCost: product.costPrice != null ? String(product.costPrice) : "",
+    // Fase 59: el precio de venta de hoy (se puede subir; cambia al confirmar la compra)
+    currentPrice: product.salePrice ?? null,
+    salePrice: product.salePrice != null ? String(product.salePrice) : "",
     serialType: loadedStock?.serialType ?? "imei",
     warrantyMonths: loadedStock?.warrantyMonths ? String(loadedStock.warrantyMonths) : "",
     quantities: defaultBranchId ? { [defaultBranchId]: "1" } : {},
@@ -87,6 +90,8 @@ export const initialState = (order) => ({
       sku: item.productSku,
       hasSerial: item.hasSerial,
       unitCost: String(item.unitCost),
+      currentPrice: item.currentSalePrice,
+      salePrice: item.newSalePrice != null ? String(item.newSalePrice) : item.currentSalePrice != null ? String(item.currentSalePrice) : "",
       serialType: item.serialType ?? "imei",
       warrantyMonths: item.warrantyMonths ? String(item.warrantyMonths) : "",
       quantities: Object.fromEntries(item.branches.map((branch) => [branch.branchId, String(branch.quantity)])),
@@ -148,6 +153,9 @@ export const validate = ({ header, products }) => {
   return { valid, errors };
 };
 
+/** Fase 59: ¿se pidió otro precio de venta para el producto? */
+export const priceChanged = (line) => line.salePrice !== "" && line.salePrice != null && Number(line.salePrice) > 0 && line.currentPrice != null && Number(line.salePrice) !== Number(line.currentPrice);
+
 /** Estado → payload de POST/PUT /orders. Las sucursales con 0 no se envían. */
 export const toPayload = ({ header, products }) => ({
   idsupplier: Number(header.idsupplier),
@@ -159,6 +167,8 @@ export const toPayload = ({ header, products }) => ({
   items: products.map((line) => ({
     idproduct: line.productId,
     unitcost: Number(line.unitCost),
+    // Fase 59: solo si cambió (el servidor pide «Editar productos» para cambiarlo)
+    ...(priceChanged(line) && { saleprice: Number(line.salePrice) }),
     ...(line.hasSerial && {
       serialtype: line.serialType,
       ...(line.warrantyMonths !== "" && { warrantymonths: Number(line.warrantyMonths) }),
