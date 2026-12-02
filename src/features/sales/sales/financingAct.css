@@ -1,0 +1,163 @@
+/* Acta de financiamiento (Fase 61): botón junto al comprobante y su ventanita. */
+.receipt-actions__buttons .financing-act__trigger {
+  grid-column: 1 / -1;
+  border-style: dashed;
+}
+
+.financing-act {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Lo que ya sabe el sistema: una ficha tipo comprobante */
+.financing-act__ticket {
+  padding: 14px 16px;
+  background: var(--gray-50);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.financing-act__ticket header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.financing-act__badge {
+  padding: 4px 10px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  border-radius: 999px;
+}
+
+.financing-act__number {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.financing-act__ticket dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.financing-act__ticket dl div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.financing-act__ticket dt {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.financing-act__ticket dd {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.financing-act__mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.85rem !important;
+}
+
+.financing-act__money {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.financing-act__money div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.financing-act__money span {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.financing-act__money strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.financing-act__hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.financing-act__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.financing-act__line {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.financing-act__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.financing-act__modes {
+  display: inline-flex;
+  height: 44px;
+  padding: 3px;
+  background: var(--gray-100);
+  border-radius: 12px;
+}
+
+.financing-act__modes button {
+  flex: 1;
+  padding: 0 10px;
+  color: var(--gray-500);
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.financing-act__modes button.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  box-shadow: 0 4px 10px -4px rgba(220, 38, 38, 0.7);
+}
+
+.financing-act__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 560px) {
+  .financing-act__grid,
+  .financing-act__money {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

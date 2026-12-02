@@ -5,6 +5,7 @@ import Select from "../../../components/forms/Select/Select";
 import useToast from "../../../components/feadback/Toast/useToast";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { EMAIL_PATTERN } from "../../../utils/validators";
+import FinancingActButton from "./FinancingAct";
 import { downloadReceipt, emailReceipt, printReceipt } from "./receipt";
 import "./receiptActions.css";
 
@@ -80,6 +81,7 @@ const ReceiptActions = ({ sale }) => {
         <Button variant="outline" icon="mail" disabled={Boolean(busy)} aria-expanded={mailing} onClick={() => setMailing((current) => !current)}>
           Enviar por correo
         </Button>
+        <FinancingActButton sale={sale} />
       </div>
 
       {mailing && (

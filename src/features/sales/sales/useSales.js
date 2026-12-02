@@ -95,6 +95,8 @@ export const normalizeSale = (sale) => ({
   // Devoluciones (Fase 46): "devuelta", "devuelta-parcial" o null
   returnState: sale.returnstate ?? null,
   returnedTotal: toNumber(sale.returnedtotal ?? 0),
+  // Fase 61: lo escrito en la ventanita del acta de financiamiento
+  financingAct: sale.financingact ?? null,
   // Fase 56: cambios de vendedor (de la auditoría)
   // Fase 57: rifas en las que participa la venta
   raffles: (sale.raffles ?? []).map((raffle) => ({ ...raffle, chances: Number(raffle.chances) || 0, voided: Number(raffle.voided) || 0 })),

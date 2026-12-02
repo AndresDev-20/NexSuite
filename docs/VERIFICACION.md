@@ -966,6 +966,15 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] Un cajero sin «Dar descuentos» no ve «Dar descuento».
 - [ ] Para Armando: en Roles, quitar «Dar descuentos» al Vendedor y dejarlo al Cajero.
 
+## 14.66 Acta de financiamiento (Fase 61)
+
+- [ ] Al vender con Sistecrédito, Addi o Alocrédito (todo o una parte), junto a imprimir la factura sale «Acta de financiamiento».
+- [ ] Con efectivo o transferencia solamente no sale.
+- [ ] La ventanita muestra la financiera, el cliente, el producto y los valores; escribes cuotas, valor de la cuota, Claro/Libre e ICC.
+- [ ] «Imprimir acta» saca la hoja carta llena (lo vacío queda en blanco para llenar a mano).
+- [ ] En Ventas → historial, el detalle de esa venta también tiene el botón y trae lo que escribiste.
+- [ ] También sale al cobrar un pedido pagado con financiera.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
