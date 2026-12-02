@@ -930,6 +930,13 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] Con «Solo la del producto»: queda solo la del producto.
 - [ ] Las comisiones ya pagadas no cambian.
 
+## 14.61 Seriales: lista para imprimir y ficha completa (Fase 57.2)
+
+- [ ] En Inventario → Seriales, con la tienda arriba y Estado «Disponible», «Imprimir lista (carta)» sale agrupada por producto con casillas para chulear.
+- [ ] La tirilla sale igual en la impresora de 80 mm.
+- [ ] El ojito de un celular vendido muestra la venta (cliente, vendedor, precio, garantía) y su historia (ingreso, traslado, venta).
+- [ ] Un usuario sin «Ver costos» no ve el costo en la ficha.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

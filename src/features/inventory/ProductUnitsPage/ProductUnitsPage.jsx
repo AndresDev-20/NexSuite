@@ -8,6 +8,7 @@ import useToast from "../../../components/feadback/Toast/useToast";
 import usePermissions from "../../../features/auth/usePermissions";
 import NoBranchesMessage from "../../../features/branches/NoBranchesMessage";
 import useActiveBranch from "../../../features/branches/useActiveBranch";
+import PrintButtons from "../../sales/commissions/PrintButtons";
 import ProductUnitDetailModal from "../../../features/inventory/productUnits/ProductUnitDetailModal";
 import ProductUnitFormModal from "../../../features/inventory/productUnits/ProductUnitFormModal";
 import ProductUnitsTable from "../../../features/inventory/productUnits/ProductUnitsTable";
@@ -61,6 +62,12 @@ const ProductUnitsPage = () => {
     [suppliers, editing]
   );
   const hasFilters = Boolean(query.trim() || statusFilter);
+  // 2026-12-02: imprimir la lista con los mismos filtros (sucursal de arriba, estado y búsqueda) para chulear en papel
+  const printParams = {
+    ...(query.trim() && { search: query.trim() }),
+    ...(activeBranchId && { idbranch: activeBranchId }),
+    ...(statusFilter && { status: statusFilter }),
+  };
   const clearFilters = () => {
     setQuery("");
     setStatusFilter("");
@@ -148,6 +155,7 @@ const ProductUnitsPage = () => {
             {activeBranch ? ` · ${activeBranch.name}` : ""}.
           </p>
         </div>
+        {units.length > 0 && <PrintButtons path="/product-units/print" params={printParams} tirillaLabel="Imprimir lista (tirilla)" cartaLabel="Imprimir lista (carta)" />}
       </header>
 
       <div className="list-page__card">
