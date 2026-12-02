@@ -32,6 +32,8 @@ export const normalizeRule = (rule) => ({
   // Fase 56.10: regla por medio de pago (Addi, Sistecrédito…)
   methodCode: rule.paymentmethod ?? null,
   methodLabel: rule.methodlabel ?? rule.paymentmethod ?? "",
+  // Fase 56.12: si la venta también tiene comisión de productos: ambas | medio | producto
+  combine: rule.combine ?? "ambas",
   scope: rule.scope ?? "Todos los productos",
   tiers: (rule.tiers ?? []).map(normalizeTier),
   active: Boolean(rule.isactive),
@@ -105,6 +107,15 @@ export const searchRuleProducts = async (search) =>
     detail: [product.sku, product.category].filter(Boolean).join(" · "),
   }));
 export const getCategoryOptions = async () => unwrap(await api.get(`${BASE}/categories`));
+/** Fase 56.12: cuántas ventas pendientes cambian con la opción de la regla: { sales, before, after } */
+export const previewRuleRecalc = async (id) => {
+  const data = unwrap(await api.get(`${BASE}/rules/${id}/recalc`));
+  return { sales: data.sales, before: toNumber(data.before), after: toNumber(data.after) };
+};
+export const applyRuleRecalc = async (id) => {
+  const { data } = await api.post(`${BASE}/rules/${id}/recalc`);
+  return { message: data.message };
+};
 export const getRules = async () => unwrap(await api.get(`${BASE}/rules`)).map(normalizeRule);
 export const saveRule = async (id, body) => {
   const { data } = id ? await api.put(`${BASE}/rules/${id}`, body) : await api.post(`${BASE}/rules`, body);

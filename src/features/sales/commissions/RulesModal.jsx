@@ -11,12 +11,24 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
 import useActiveBranch from "../../branches/useActiveBranch";
-import { getCategoryOptions, getRules, saveRule, searchRuleProducts } from "./useCommissions";
+import { applyRuleRecalc, getCategoryOptions, getRules, previewRuleRecalc, saveRule, searchRuleProducts } from "./useCommissions";
 import { usePaymentMethods } from "../sales/paymentMethods";
 
 const MAX_TIERS = 10;
 const newTier = (minamount = "") => ({ key: Math.random().toString(36).slice(2), minamount, maxamount: "", kind: "fijo", value: "" });
-const EMPTY = { idbranch: "", target: "todos", idcategory: "", idsubcategory: "", product: null, method: "", tiers: [newTier()] };
+const EMPTY = { idbranch: "", target: "todos", idcategory: "", idsubcategory: "", product: null, method: "", combine: "ambas", tiers: [newTier()] };
+
+// Fase 56.12: si la venta también tiene comisión de productos (2026-12-01: lo eligen los administradores)
+const COMBINE_OPTIONS = [
+  { value: "medio", label: "Solo esta" },
+  { value: "producto", label: "Solo la del producto" },
+  { value: "ambas", label: "Las dos" },
+];
+const COMBINE_TEXT = {
+  medio: "Si los productos también tienen comisión: se paga solo esta",
+  producto: "Si los productos también tienen comisión: se paga solo la de ellos",
+  ambas: "Si los productos también tienen comisión: se pagan las dos",
+};
 
 const tierValue = (tier) => (tier.kind === "porcentaje" ? `${tier.value.toLocaleString("es-CO")} %` : formatCurrency(tier.value));
 const tierRange = (tier) => (tier.maxAmount != null ? `${formatCurrency(tier.minAmount)} a ${formatCurrency(tier.maxAmount)}` : `${formatCurrency(tier.minAmount)} en adelante`);
@@ -34,10 +46,17 @@ const methodExample = (tier, name) => {
   if (!(Number(tier?.value) > 0) || !name) return "";
   if (tier.kind === "porcentaje") {
     const sample = 2000000;
-    return `Si en una venta se pagan ${formatCurrency(sample)} con ${name} (sin contar el recargo), deja ${formatCurrency(Math.round((sample * Number(tier.value)) / 100))} más de comisión.`;
+    return `Si en una venta se pagan ${formatCurrency(sample)} con ${name} (sin contar el recargo), deja ${formatCurrency(Math.round((sample * Number(tier.value)) / 100))} de comisión.`;
   }
-  return `Cada venta pagada con ${name} deja ${formatCurrency(Number(tier.value))} más de comisión, además de la de los productos.`;
+  return `Cada venta pagada con ${name} deja ${formatCurrency(Number(tier.value))} de comisión.`;
 };
+/** Fase 56.12: lo que pasa con la de los productos, en palabras. */
+const combineExample = (combine, name) =>
+  ({
+    medio: `Si se vende con ${name}, no se paga la comisión de los productos de esa venta.`,
+    producto: `Si los productos de la venta ya tienen comisión, no se paga la de ${name}.`,
+    ambas: `Se suma a la comisión de los productos.`,
+  })[combine] ?? "";
 
 /** Ejemplo en palabras con el primer tramo completo: «Una venta de $350.000 en Celulares deja $5.000». */
 const exampleOf = (tiers, scopeLabel) => {
@@ -83,6 +102,8 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  // Fase 56.12: después de cambiar la opción, las ventas pendientes ya hechas que cambiarían ({ rule, sales, before, after })
+  const [recalc, setRecalc] = useState(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -116,10 +137,10 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
       form.target === "producto"
         ? productExample(form.tiers[0], form.product?.label ?? "el producto")
         : form.target === "medio"
-          ? methodExample(form.tiers[0], form.method ? labelOf(form.method) : "")
+          ? [methodExample(form.tiers[0], form.method ? labelOf(form.method) : ""), form.method ? combineExample(form.combine, labelOf(form.method)) : ""].filter(Boolean).join(" ")
           : exampleOf(form.tiers, scopeLabel),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [form.target, form.tiers, form.product, form.method, scopeLabel]
+    [form.target, form.tiers, form.product, form.method, form.combine, scopeLabel]
   );
 
   const startNew = () => {
@@ -134,6 +155,7 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
       idbranch: rule.branchId ? String(rule.branchId) : "",
       target: rule.methodCode ? "medio" : rule.productId ? "producto" : rule.subcategoryId ? "subcategoria" : rule.categoryId ? "categoria" : "todos",
       method: rule.methodCode ?? "",
+      combine: rule.combine ?? "ambas",
       product: rule.productId ? { id: rule.productId, label: rule.productName, detail: rule.productSku } : null,
       idcategory: rule.categoryId ? String(rule.categoryId) : "",
       idsubcategory: rule.subcategoryId ? String(rule.subcategoryId) : "",
@@ -183,6 +205,7 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
         idsubcategory: form.target === "subcategoria" ? Number(form.idsubcategory) : null,
         idproduct: form.target === "producto" ? form.product.id : null,
         paymentmethod: form.target === "medio" ? form.method : null,
+        ...(form.target === "medio" && { combine: form.combine }),
         tiers: (single ? [{ ...productTier, minamount: "0", maxamount: "" }] : form.tiers).map((tier) => ({
           minamount: Number(tier.minamount),
           maxamount: tier.maxamount === "" ? null : Number(tier.maxamount),
@@ -190,12 +213,32 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
           value: Number(tier.value),
         })),
       });
+      const before = editing ? (rules ?? []).find((item) => item.id === editing) : null;
       replace(rule);
       toast.success(message);
       close();
       onChanged?.();
+      // Fase 56.12: si cambió la opción, ¿hay ventas pendientes ya hechas que corregir?
+      if (before && rule.methodCode && rule.combine !== "ambas" && before.combine !== rule.combine) {
+        const preview = await previewRuleRecalc(rule.id).catch(() => null);
+        if (preview?.sales > 0) setRecalc({ rule, ...preview });
+      }
     } catch (error) {
       setProblem(getErrorMessage(error, "No se pudo guardar la regla."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyRecalc = async () => {
+    setBusy(true);
+    try {
+      const { message } = await applyRuleRecalc(recalc.rule.id);
+      toast.success(message);
+      setRecalc(null);
+      onChanged?.();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "No se pudieron corregir las ventas."));
     } finally {
       setBusy(false);
     }
@@ -215,8 +258,26 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
   const sorted = (rules ?? []).slice().sort((a, b) => b.active - a.active || a.scope.localeCompare(b.scope, "es"));
 
   return (
-    <Modal open={open} icon="settings" title="Reglas de comisión" subtitle="Cada producto cuenta en la regla más específica (producto, subcategoría, categoría o todos); la del medio de pago se suma" size="wide" busy={busy} onClose={onClose}>
+    <Modal open={open} icon="settings" title="Reglas de comisión" subtitle="Cada producto cuenta en la regla más específica (producto, subcategoría, categoría o todos); la del medio de pago se suma o la reemplaza, según su regla" size="wide" busy={busy} onClose={onClose}>
       <div className="commission-rules">
+        {recalc && (
+          <div className="commission-recalc" role="alertdialog" aria-label="Corregir ventas ya hechas">
+            <strong>
+              Hay {recalc.sales} {recalc.sales === 1 ? "venta pendiente pagada" : "ventas pendientes pagadas"} con {recalc.rule.methodLabel} que {recalc.sales === 1 ? "tiene" : "tienen"} las dos comisiones.
+            </strong>
+            <span>
+              Con la opción nueva, lo pendiente de esas ventas pasa de <b>{formatCurrency(recalc.before)}</b> a <b>{formatCurrency(recalc.after)}</b>. Las comisiones ya pagadas no se tocan.
+            </span>
+            <div className="commission-recalc__actions">
+              <Button icon="check" disabled={busy} onClick={applyRecalc}>
+                {busy ? "Corrigiendo…" : "Aplicar a esas ventas"}
+              </Button>
+              <Button variant="outline" disabled={busy} onClick={() => setRecalc(null)}>
+                Solo para las ventas nuevas
+              </Button>
+            </div>
+          </div>
+        )}
         {rules === null ? (
           <p className="sheet__loading">Cargando reglas…</p>
         ) : sorted.length === 0 ? (
@@ -241,10 +302,15 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                 </div>
                 <ul className="commission-rule__tiers">
                   {rule.methodCode && rule.tiers.length === 1 ? (
-                    <li>
-                      <span>{rule.tiers[0].kind === "fijo" ? "Por cada venta, además de la de los productos" : `De lo pagado con ${rule.methodLabel} (sin recargo)`}</span>
-                      <strong>{tierValue(rule.tiers[0])}</strong>
-                    </li>
+                    <>
+                      <li>
+                        <span>{rule.tiers[0].kind === "fijo" ? "Por cada venta" : `De lo pagado con ${rule.methodLabel} (sin recargo)`}</span>
+                        <strong>{tierValue(rule.tiers[0])}</strong>
+                      </li>
+                      <li className="commission-rule__combine">
+                        <span>{COMBINE_TEXT[rule.combine] ?? COMBINE_TEXT.ambas}</span>
+                      </li>
+                    </>
                   ) : rule.productId && rule.tiers.length === 1 && rule.tiers[0].minAmount === 0 && rule.tiers[0].maxAmount == null ? (
                     <li>
                       <span>{rule.tiers[0].kind === "fijo" ? "Por cada unidad" : "De lo que se cobra"}</span>
@@ -289,11 +355,14 @@ const RulesModal = ({ open, canConfigure, onClose, onChanged }) => {
                   { value: "categoria", label: "Una categoría" },
                   { value: "subcategoria", label: "Una subcategoría" },
                   { value: "producto", label: "Un producto (opcional)" },
-                  { value: "medio", label: "Un medio de pago (se suma)" },
+                  { value: "medio", label: "Un medio de pago" },
                 ]}
               />
               {form.target === "medio" && (
                 <Select label="Medio de pago" value={form.method} placeholder="Elige el medio de pago" onChange={set("method")} options={saleMethods} />
+              )}
+              {form.target === "medio" && (
+                <Select label="Si el producto tiene comisión, pagar" value={form.combine} onChange={set("combine")} options={COMBINE_OPTIONS} />
               )}
               {form.target === "producto" && (
                 <LookupFilter

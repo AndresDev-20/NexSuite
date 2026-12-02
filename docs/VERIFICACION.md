@@ -923,6 +923,13 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] Vender en efectivo escribiendo «Recibido» (ej. $50.000 por $42.000): la tirilla y la carta muestran debajo del TOTAL «Efectivo recibido $50.000» y «CAMBIO $8.000».
 - [ ] Sin escribir «Recibido» o pagando con Nequi, no sale el cambio.
 
+## 14.60 La comisión del medio de pago se suma o reemplaza (Fase 56.12)
+
+- [ ] Editar la regla de Alocrédito y elegir «Si el producto tiene comisión, pagar: Solo esta». Si hay ventas pendientes con las dos, sale el aviso con cuánto cambia; «Aplicar a esas ventas» deja solo la de Alocrédito.
+- [ ] Vender un producto con comisión pagando con cuota en efectivo + Alocrédito: queda solo la de Alocrédito.
+- [ ] Con «Solo la del producto»: queda solo la del producto.
+- [ ] Las comisiones ya pagadas no cambian.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

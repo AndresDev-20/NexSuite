@@ -59,3 +59,41 @@ Samsung de $2.400.000 · cuota inicial $640.000 en efectivo · Addi $2.000.000 c
 - **Pruebas**: % sobre lo pagado con Addi sin el recargo; fijo por venta; venta sin ese medio no da nada; se suma a la
   de Celulares; devolución parcial baja el %; anular la deja en 0; con la comisión ya pagada queda el ajuste; regla
   de la sucursal gana a la de todas; una sola regla por medio y sucursal (409).
+
+---
+
+# Fase 56.12: elegir si la comisión del medio de pago se suma o reemplaza (2026-12-01)
+
+Problema de Carlos: con una regla de producto ($5.000) y una de Alocrédito ($20.000), una venta con Alocrédito paga
+$25.000 y los dueños quieren que se pague **solo una**.
+
+## Decisiones (2026-12-01)
+
+1. **Lo elige el administrador en cada regla de medio de pago**, con la opción «Si la venta también tiene comisión de
+   productos»:
+   - **Pagar solo esta** (la del medio de pago; la del producto no se paga en esa venta).
+   - **Pagar solo la del producto** (la del medio de pago solo cuando los productos no tienen comisión).
+   - **Pagar las dos** (como hoy).
+   Las reglas que ya existen quedan en «Pagar las dos» hasta que el administrador la cambie.
+2. **Pago mixto**: con cuota inicial en efectivo y el resto con Alocrédito, **cuenta como venta por Alocrédito**.
+3. **Ventas ya hechas**: se corrigen las comisiones **pendientes** (las pagadas no se tocan). Al cambiar la opción de
+   la regla, la pantalla muestra cuántas ventas pendientes cambian y cuánto, y el administrador confirma.
+
+## Cómo funciona
+
+- La opción se guarda con la regla y con cada comisión (para que devolver, anular o cambiar de vendedor respeten lo que
+  se decidió al vender).
+- «Pagar solo esta»: al vender con ese medio no se crean las comisiones de los productos de esa venta.
+- «Pagar solo la del producto»: si algún producto de la venta tiene comisión, no se crea la del medio de pago.
+- Corregir las pendientes: las comisiones que sobran se **anulan** (no se borran) con la nota «Regla de Alocrédito:
+  solo la del medio de pago»; si la venta tiene alguna comisión ya pagada, esa venta no se toca. Queda en la auditoría.
+
+## Cambios
+
+- Migración: `commissionrules.combine` y `salecommissions.combine` (ambas | medio | producto; por defecto «ambas»).
+  Solo agrega columnas.
+- Servidor: la opción en crear/editar regla; el cálculo al vender y al recalcular; vista previa y aplicar la corrección
+  de las pendientes.
+- Pantalla: la opción en Configurar reglas (solo para reglas de medio de pago), su texto en la tarjeta, y la ventana
+  «Hay N ventas pendientes… ¿aplicar?».
+- Pruebas de las tres opciones, pago mixto, devolución/anulación y la corrección (pagadas no se tocan).
