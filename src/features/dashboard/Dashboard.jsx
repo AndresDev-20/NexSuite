@@ -11,7 +11,7 @@ import { dueLabel } from "../purchases/orders/paymentOptions";
 import { AnimatedNumber, AreaChart, DonutChart, Sparkline } from "./charts";
 import formatCompact from "./formatCompact";
 import useDashboard from "./useDashboard";
-import useSalesDashboard, { DASHBOARD_PERIODS, isSingleDay, periodSubtitle, shiftDay } from "./useSalesDashboard";
+import useSalesDashboard, { DASHBOARD_PERIODS, isPicked, isSingleDay, monthOptions, periodSubtitle, shiftDay } from "./useSalesDashboard";
 import { todayInColombia } from "../../utils/dates";
 import "./styles/dashboard.css";
 
@@ -599,6 +599,14 @@ function Dashboard() {
     setPeriod("day");
   };
   const pickedDay = period === "day" ? day : period === "today" ? todayIso : period === "yesterday" ? yesterdayIso : "";
+  // Filtro por mes (2026-12-04): un mes del calendario, del 1 al último día (o hasta hoy)
+  const months = useMemo(() => monthOptions(todayIso), [todayIso]);
+  const pickMonth = (value) => {
+    if (!value) return setPeriod("week");
+    setDay(value);
+    setPeriod("pickMonth");
+  };
+  const pickedMonth = period === "pickMonth" ? day : "";
   const periodHint = periodSubtitle(period, day);
   const chartHint = isSingleDay(period) ? `7 días hasta ${periodHint}` : periodHint;
 
@@ -611,7 +619,7 @@ function Dashboard() {
   }, [branchStatus, activeBranchId, period, day, canSales, canReceivables, getSalesDashboard]);
 
   // Las animaciones se repiten al cambiar de periodo o de sucursal
-  const animKey = `${activeBranchId ?? "all"}-${period}${period === "day" ? `-${day}` : ""}`;
+  const animKey = `${activeBranchId ?? "all"}-${period}${isPicked(period) ? `-${day}` : ""}`;
   const reportLink = useMemo(() => {
     if (!salesData) return "/ventas/reportes";
     const { from, to } = salesData.report;
@@ -637,7 +645,7 @@ function Dashboard() {
 
     const { lowStock, counts, transfers, drafts, payables, cash, myCash } = sections;
     // Ventas del periodo (las de este periodo; si el usuario cambia rápido, se muestran al llegar)
-    const sold = salesData?.period === period && (period !== "day" || salesData.day === day) ? salesData : null;
+    const sold = salesData?.period === period && (!isPicked(period) || salesData.day === day) ? salesData : null;
     const own = sold?.report.scope === "propias";
     const kpis = [
       sold && {
@@ -772,19 +780,21 @@ function Dashboard() {
       <section className="dashboard__top">
         <div className="dashboard__intro">
           <h1 className="dashboard__title">Inicio</h1>
-          <p className="dashboard__date">
-            <Icon name="calendar" className="dashboard__date-icon" />
-            {today}
-          </p>
+          <div className="dashboard__meta">
+            <span className="dashboard__chip">
+              <Icon name="calendar" className="dashboard__date-icon" />
+              {today}
+            </span>
+            <span className="dashboard__chip">
+              <Icon name="store" className="dashboard__date-icon" />
+              {activeBranch ? activeBranch.name : "Todas tus sucursales"}
+            </span>
+          </div>
         </div>
-        <div className="dashboard__filters">
-          <p className="dashboard__date">
-            <Icon name="store" className="dashboard__date-icon" />
-            {activeBranch ? activeBranch.name : "Todas tus sucursales"}
-          </p>
-          {canSales && (
-            <div className="dashboard__period">
-            <div className="segmented" role="group" aria-label="Periodo de las ventas">
+        {/* 2026-12-04: los periodos, un día y un mes en una sola barra, a la misma altura */}
+        {canSales && (
+          <div className="dashboard__filters" role="group" aria-label="Periodo de las ventas">
+            <div className="segmented">
               {Object.entries(DASHBOARD_PERIODS).map(([key, item]) => (
                 <button
                   key={key}
@@ -797,19 +807,27 @@ function Dashboard() {
                 </button>
               ))}
             </div>
-            {/* Cualquier día (hasta hoy): las ventas de ese día */}
-            <input
-              type="date"
-              className={`dashboard__day ${period === "day" ? "dashboard__day--active" : ""}`.trim()}
-              aria-label="Elegir un día"
-              title="Ver las ventas de un día"
-              max={todayIso}
-              value={pickedDay}
-              onChange={(event) => pickDay(event.target.value)}
-            />
+            <div className="dashboard__pickers">
+              {/* Cualquier día (hasta hoy): las ventas de ese día */}
+              <label className={`dashboard__picker ${period === "day" ? "dashboard__picker--active" : ""}`.trim()} title="Ver las ventas de un día">
+                <span className="dashboard__picker-label">Día</span>
+                <input type="date" aria-label="Elegir un día" max={todayIso} value={pickedDay} onChange={(event) => pickDay(event.target.value)} />
+              </label>
+              {/* Un mes del calendario: del 1 al último día (o hasta hoy si es el actual) */}
+              <label className={`dashboard__picker ${period === "pickMonth" ? "dashboard__picker--active" : ""}`.trim()} title="Ver las ventas de un mes">
+                <span className="dashboard__picker-label">Mes</span>
+                <select aria-label="Elegir un mes" value={pickedMonth} onChange={(event) => pickMonth(event.target.value)}>
+                  <option value="">Elegir mes</option>
+                  {months.map((month) => (
+                    <option key={month.value} value={month.value}>
+                      {month.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {renderContent()}

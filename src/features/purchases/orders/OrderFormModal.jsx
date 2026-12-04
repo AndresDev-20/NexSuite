@@ -433,6 +433,32 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
   const shown = onlyToday ? createdToday : available;
   const addAllToday = () => createdToday.forEach(addLine);
 
+  /*
+   * Fase 63: al crear un producto que ya existe (otra tienda lo tiene), la tarjeta ofrece agregarlo a la compra:
+   * al confirmarla queda en la sucursal que reciba la mercancía. No se crea otro.
+   */
+  const defaultBranch = branches.find((branch) => branch.id === defaultBranchId) ?? (branches.length === 1 ? branches[0] : null);
+  const existingLookup = {
+    idbranch: defaultBranch?.id ?? null,
+    branchName: defaultBranch?.name ?? "",
+    actionFor: (found) => {
+      if (chosen.has(found.id)) return { note: "Ya está en esta compra." };
+      const inCatalog = catalog.find((product) => product.id === found.id);
+      if (!inCatalog) return { note: "Está inactivo: quien administra los productos debe activarlo primero." };
+      return {
+        label: "Agregarlo a la compra",
+        text: "No hace falta crearlo otra vez: agrégalo a la compra. Al confirmarla queda en la sucursal que recibe la mercancía (es el mismo producto, nada sale de las otras tiendas).",
+        shortLabel: "Agregar",
+        icon: "plus",
+        onClick: () => {
+          setCreating(null);
+          setOnlyToday(false);
+          addLine(inCatalog);
+        },
+      };
+    },
+  };
+
   const handleCreateProduct = async (payload) => {
     const product = await creation.createProduct(payload);
     setExtraProducts((current) => [...current, product]);
@@ -743,6 +769,7 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
         categories={creation.categories}
         categoryHint={creation.categoryHint}
         showCost={creation.showCost}
+        existing={existingLookup}
         onClose={() => setCreating(null)}
         onSubmit={handleCreateProduct}
       />

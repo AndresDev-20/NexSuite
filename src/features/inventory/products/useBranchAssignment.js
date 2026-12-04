@@ -36,8 +36,9 @@ const checkBranches = (chosen, serialType, hasSerial) => {
  * hasSerial: si el producto maneja serial · branches: [{ id, name }] · suppliers: proveedores activos ·
  * defaultSupplierId: el proveedor habitual (se usa mientras no se elija otro).
  */
-const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSupplierId = null }) => {
-  const [chosen, setChosen] = useState({}); // sucursal → { quantity, minquantity, codes }
+const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSupplierId = null, preselect = false }) => {
+  // preselect (Fase 63, «Cargar en mi sucursal»): con una sola sucursal ya viene elegida
+  const [chosen, setChosen] = useState(() => (preselect && branches.length === 1 ? { [branches[0].id]: emptyBranch } : {})); // sucursal → { quantity, minquantity, codes }
   const [ingress, setIngress] = useState(() => ({
     idsupplier: null, // null: el habitual del producto
     serialtype: "imei",

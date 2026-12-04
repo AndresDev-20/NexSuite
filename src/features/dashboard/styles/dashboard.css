@@ -62,7 +62,6 @@
 }
 .dashboard__date-icon { width: 17px; height: 17px; color: var(--red-600); }
 
-.dashboard__filters { display: flex; flex-direction: column; gap: 10px; }
 
 .dashboard__kpis {
   display: grid;
@@ -159,25 +158,6 @@
   box-shadow: 0 2px 8px rgba(26, 26, 26, 0.1);
 }
 
-/* Periodo: los botones y el calendario para elegir un día */
-.dashboard__period { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
-.dashboard__period .segmented { flex: 1 1 auto; }
-.dashboard__day {
-  flex: 0 1 170px;
-  min-width: 150px;
-  height: 46px;
-  padding: 0 12px;
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  background: var(--gray-100);
-  border: 2px solid transparent;
-  border-radius: 14px;
-  cursor: pointer;
-}
-.dashboard__day:focus-visible { outline: 3px solid rgba(214, 24, 46, 0.35); outline-offset: 2px; }
-.dashboard__day--active { color: var(--red-600); border-color: var(--red-600); }
 
 /* ==========================================================================
    BLOQUE: kpi (tarjetas de indicadores)
@@ -617,9 +597,6 @@ a.kpi:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
    ========================================================================== */
 @media (min-width: 480px) {
   .dashboard__kpis { grid-template-columns: repeat(2, 1fr); gap: 14px; }
-  .dashboard__filters { flex-direction: row; }
-  .dashboard__filters .select { flex: 1; }
-  .dashboard__filters .dashboard__period { flex: 1.2; }
 }
 
 /* ==========================================================================
@@ -630,9 +607,6 @@ a.kpi:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
 
   .dashboard__top { flex-direction: row; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
   .dashboard__title { font-size: 2.2rem; }
-  .dashboard__filters { flex: 0 0 auto; }
-  .dashboard__filters .select { flex: none; width: 220px; }
-  .dashboard__filters .dashboard__period { flex: none; }
 
   .dashboard__kpis { margin-bottom: 20px; }
   .kpi { padding: 18px; }
@@ -700,19 +674,9 @@ a.kpi:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
 
 /* Celular: los cinco periodos caben sin salirse de su barra */
 @media (max-width: 479px) {
-  .dashboard__period .segmented { min-width: 0; max-width: 100%; }
   .segmented__button { min-width: 0; padding: 0 6px; font-size: 0.8rem; }
 }
 
-/* Encabezado: si el título, la sucursal y el periodo no caben en una fila, los filtros bajan sin salirse */
-@media (min-width: 768px) {
-  .dashboard__top { flex-wrap: wrap; column-gap: 20px; }
-  .dashboard__top > * { min-width: 0; }
-  .dashboard__filters { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
-  .dashboard__filters .dashboard__period { max-width: 100%; }
-  .dashboard__period .segmented { min-width: 0; flex-wrap: wrap; }
-  .segmented__button { white-space: nowrap; }
-}
 
 /* Portátiles pequeños: menos margen lateral (el contenido ya tiene el suyo) */
 @media (min-width: 1024px) and (max-width: 1439px) {
@@ -740,4 +704,130 @@ a.kpi:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
+}
+/* ==========================================================================
+   ENCABEZADO (2026-12-04): título con la fecha y la sucursal como etiquetas; a la derecha una sola barra con los
+   periodos, el día y el mes, todos a la misma altura
+   ========================================================================== */
+.dashboard__meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.dashboard__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--color-text-muted);
+  background: var(--gray-100);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+.dashboard__chip .dashboard__date-icon { width: 15px; height: 15px; }
+
+.dashboard__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: var(--gray-100);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+}
+.dashboard__filters .segmented { flex: 1 1 auto; min-width: 0; padding: 0; background: transparent; }
+.dashboard__pickers { display: flex; flex: 1 1 auto; gap: 6px; }
+.dashboard__picker {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 4px 0 12px;
+  background: var(--white);
+  border: 1.5px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.dashboard__picker:hover { border-color: color-mix(in srgb, var(--red-600) 45%, var(--color-border)); }
+.dashboard__picker:focus-within { outline: 3px solid rgba(214, 24, 46, 0.3); outline-offset: 1px; }
+.dashboard__picker--active { border-color: var(--red-600); box-shadow: 0 2px 8px rgba(214, 24, 46, 0.15); }
+.dashboard__picker-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.dashboard__picker--active .dashboard__picker-label { color: var(--red-600); }
+.dashboard__picker input,
+.dashboard__picker select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 0;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+  color-scheme: light dark;
+}
+.dashboard__picker select option { color: var(--color-text); background: var(--white); }
+
+@media (max-width: 479px) {
+  .segmented__button { min-width: 0; padding: 0 6px; font-size: 0.8rem; }
+  .dashboard__pickers { flex-basis: 100%; }
+}
+
+@media (min-width: 768px) {
+  .dashboard__top { flex-wrap: wrap; column-gap: 24px; row-gap: 14px; align-items: flex-end; }
+  .dashboard__top > * { min-width: 0; }
+  .dashboard__filters { flex: 0 1 auto; max-width: 100%; }
+  .segmented__button { white-space: nowrap; }
+  .dashboard__picker { flex: 0 0 auto; }
+  .dashboard__picker:first-child { width: 168px; }
+  .dashboard__picker:last-child { width: 208px; }
+}
+
+/* Si no caben en una fila, los periodos arriba y el día y el mes debajo, ocupando todo el ancho */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .dashboard__filters { flex: 1 1 100%; }
+  .dashboard__filters .segmented,
+  .dashboard__pickers { flex-basis: 100%; }
+  .dashboard__picker { flex: 1 1 0; width: auto !important; }
+}
+
+/* Indicadores (2026-12-04): la última fila se reparte todo el ancho en vez de dejar un hueco a la derecha */
+@media (min-width: 1024px) {
+  .dashboard__kpis { display: flex; flex-wrap: wrap; }
+  .dashboard__kpis > .kpi { flex: 1 1 calc((100% - 2 * 18px) / 3); min-width: 0; }
+}
+@media (min-width: 1600px) {
+  .dashboard__kpis > .kpi { flex-basis: calc((100% - 5 * 18px) / 6); }
+}
+
+/* Que el día y el mes nunca se salgan de la barra */
+.dashboard__pickers,
+.dashboard__picker { min-width: 0; }
+@media (max-width: 479px) {
+  .dashboard__filters .segmented,
+  .dashboard__pickers { flex: 1 1 100%; }
+  .segmented__button { white-space: nowrap; font-size: 0.76rem; padding: 0 4px; }
+  .dashboard__picker { padding-left: 8px; gap: 4px; }
+  .dashboard__picker input,
+  .dashboard__picker select { font-size: 0.8rem; }
+}
+@media (min-width: 768px) {
+  .dashboard__picker:last-child { width: 226px; }
+}
+@media (max-width: 479px) {
+  .dashboard__pickers { flex-wrap: wrap; }
+  .dashboard__picker { flex: 1 1 100%; }
 }

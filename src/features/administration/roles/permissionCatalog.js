@@ -88,6 +88,11 @@ export const PERMISSION_CATALOG = [
       { code: "products.update", label: "Editar productos", description: "Modificar precios, categoría y datos (el costo exige Ver precio de costo)." },
       { code: "products.delete", label: "Eliminar productos", description: "Quitar productos del catálogo." },
       {
+        code: "products.assign-own",
+        label: "Cargar productos de otras sucursales",
+        description: "Si un producto que llegó ya está creado porque otra tienda lo tiene, encontrarlo y cargarlo en su sucursal con la cantidad que llegó (no ve ni mueve nada de las otras tiendas).",
+      },
+      {
         code: "costs.read",
         label: "Ver precio de costo",
         description: "Ver y cambiar el precio de costo de los productos y el inventario a costo. Sin él, el sistema no muestra costos fuera de compras. La ganancia va aparte, con «Ver ganancias».",

@@ -8,8 +8,8 @@ import useBranchAssignment from "./useBranchAssignment";
 import "./assignBranchesModal.css";
 
 /* ---------- Formulario (solo existe mientras el modal está abierto) ---------- */
-const AssignBranchesForm = ({ product, branches, stocked, suppliers, suppliersHint, fromCreate, busy, onCancel, onSubmit }) => {
-  const assignment = useBranchAssignment({ hasSerial: product.hasSerial, branches, suppliers, defaultSupplierId: product.supplierId });
+const AssignBranchesForm = ({ product, branches, stocked, suppliers, suppliersHint, fromCreate, fromOther, busy, onCancel, onSubmit }) => {
+  const assignment = useBranchAssignment({ hasSerial: product.hasSerial, branches, suppliers, defaultSupplierId: product.supplierId, preselect: fromOther });
   const [serverError, setServerError] = useState("");
   const { rows, total, hasErrors, isImei } = assignment;
 
@@ -32,8 +32,17 @@ const AssignBranchesForm = ({ product, branches, stocked, suppliers, suppliersHi
     <FormLayout onSubmit={submit} error={serverError}>
       <p className="assign-branches__intro">
         {fromCreate && <strong>{product.name} se creó. </strong>}
-        Elige las sucursales a las que llega y cuánto recibe cada una
-        {product.hasSerial ? `, con el ${isImei ? "IMEI" : "serial"} de cada unidad.` : "."}
+        {fromOther ? (
+          <>
+            <strong>Es el mismo producto del catálogo (SKU {product.sku}).</strong> Escribe lo que te llegó
+            {product.hasSerial ? `, con el ${isImei ? "IMEI" : "serial"} de cada unidad` : ""}. Nada sale de las otras tiendas.
+          </>
+        ) : (
+          <>
+            Elige las sucursales a las que llega y cuánto recibe cada una
+            {product.hasSerial ? `, con el ${isImei ? "IMEI" : "serial"} de cada unidad.` : "."}
+          </>
+        )}
       </p>
 
       <BranchAssignmentFields assignment={assignment} suppliersHint={suppliersHint} stocked={stocked} />
@@ -43,7 +52,7 @@ const AssignBranchesForm = ({ product, branches, stocked, suppliers, suppliersHi
           {fromCreate ? "Asignar después" : "Cancelar"}
         </Button>
         <Button type="submit" icon="check" disabled={busy || rows.length === 0}>
-          {busy ? "Asignando…" : total > 0 ? `Asignar ${total} ${total === 1 ? "unidad" : "unidades"}` : "Asignar"}
+          {busy ? (fromOther ? "Cargando…" : "Asignando…") : total > 0 ? `${fromOther ? "Cargar" : "Asignar"} ${total} ${total === 1 ? "unidad" : "unidades"}` : fromOther ? "Cargar" : "Asignar"}
         </Button>
       </FormActions>
     </FormLayout>
@@ -58,7 +67,7 @@ const AssignBranchesForm = ({ product, branches, stocked, suppliers, suppliersHi
  * stocked: { [idbranch]: cantidad } de las sucursales donde ya tiene existencias (no se asignan: se ajustan).
  * onSubmit(payload) debe ser async y lanzar el error si algo falla.
  */
-const AssignBranchesModal = ({ product, branches, stocked = {}, suppliers, suppliersHint, fromCreate = false, onClose, onSubmit }) => {
+const AssignBranchesModal = ({ product, branches, stocked = {}, suppliers, suppliersHint, fromCreate = false, fromOther = false, onClose, onSubmit }) => {
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (payload) => {
@@ -71,7 +80,7 @@ const AssignBranchesModal = ({ product, branches, stocked = {}, suppliers, suppl
   };
 
   return (
-    <Modal open={Boolean(product)} icon="store" title="Asignar a sucursales" subtitle={product?.name} onClose={onClose} busy={busy}>
+    <Modal open={Boolean(product)} icon="store" title={fromOther ? "Cargar en mi sucursal" : "Asignar a sucursales"} subtitle={product?.name} onClose={onClose} busy={busy}>
       {product && (
         <AssignBranchesForm
           key={product.id}
@@ -81,6 +90,7 @@ const AssignBranchesModal = ({ product, branches, stocked = {}, suppliers, suppl
           suppliers={suppliers}
           suppliersHint={suppliersHint}
           fromCreate={fromCreate}
+          fromOther={fromOther}
           busy={busy}
           onCancel={onClose}
           onSubmit={handleSubmit}

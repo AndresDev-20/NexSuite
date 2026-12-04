@@ -991,6 +991,25 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] En un abono, «Se aplicó a Venta …» también abre la venta.
 - [ ] Se ve bien en modo oscuro y en el celular.
 
+## 14.69 Cargar en mi sucursal un producto de otra (Fase 63)
+
+- [ ] En Roles, Developer y Administrador tienen «Cargar productos de otras sucursales»; dáselo a quien reciba mercancía en una sola tienda.
+- [ ] Con un usuario de una sola tienda, en Inventario → Productos → «Nuevo producto», escribe el código de barras (o el SKU) de un producto que solo tiene otra tienda: sale «Este producto ya está creado» con «Cargar en mi sucursal».
+- [ ] «Cargar en mi sucursal» abre el formulario solo con tu tienda; al cargar la cantidad (o los IMEI) el producto aparece en tu lista y la otra tienda sigue igual.
+- [ ] Si el producto ya está en tu tienda, la tarjeta dice «Ya está en …» con «Verlo en la lista».
+- [ ] Sin el permiso nuevo, la tarjeta sale igual pero con el aviso de pedir el permiso (y el servidor no deja cargarlo).
+- [ ] Escribiendo solo parte del nombre (por ejemplo «pro iphone») salen los productos de todo el sistema, aunque estén agotados, con «Ya está en tu sucursal», «En otra sucursal» o «Sin sucursal todavía».
+- [ ] El botón «Buscar en todo el sistema» de Productos busca igual sin abrir «Nuevo producto».
+- [ ] Importando un Excel sin el permiso nuevo, un producto que solo tiene otra tienda sale como saltado con el aviso del permiso.
+- [ ] En Compras, al buscar un producto que solo tiene otra tienda sale la etiqueta «En otra sucursal · aún no en la tuya» (o «Sin sucursal todavía»).
+
+## 14.70 Inicio: filtros ordenados y filtro por mes (Fase 63.1)
+
+- [ ] En Inicio, la fecha y la sucursal salen como etiquetas bajo el título y los periodos, el día y el mes en una sola barra alineada.
+- [ ] Elegir un mes (por ejemplo noviembre) muestra sus ventas, ganancia y la gráfica día por día, con «en noviembre de 2026».
+- [ ] La segunda fila de tarjetas ocupa todo el ancho, sin hueco a la derecha.
+- [ ] En el celular los filtros caben sin salirse y se ve bien en modo oscuro.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

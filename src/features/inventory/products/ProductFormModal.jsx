@@ -14,6 +14,7 @@ import FeaturesEditor from "./FeaturesEditor";
 import Stepper from "../../../components/forms/Stepper/Stepper";
 import Icon from "../../../components/ui/Icon/Icon";
 import BranchAssignmentFields from "./BranchAssignmentFields";
+import ExistingProductNotice, { normalizeExisting } from "./ExistingProductNotice";
 import useBranchAssignment from "./useBranchAssignment";
 import PurchasePicker from "./PurchasePicker";
 import { purchaseApi } from "../../purchases/orders/purchaseApi";
@@ -182,9 +183,11 @@ const ProductPreview = ({ name, sku, category, supplier, salePrice, hasSerial, s
 );
 
 /* ---------- Formulario (solo existe mientras el modal está abierto) ---------- */
-const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, busy, onCancel, onSubmit }) => {
+const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, existing, busy, onCancel, onSubmit }) => {
   const isEdit = Boolean(product);
   const [serverError, setServerError] = useState("");
+  // Fase 63: el producto que el servidor dijo que ya existe (mismo SKU o código) al intentar crearlo
+  const [duplicate, setDuplicate] = useState(null);
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   // Nueva categoría sin salir del producto (con «Crear categorías»); la lista de la página aún no la trae
   const { can } = usePermissions();
@@ -212,7 +215,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
     formState: { errors },
   } = useForm({ defaultValues: toFormValues(product) });
 
-  const [name, sku, idcategory, idsupplier, cost, sale, hasSerial, showInShop, idsubcategory] = watch([
+  const [name, sku, idcategory, idsupplier, cost, sale, hasSerial, showInShop, idsubcategory, barcode] = watch([
     "nameproduct",
     "sku",
     "idcategory",
@@ -222,7 +225,21 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
     "hasserial",
     "showinshop",
     "idsubcategory",
+    "barcode",
   ]);
+
+  // Si cambia el SKU o el código, la tarjeta del 409 ya no aplica (la de mientras escribe sigue)
+  useEffect(() => setDuplicate(null), [sku, barcode]);
+
+  /** 409 «ya está creado»: vuelve al primer paso con la tarjeta del producto que ya existe. */
+  const failed = (error, fallback) => {
+    const found = error?.response?.status === 409 && error.response.data?.existing;
+    if (found && existing) {
+      setDuplicate(normalizeExisting(found));
+      goTo(0);
+    }
+    setServerError(getErrorMessage(error, fallback));
+  };
 
   // La categoría recién creada se elige cuando su opción ya existe en la lista
   useEffect(() => {
@@ -334,7 +351,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
         try {
           await onSubmit(buildPayload(values, isEdit, showCost, supplierChoices.canRead), null, { id: chosenPurchase.id, title: chosenPurchase.title, item });
         } catch (error) {
-          setServerError(getErrorMessage(error, "No se pudo crear el producto. Inténtalo de nuevo."));
+          failed(error, "No se pudo crear el producto. Inténtalo de nuevo.");
         }
         return;
       }
@@ -351,7 +368,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
       try {
         await onSubmit(buildPayload(values, isEdit, showCost, supplierChoices.canRead), assigning ? assignment.toPayload() : null);
       } catch (error) {
-        setServerError(getErrorMessage(error, isEdit ? "No se pudo guardar el producto. Inténtalo de nuevo." : "No se pudo crear el producto. Inténtalo de nuevo."));
+        failed(error, isEdit ? "No se pudo guardar el producto. Inténtalo de nuevo." : "No se pudo crear el producto. Inténtalo de nuevo.");
       }
     },
     // Si falta algo, lleva al paso donde está el primer error
@@ -428,6 +445,18 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
                     {...register("barcode", RULES.barcode)}
                   />
                 </div>
+                {/* Fase 63: si ya está creado (aunque sea en otra tienda), no se crea otro: se carga en la suya */}
+                {!isEdit && existing && (
+                  <ExistingProductNotice
+                    name={name}
+                    sku={sku}
+                    barcode={barcode}
+                    idbranch={existing.idbranch}
+                    branchName={existing.branchName}
+                    duplicate={duplicate}
+                    actionFor={existing.actionFor}
+                  />
+                )}
                 <Field label="Descripción" multiline maxLength={MAX_DESCRIPTION} placeholder="Opcional: características, referencia, color…" {...register("description")} />
               </FormSection>
 
@@ -664,10 +693,11 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
  * showCost: permiso "Ver precio de costo"; sin él no se muestra ni se envía el precio de costo.
  * branchStep (opcional, al crear desde Productos): { branches, suppliers, suppliersHint, canStock, canUnits }
  *   para asignar a sucursales en el último paso.
+ * existing (Fase 63, solo al crear): { idbranch, branchName, actionFor(product) } para la tarjeta «ya está creado».
  * onSubmit(payload, assignment) debe ser async y lanzar el error si algo falla; assignment es la carga
  * inicial (POST /products/:id/initial-stock) o null si no eligió sucursales.
  */
-const ProductFormModal = ({ open, product = null, categories, categoryHint, showCost, branchStep = null, onClose, onSubmit }) => {
+const ProductFormModal = ({ open, product = null, categories, categoryHint, showCost, branchStep = null, existing = null, onClose, onSubmit }) => {
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (payload, assignment, purchase) => {
@@ -695,6 +725,7 @@ const ProductFormModal = ({ open, product = null, categories, categoryHint, show
         categoryHint={categoryHint}
         showCost={showCost}
         branchStep={branchStep}
+        existing={existing}
         busy={busy}
         onCancel={onClose}
         onSubmit={handleSubmit}

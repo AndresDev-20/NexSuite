@@ -39,6 +39,9 @@ export const normalizeProduct = (product) => ({
   hasHistory: Boolean(product.hasHistory),
   // No está en ninguna sucursal: falta Asignar a sucursales
   pendingAssignment: Boolean(product.pendingAssignment),
+  // Fase 63: false = ya existe (otra tienda lo tiene) pero aún no está en ninguna de sus sucursales.
+  // null con acceso a todas (el servidor no lo envía)
+  inMyBranches: product.inMyBranches == null ? null : Boolean(product.inMyBranches),
   // Archivado (eliminado con historia): no sale en las listas; se ve en "Archivados" y se restaura
   isArchived: Boolean(product.isArchived ?? product.archivedat),
   archivedAt: product.archivedat ?? null,

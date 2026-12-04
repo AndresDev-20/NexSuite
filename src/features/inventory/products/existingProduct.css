@@ -1,0 +1,197 @@
+/* Fase 63: «Este producto ya está creado» en el formulario de nuevo producto */
+.existing-product {
+  --tone: var(--info, #2563eb);
+  --tone-soft: color-mix(in srgb, var(--tone) 10%, var(--white));
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  animation: existing-product-in 0.22s ease-out;
+}
+
+@keyframes existing-product-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.existing-product__card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-left: 4px solid var(--tone);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--tone-soft), var(--white) 70%);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+.existing-product__card--here {
+  --tone: var(--success);
+}
+
+.existing-product__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+  background: var(--tone);
+  color: var(--on-accent, #fff);
+}
+
+.existing-product__icon svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.existing-product__body {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.existing-product__eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tone);
+}
+
+.existing-product__name {
+  font-size: 1.05rem;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.existing-product__meta {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.existing-product__meta b {
+  color: var(--color-text);
+}
+
+.existing-product__text {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.existing-product__body > .btn {
+  justify-self: start;
+}
+
+.existing-product__note {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.existing-product__similar {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+}
+
+.existing-product__similar ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.existing-product__similar li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.existing-product__similar li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.existing-product__similar strong {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.existing-product__similar small {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.existing-product__place {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.existing-product__place--here {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.existing-product__place--other {
+  background: color-mix(in srgb, var(--info, #2563eb) 14%, transparent);
+  color: var(--info, #2563eb);
+}
+
+.existing-product__place--none {
+  background: color-mix(in srgb, var(--color-text-muted) 16%, transparent);
+  color: var(--color-text-muted);
+}
+
+.existing-product__similar .existing-product__note {
+  max-width: 50%;
+}
+
+@media (max-width: 560px) {
+  .existing-product__similar li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .existing-product__similar .existing-product__note {
+    max-width: none;
+  }
+}
+
+/* Compras: el producto ya existe pero aún no está en ninguna de sus sucursales */
+.transfer-picker__tag--new-here {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.existing-product__finder {
+  display: grid;
+  gap: 0.75rem;
+  min-height: 14rem;
+}
+
+.transfer-picker__tag--none {
+  background: color-mix(in srgb, var(--color-text-muted) 16%, transparent);
+  color: var(--color-text-muted);
+}
+
+.existing-product__similar .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

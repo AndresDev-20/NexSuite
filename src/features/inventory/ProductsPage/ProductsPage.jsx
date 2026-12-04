@@ -13,6 +13,7 @@ import { purchaseApi } from "../../../features/purchases/orders/purchaseApi";
 import useCategories from "../../../features/inventory/categories/useCategories";
 import AssignBranchesModal from "../../../features/inventory/products/AssignBranchesModal";
 import ImportProductsModal from "../../../features/inventory/products/ImportProductsModal";
+import FindExistingModal from "../../../features/inventory/products/FindExistingModal";
 import ProductDetailModal from "../../../features/inventory/products/ProductDetailModal";
 import ProductFormModal from "../../../features/inventory/products/ProductFormModal";
 import ProductsTable from "../../../features/inventory/products/ProductsTable";
@@ -76,6 +77,8 @@ const ProductsPage = () => {
   const canAssignAny = (product) =>
     hasBranches && product.isActive && (product.hasSerial ? canRegisterUnits : canRegisterStock);
   const canAssign = (product) => canAssignAny(product) && product.pendingAssignment;
+  // Fase 63: un producto que ya creó otra tienda se carga en la suya (no se crea otro ni se trae nada de allá)
+  const canLoadOthers = can("products.assign-own");
 
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -89,7 +92,8 @@ const ProductsPage = () => {
   const [viewing, setViewing] = useState(null);
   const [deactivating, setDeactivating] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const [assigning, setAssigning] = useState(null); // { product, fromCreate, stocked }
+  const [assigning, setAssigning] = useState(null); // { product, fromCreate, stocked, fromOther, branches }
+  const [findingExisting, setFindingExisting] = useState(false); // Fase 63: «Cargar de otra tienda»
   const [pendingOnly, setPendingOnly] = useState(false);
   // La sucursal la elige el selector del encabezado («Todas mis sucursales» = sin filtro). Los pendientes
   // de asignar no están en ninguna sucursal: con «Pendientes» se ven todos
@@ -276,7 +280,47 @@ const ProductsPage = () => {
   const handleAssign = async (payload) => {
     const response = await assignInitialStock(assigning.product.id, payload);
     toast.success(response?.message ?? "Producto asignado a las sucursales.");
+    // Fase 63: no estaba en la lista (era de otra tienda): ahora sí
+    if (assigning.fromOther) getAllProducts({ silent: true });
     setAssigning(null);
+  };
+
+  /*
+   * Fase 63: la tarjeta «Este producto ya está creado» de «Nuevo producto» y de «Cargar de otra tienda».
+   * Se carga en la sucursal activa (o en las suyas si está en «Todas mis sucursales»).
+   */
+  const activeBranch = branches.find((branch) => branch.id === activeBranchId) ?? (branches.length === 1 ? branches[0] : null);
+  const loadHere = (found) => {
+    closeForm();
+    setFindingExisting(false);
+    reloadBranches();
+    setAssigning({
+      product: { id: found.id, name: found.name, sku: found.sku, hasSerial: found.hasSerial, supplierId: null, isActive: true },
+      fromCreate: false,
+      stocked: {},
+      fromOther: true,
+      branches: activeBranch ? [{ id: activeBranch.id, name: activeBranch.name }] : assignBranches,
+    });
+  };
+  const showInList = (found) => {
+    closeForm();
+    setFindingExisting(false);
+    setPendingOnly(false);
+    setQuery(found.sku || found.name);
+  };
+  const existingLookup = {
+    idbranch: activeBranch?.id ?? null,
+    branchName: activeBranch?.name ?? "",
+    actionFor: (found) => {
+      if (found.inMyBranch) return { label: "Verlo en la lista", shortLabel: "Ver", icon: "search", onClick: showInList };
+      if (!found.isActive) return { note: "Está inactivo: quien administra los productos debe activarlo primero." };
+      // Sin ninguna tienda no hace falta el permiso nuevo (es como un producto recién creado)
+      if (!canLoadOthers && !found.unassigned) return { note: "Para cargarlo en tu sucursal necesitas el permiso «Cargar productos de otras sucursales». Pídeselo al administrador." };
+      if (!hasBranches || !(found.hasSerial ? canRegisterUnits : canRegisterStock)) {
+        return { note: `Para cargarlo necesitas el permiso «${found.hasSerial ? "Registrar unidades" : "Registrar existencias"}».` };
+      }
+      return { label: "Cargar en mi sucursal", shortLabel: "Cargar aquí", icon: "store", onClick: loadHere };
+    },
   };
 
   /**
@@ -413,8 +457,13 @@ const ProductsPage = () => {
           <p className="list-page__subtitle">Catálogo de lo que compras y vendes, con sus códigos, precios y existencias.</p>
         </div>
 
-        {(canCreate || canImport) && (
+        {(canCreate || canImport || canLoadOthers) && (
           <div className="products-header-actions">
+            {(canLoadOthers || canCreate) && hasBranches && (canRegisterStock || canRegisterUnits) && (
+              <Button variant="outline" className="list-page__add" icon="store" onClick={() => setFindingExisting(true)}>
+                Buscar en todo el sistema
+              </Button>
+            )}
             {canImport && (
               <Button
                 variant="outline"
@@ -566,9 +615,12 @@ const ProductsPage = () => {
               }
             : null
         }
+        existing={canCreate ? existingLookup : null}
         onClose={closeForm}
         onSubmit={handleSave}
       />
+
+      <FindExistingModal open={findingExisting} existing={existingLookup} onClose={() => setFindingExisting(false)} />
 
       <ProductDetailModal
         product={viewing}
@@ -603,10 +655,11 @@ const ProductsPage = () => {
 
       <AssignBranchesModal
         product={assigning?.product ?? null}
-        branches={assignBranches}
+        branches={assigning?.branches ?? assignBranches}
         suppliers={activeSuppliers}
         suppliersHint={suppliersHint}
         fromCreate={assigning?.fromCreate}
+        fromOther={assigning?.fromOther}
         stocked={assigning?.stocked}
         onClose={closeAssign}
         onSubmit={handleAssign}

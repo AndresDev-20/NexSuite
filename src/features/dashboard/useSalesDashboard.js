@@ -44,19 +44,43 @@ export const DASHBOARD_PERIODS = {
 
 const SINGLE_DAY = ["today", "yesterday", "day"];
 export const isSingleDay = (period) => SINGLE_DAY.includes(period);
+/** Periodos con un valor elegido (day): un día del calendario (AAAA-MM-DD) o un mes (AAAA-MM, period "pickMonth"). */
+export const isPicked = (period) => period === "day" || period === "pickMonth";
+
+/** Los últimos 24 meses (el actual primero) para el filtro por mes: [{ value: "AAAA-MM", label: "Diciembre de 2026" }]. */
+export const monthOptions = (today, count = 24) =>
+  Array.from({ length: count }, (_, index) => {
+    const start = monthStart(today, index);
+    return { value: start.slice(0, 7), label: capitalize(monthYear.format(asDate(start))) };
+  });
 
 /** El día de un periodo de un solo día (AAAA-MM-DD). */
 const dayOf = (period, day, today) => (period === "today" ? today : period === "yesterday" ? shiftDay(today, -1) : day);
 
 /** Cómo se nombra el periodo debajo de las cifras: «hoy», «el 20 nov.», «últimos 7 días»… */
 export const periodSubtitle = (period, day) =>
-  period === "day" ? `el ${dayMonth.format(asDate(day))}` : DASHBOARD_PERIODS[period]?.subtitle ?? "";
+  period === "day"
+    ? `el ${dayMonth.format(asDate(day))}`
+    : period === "pickMonth"
+      ? `en ${monthYear.format(asDate(`${day}-01`))}`
+      : DASHBOARD_PERIODS[period]?.subtitle ?? "";
 
 const rangesOf = (period, today, day) => {
   if (isSingleDay(period)) {
     const target = dayOf(period, day, today);
     const before = shiftDay(target, -1);
     return { from: target, to: target, previous: { from: before, to: before }, chart: { from: shiftDay(target, -6), to: target } };
+  }
+  // Un mes del calendario (2026-12-04): del 1 al último día (o hasta hoy si es el actual), contra los mismos días del mes anterior
+  if (period === "pickMonth") {
+    const from = `${day}-01`;
+    const end = shiftDay(monthStart(from, -1), -1);
+    const to = end < today ? end : today;
+    const length = Math.round((asDate(to) - asDate(from)) / 86400000);
+    const previousFrom = monthStart(from, 1);
+    const previousEnd = shiftDay(from, -1);
+    const previousTo = shiftDay(previousFrom, length) < previousEnd ? shiftDay(previousFrom, length) : previousEnd;
+    return { from, to, previous: { from: previousFrom, to: previousTo } };
   }
   if (period === "year") {
     const from = monthStart(today, 11);
@@ -143,7 +167,7 @@ const useSalesDashboard = () => {
 
       setData({
         period,
-        day: period === "day" ? day : null,
+        day: isPicked(period) ? day : null,
         report,
         buckets,
         trends: before && {

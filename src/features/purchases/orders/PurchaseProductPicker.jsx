@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import Icon from "../../../components/ui/Icon/Icon";
 import normalizeText from "../../../utils/normalizeText";
 import "../../inventory/transfers/transfers.css";
+import "../../inventory/products/existingProduct.css";
 
 const MAX_RESULTS = 10;
 
@@ -84,6 +85,17 @@ const PurchaseProductPicker = ({ products, isOfSupplier, disabled, hint, emptyTe
                   </small>
                 </span>
                 {isOfSupplier(product) && <span className="transfer-picker__tag">de este proveedor</span>}
+                {/* Fase 63: es el mismo producto que tiene otra tienda; al confirmar la compra queda en la suya */}
+                {product.inMyBranches === false && !product.pendingAssignment && (
+                  <span className="transfer-picker__tag transfer-picker__tag--new-here" title="Ya está creado (otra tienda lo tiene, así esté agotado). Al confirmar la compra queda también en la tuya.">
+                    En otra sucursal · aún no en la tuya
+                  </span>
+                )}
+                {product.pendingAssignment && (
+                  <span className="transfer-picker__tag transfer-picker__tag--none" title="Está creado pero aún no está en ninguna tienda.">
+                    Sin sucursal todavía
+                  </span>
+                )}
                 <Icon name="plus" />
               </button>
             </li>
