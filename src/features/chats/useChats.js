@@ -39,6 +39,10 @@ export const normalizeChat = (chat) => ({
   handoffAt: chat.handoffat ?? null,
   agent: chat.agent ?? null,
   window: chat.window ?? { open: false, closesAt: null },
+  // Segunda etapa (16.7): cliente verificado con los 4 dígitos y solicitud abierta del asistente
+  verified: Boolean(chat.verified),
+  openRequest: Boolean(chat.openRequest),
+  request: chat.request ?? null,
   lastMessage: chat.lastMessage ?? null,
   updatedAt: chat.updatedat,
   messages: (chat.messages ?? []).map((message) => ({
@@ -87,6 +91,19 @@ const useChats = () => {
 
   return { ...result, loading, error, getChats, getChat, takeChat, replyChat, closeChat, returnToBot };
 };
+
+/* ---------- Solicitud del asistente y ajustes del chat (Fase 16.7) ---------- */
+
+/** La solicitud de la conversación (la abierta o la última); null si nunca tuvo. */
+export const getChatRequest = async (idconversation) => unwrap(await api.get(`${CHATS_PATH}/${idconversation}/request`)) ?? null;
+export const discardChatRequest = async (idconversation, reason) =>
+  unwrap(await api.post(`${CHATS_PATH}/${idconversation}/request/discard`, reason?.trim() ? { reason: reason.trim() } : {}));
+/** Marca la solicitud como convertida en el pedido a caja (kind "pedido") o el apartado (kind "apartado") recién creado. */
+export const convertChatRequest = async (idconversation, kind, id) => unwrap(await api.post(`${CHATS_PATH}/${idconversation}/request/convert`, { kind, id }));
+export const chatRequestDocumentPath = (idconversation) => `${CHATS_PATH}/${idconversation}/request/document`;
+
+export const getChatSettings = async () => unwrap(await api.get(`${CHATS_PATH}/settings`));
+export const updateChatSettings = async (changes) => unwrap(await api.put(`${CHATS_PATH}/settings`, changes));
 
 /**
  * Cuántas conversaciones esperan vendedor (para el aviso del encabezado). Se refresca cada

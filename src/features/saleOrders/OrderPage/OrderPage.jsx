@@ -17,6 +17,8 @@ import { useCartOffers } from "../../sales/offers/cartOffersLogic";
 import NewCustomerButton from "../../sales/customers/NewCustomerButton";
 import { newSaleKey } from "../../sales/sales/useSales";
 import usePermissions from "../../auth/usePermissions";
+import ChatRequestBanner from "../../chats/ChatRequestBanner";
+import { linesFromRequest, useChatRequestHandoff } from "../../chats/chatRequestHandoff";
 import useSaleOrders, { ORDER_STATUS_LABELS, formatLeft, useReservedQuantities, useSecondsLeft } from "../useSaleOrders";
 import { unwrap } from "../../../utils/apiResponse";
 import getErrorMessage from "../../../utils/getErrorMessage";
@@ -99,7 +101,11 @@ const OrderPage = () => {
   const { can } = usePermissions();
   const canDiscount = can("sales.discount");
 
-  const [chosenBranch, setChosenBranch] = useState("");
+  // Fase 16.7: la solicitud del chat llega a llenar el pedido (productos, cantidades y nota para la caja)
+  const handoff = useChatRequestHandoff();
+  const [handoffNotes, setHandoffNotes] = useState([]);
+  const handoffApplied = useRef(null);
+  const [chosenBranch, setChosenBranch] = useState(() => (handoff.request?.branch ? String(handoff.request.branch.id) : ""));
   const branchId = activeBranchId ?? (Number(chosenBranch) || (branches.length === 1 ? branches[0].id : null));
   const branch = branches.find((item) => item.id === branchId) ?? null;
   const { reserved, reloadReserved } = useReservedQuantities(branchId);
@@ -157,6 +163,33 @@ const OrderPage = () => {
   }, [products.items, query]);
   // IMEI mientras se escribe (completo o una parte): las unidades disponibles de la sucursal, sin las apartadas
   const { matches: imeiMatches, searching: imeiSearching } = useImeiMatches(branchId, query);
+
+  // Llenar el pedido con la solicitud del chat una sola vez, con los productos de la sucursal ya cargados
+  useEffect(() => {
+    const request = handoff.request;
+    // Una vez por sucursal: si cambia de sucursal, se vuelve a llenar con lo de la nueva
+    if (!request || !branchId || products.loading || handoffApplied.current === `${request.id}-${branchId}`) return;
+    handoffApplied.current = `${request.id}-${branchId}`;
+    const { lines: prefilled, notes: problems } = linesFromRequest(request, products.items, freeOf, (product, quantity) => ({
+      productId: product.id,
+      name: product.name,
+      price: product.salePrice,
+      hasSerial: Boolean(product.hasSerial),
+      available: freeOf(product),
+      quantity: String(quantity),
+      units: [],
+    }));
+    setLines(prefilled);
+    const document = request.customer?.document ?? request.given?.document;
+    setNotes(`Chat de WhatsApp: ${request.who}${document ? ` · CC ${document}` : ""}`.slice(0, 255));
+    setHandoffNotes(problems);
+  }, [handoff.request, branchId, products.loading, products.items, freeOf]);
+
+  const dropHandoff = () => {
+    handoff.clear();
+    setHandoffNotes([]);
+    reset();
+  };
 
   const updateLine = (productId, changes) => setLines((current) => current.map((line) => (line.productId === productId ? { ...line, ...changes } : line)));
   const removeLine = (productId) => setLines((current) => current.filter((line) => line.productId !== productId));
@@ -250,6 +283,15 @@ const OrderPage = () => {
         ...(discounts > 0 && discountReason.trim() && { discountreason: discountReason.trim() }),
       });
       toast.success(message ?? `Pedido #${order.id} enviado a caja.`);
+      // Venía de una solicitud del chat: queda convertida en este pedido
+      if (handoff.request) {
+        try {
+          toast.success(await handoff.convert("pedido", order.id));
+        } catch (err) {
+          toast.error(getErrorMessage(err, "El pedido se envió, pero no se pudo marcar la solicitud del chat: márcala desde el chat."));
+        }
+        setHandoffNotes([]);
+      }
       // Con las ofertas el total es el que cobra la caja (Fase 31)
       setSent({ ...order, total: total / 100, gift: offers.gifts.length > 0 });
       reset();
@@ -313,6 +355,13 @@ const OrderPage = () => {
         {/* Fase 19: el vendedor registra al cliente nuevo; en caja lo eligen al cobrar */}
         <NewCustomerButton />
       </header>
+
+      <ChatRequestBanner
+        request={handoff.request}
+        notes={handoffNotes}
+        extra={handoff.request?.branch && branch && handoff.request.branch.id !== branch.id ? <strong>Ojo: estás en {branch.name} y la pidió en {handoff.request.branch.name}.</strong> : null}
+        onDismiss={dropHandoff}
+      />
 
       <div className="pos__grid">
         <div className="list-page__card pos__search">

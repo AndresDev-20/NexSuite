@@ -1,6 +1,6 @@
 # Plan — Chatbot comercial de WhatsApp, segunda etapa (Fase 16.5 a 16.9)
 
-Estado: **propuesto, esperando aprobación** (2026-11-26).
+Estado: **aprobado el 2026-11-26**. Servidor hecho (16.5 y 16.6; migración aplicada en desarrollo el 2026-11-26), pantallas hechas (16.7) y guía para los dos negocios (16.8, `CHATBOT-WHATSAPP.md` sección 11), las dos el 2026-12-04; falta conectar los dos negocios en el VPS y la prueba real (16.3).
 
 ## Lo que ya existe (Fase 16.1, 16.2 y 16.4)
 
@@ -74,14 +74,16 @@ para Administrador y Developer):
 - **Qué puede hacer el asistente**: consultar el estado de sus cosas y tomar solicitudes, cada uno con su
   interruptor (para prenderlos poco a poco).
 
-Se guarda en `businesssettings` (una fila por empresa); el cambio queda con quién y cuándo, como Datos del negocio.
+Se guarda en la tabla propia **`chatsettings`** (una fila por empresa); el cambio queda con quién y cuándo, como Datos del negocio.
+(Cambio frente a lo planeado: no van en `businesssettings` para que un servidor que todavía no tenga la migración
+solo falle en el chat y no en todo lo que lee los datos del negocio.)
 
 ## Servidor (16.5 y 16.6)
 
-**Migración `20261205000000-chatbot-stage-two`** (se aplica en desarrollo solo con tu permiso):
+**Migración `20261228000000-chatbot-stage-two`** (se aplica en desarrollo solo con tu permiso):
 
-- `businesssettings`: `chatbotenabled` (sí), `chatopen` (`08:00`), `chatclose` (`19:00`),
-  `chatclosedmessage`, `chatgreeting`, `chatallowstatus` (sí), `chatallowrequests` (sí);
+- tabla nueva **`chatsettings`**: `enabled` (sí), `opensat` (`08:00`), `closesat` (`19:00`),
+  `closedmessage`, `greeting`, `allowstatus` (sí), `allowrequests` (sí), `updatedby`;
 - `chatconversations`: `verifiedat`, `verifyattempts`, `verifylockeduntil`;
 - tabla nueva **`chatrequests`**: conversación, tipo (`compra` / `apartado`), sucursal, nombre y cédula
   (si el cliente no estaba registrado), `items` (productos, cantidades y precio informativo), estado
@@ -103,15 +105,23 @@ Se guarda en `businesssettings` (una fila por empresa); el cambio queda con qui�
 - `GET/PUT /chats/settings` (`chats.settings`);
 - `GET /chats/:id/request` (`chats.read`);
 - `POST /chats/:id/request/discard` (`chats.reply`);
-- `POST /chats/:id/request/convert` (`chats.reply` y el permiso de lo que crea: enviar pedidos a caja o
-  apartados) → devuelve los datos para llenar la pantalla; **la creación la hace el flujo de siempre**
-  (pedido a caja o apartado con su abono), que marca la solicitud como convertida;
-- `GET /chats/:id/request/receipt` → **tirilla y carta** de la solicitud (cliente, productos, cantidades,
+- `POST /chats/:id/request/convert` (`chats.reply` y el permiso de lo que crea: «Enviar pedidos a caja» o
+  «Crear apartados y recibir abonos») con `{ kind: "pedido" | "apartado", id }`: **la creación la hace el
+  flujo de siempre** (pedido a caja o apartado con su abono) y después la pantalla marca la solicitud como
+  convertida con el número de lo creado. Se exige que sea de una sucursal del vendedor, posterior a la
+  solicitud y no enlazado a otra. `GET /chats/:id/request` trae los datos para llenar la pantalla (cliente
+  registrado, o el que coincide con la cédula que dio, y lo que hay hoy en la sucursal);
+- `GET /chats/:id/request/document?format=tirilla|carta` → **tirilla y carta** de la solicitud (cliente, productos, cantidades,
   precio informativo, sucursal, fecha, número de la conversación).
 
-**Seguridad:** el cliente y la sucursal salen siempre de la conversación guardada; los 4 dígitos no se
-guardan en el historial que se le manda a Claude después de verificar (se reemplazan por «****»); la cédula
-de la solicitud solo la ven quienes tienen «Ver chats»; los límites de 20 mensajes y 5 vueltas siguen.
+**Seguridad:** el cliente y la sucursal salen siempre de la conversación guardada; la cédula guardada nunca
+se le manda a Claude (el servidor compara los 4 dígitos); la cédula de la solicitud solo la ven quienes tienen
+«Ver chats»; los límites de 20 mensajes y 5 vueltas siguen.
+(Cambio frente a lo planeado: los 4 dígitos que escribe el cliente **no** se reemplazan por «****» en el
+historial. Los modelos actuales de Claude exigen que el historial no se reescriba —si se edita, la API rechaza
+los razonamientos guardados—; además, son solo 4 dígitos que el mismo cliente escribió en su chat.)
+Las instrucciones y las herramientas son siempre las mismas: lo que se apaga en los Ajustes lo responde el
+servidor, para no invalidar el historial ni la caché.
 
 **Pruebas** (en `db_nextsuite_test`, con WhatsApp y Claude simulados, sin costo): oferta y características en
 la búsqueda; fuera de horario con mensaje configurado; verificar con 4 dígitos buenos, malos y bloqueo; un número
@@ -127,6 +137,9 @@ la carta.
   **Descartar** e **Imprimir tirilla / carta**.
 - En la lista, una etiqueta «Solicitud» en las conversaciones que tienen una abierta.
 - Una etiqueta «Verificado» cuando el cliente se verificó.
+- (Como quedó: el apartado se hace desde **Vender**, porque el primer abono necesita una caja abierta; «Pedido a caja»
+  y «Vender» muestran un aviso con lo que hay que revisar, «Volver al chat» y «No usar», y al crear marcan la solicitud
+  como convertida.)
 
 ## Los dos negocios (16.8) — lo haces tú con la guía
 

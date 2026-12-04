@@ -24,6 +24,8 @@ import { formatCurrency } from "../../../utils/money";
 import normalizeText from "../../../utils/normalizeText";
 import { sanitizeDecimal } from "../../../utils/validators";
 import SaleDoneModal from "./SaleDoneModal";
+import ChatRequestBanner from "../../chats/ChatRequestBanner";
+import { linesFromRequest, useChatRequestHandoff } from "../../chats/chatRequestHandoff";
 import UnitPickerModal from "./UnitPickerModal";
 import { ImeiMatches, exactUnit, unitForCart, useImeiMatches } from "../sales/imeiSearch";
 import LayawayCreateModal from "../layaways/LayawayCreateModal";
@@ -65,6 +67,10 @@ const PosPage = () => {
   const [lines, setLines] = useState([]);
   const [picking, setPicking] = useState(null); // línea con serial a la que se le eligen IMEI
   const [customerId, setCustomerId] = useState("");
+  // Fase 16.7: la solicitud de apartado del chat llega a llenar el carrito y el cliente; se aparta con «Apartar»
+  const handoff = useChatRequestHandoff();
+  const [handoffNotes, setHandoffNotes] = useState([]);
+  const handoffApplied = useRef(null);
   const [discount, setDiscount] = useState("");
   const [payments, setPayments] = useState([emptyPayment()]);
   const [notes, setNotes] = useState("");
@@ -275,6 +281,35 @@ const PosPage = () => {
   if (!sellerId) problems.push("Elige quién hizo la venta (vendedor).");
   problems.push(...planProblems(plan, pesos(credit), customer?.creditDays));
 
+  // Llenar el carrito con la solicitud del chat una vez por sucursal, con los productos ya cargados
+  useEffect(() => {
+    const request = handoff.request;
+    if (!request || !branchId || products.loading || handoffApplied.current === `${request.id}-${branchId}`) return;
+    handoffApplied.current = `${request.id}-${branchId}`;
+    const free = (product) => Math.max((product.branchQuantity ?? 0) - (reserved[product.id] ?? 0), 0);
+    const { lines: prefilled, notes: problems } = linesFromRequest(request, products.items, free, (product, quantity) => ({
+      productId: product.id,
+      name: product.name,
+      sku: product.sku,
+      price: product.salePrice,
+      cost: product.costPrice,
+      hasSerial: Boolean(product.hasSerial),
+      available: free(product),
+      quantity: String(quantity),
+      units: [],
+      discount: "",
+    }));
+    setLines(prefilled);
+    if (request.customer) setCustomerId(String(request.customer.id));
+    setHandoffNotes(problems);
+  }, [handoff.request, branchId, products.loading, products.items, reserved]);
+
+  const dropHandoff = () => {
+    handoff.clear();
+    setHandoffNotes([]);
+    resetSale();
+  };
+
   const resetSale = () => {
     setLines([]);
     setCustomerId("");
@@ -359,6 +394,14 @@ const PosPage = () => {
   };
   const handleLayawayCreated = ({ message, data }) => {
     toast.success(message ?? `Apartado ${data.number} registrado.`);
+    // Venía de una solicitud del chat: queda convertida en este apartado
+    if (handoff.request) {
+      handoff
+        .convert("apartado", data.id)
+        .then((text) => toast.success(text))
+        .catch((err) => toast.error(getErrorMessage(err, "El apartado quedó, pero no se pudo marcar la solicitud del chat: márcala desde el chat.")));
+      setHandoffNotes([]);
+    }
     setLayawayOpen(false);
     setCreatedLayaway(data.id);
     rememberSession(session.id);
@@ -465,6 +508,23 @@ const PosPage = () => {
           onChange={(event) => setChosenSeller(event.target.value)}
         />
       </div>
+
+      <ChatRequestBanner
+        request={handoff.request}
+        notes={handoffNotes}
+        extra={
+          <>
+            {handoff.request?.branch && handoff.request.branch.id !== branchId && <strong>Ojo: esta caja es de {session.branchName} y la pidió en {handoff.request.branch.name}.</strong>}
+            {handoff.request && !handoff.request.customer && handoff.request.given && (
+              <strong>
+                No está registrado: crea el cliente {handoff.request.given.name} (CC {handoff.request.given.document}) con «Nuevo cliente».
+              </strong>
+            )}
+            {handoff.request?.type === "apartado" ? <span>Cuando esté listo, toca «Apartar».</span> : <span>Es una solicitud de compra: para marcarla, envíala como pedido a caja o apártala.</span>}
+          </>
+        }
+        onDismiss={dropHandoff}
+      />
 
       <div className="pos__grid">
         {/* ---------- Productos ---------- */}

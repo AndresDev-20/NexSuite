@@ -389,6 +389,7 @@ export const PERMISSION_CATALOG = [
     permissions: [
       { code: "chats.read", label: "Ver chats", description: "Ver las conversaciones de WhatsApp de sus sucursales y lo que respondió el asistente; recibe el aviso de las que esperan vendedor." },
       { code: "chats.reply", label: "Atender chats", description: "Tomar una conversación, responderle al cliente por el WhatsApp del negocio, cerrarla o devolvérsela al asistente." },
+      { code: "chats.settings", label: "Configurar el chat", description: "Encender o apagar el asistente, el horario de atención, el mensaje de fuera de servicio, el saludo y qué puede hacer el asistente." },
     ],
   },
   {

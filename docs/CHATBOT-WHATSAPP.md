@@ -1,12 +1,16 @@
-# Conectar el chatbot de WhatsApp (Fase 16.4)
+# Conectar el chatbot de WhatsApp (Fase 16.4 y 16.8)
 
 Paso a paso para que el chatbot conteste mensajes reales:
 
 - **Meta (WhatsApp Business Cloud API)**: recibe y envía los mensajes del número del negocio.
 - **Anthropic (Claude)**: entiende al cliente y consulta el catálogo.
 
-Todo lo de NexSuite ya está hecho (16.1 y 16.2). Aquí solo se crean las cuentas, se sacan las
-llaves y se ponen en el `.env` del servidor.
+Todo lo de NexSuite ya está hecho (16.1, 16.2 y la segunda etapa, 16.5 a 16.7). Aquí solo se crean las
+cuentas, se sacan las llaves y se ponen en el `.env` del servidor.
+
+> **Son dos negocios: Recarga Movil (Carlos) y Mundo celumovil (Armando).** Los pasos 1 a 6 se hacen **una vez
+> por cada negocio**, cada uno con su app de Meta, su llave de Anthropic, su `.env` y su dirección. Empieza por la
+> **sección 11**: ahí está qué es de cada uno y en qué orden se hace.
 
 > **Las llaves son secretas.** `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET` y `ANTHROPIC_API_KEY` van
 > **solo** en el `.env` del servidor. Nunca en el chat, en correos, en capturas ni en el repositorio.
@@ -96,7 +100,7 @@ Luego: `chmod 600 .env` y `pm2 reload deploy/ecosystem.config.js --update-env` (
    catálogo.
 3. Escribe «lo quiero comprar». *Debes recibir* «un asesor te escribe por aquí» y la campana de NexSuite
    debe mostrar 1 en espera. En **Ventas → Chats**, tómala y respóndele: te llega al celular.
-4. Si algo no llega: `pm2 logs nexsuite-api` (busca líneas `[whatsapp]` o `[chatbot]`) y la tabla de la
+4. Si algo no llega: `pm2 logs carlos-api` o `pm2 logs armando-api` (busca líneas `[whatsapp]` o `[chatbot]`) y la tabla de la
    sección 9.
 
 **Probar sin VPS (túnel temporal):** con NexSuite corriendo en tu equipo (`npm run dev` en el puerto 8080),
@@ -135,8 +139,21 @@ abierto tu equipo queda expuesto a internet.
 - **Datos personales:** los mensajes de los clientes pasan por Meta (WhatsApp) y por Anthropic (Claude) para
   poder contestarlos. Por eso el chatbot avisa del tratamiento de datos la primera vez que escribe cada número
   (Ley 1581 de 2012). Inclúyelo también en la política de datos del negocio.
-- **Lo que el asistente puede ver:** solo el catálogo activo (precio de venta, garantía, descripción y
-  existencias por sucursal) y las sucursales activas. Nunca costos, proveedores, clientes ni ventas.
+- **Lo que el asistente puede ver:** el catálogo activo (precio de venta, ofertas vigentes, garantía,
+  descripción, características y existencias por sucursal), las sucursales activas y el horario. Nunca costos,
+  proveedores, ganancias ni ventas.
+- **Lo de cada cliente (segunda etapa):** solo después de verificarlo. El número de WhatsApp debe ser el de **un
+  solo** cliente registrado y el cliente escribe los **últimos 4 dígitos de su cédula**; los compara el servidor
+  (Claude nunca ve la cédula). Verificado, el asistente le dice sus apartados, su crédito y sus garantías, de él y
+  de nadie más. Tres intentos fallidos bloquean la consulta una hora y pasan a un asesor.
+- **Solicitudes:** cuando el cliente quiere comprar o apartar, el asistente deja una **solicitud** en la
+  conversación (productos, cantidades, sucursal; nombre y cédula si no está registrado) y la pasa a un vendedor.
+  El asistente no mueve inventario ni plata: el vendedor la convierte en pedido a caja o en apartado desde la
+  bandeja.
+- **Horario y Ajustes:** en **Ventas → Chats → Ajustes** (permiso «Configurar el chat») se prende o apaga el
+  asistente, se pone la hora de abrir y de cerrar (por defecto 8:00 a. m. a 7:00 p. m.), el mensaje de fuera de
+  servicio y el saludo, y se apaga por separado «consultar» o «tomar solicitudes». `CHATBOT_ENABLED=false` en el
+  `.env` sigue siendo el interruptor de emergencia y manda sobre los Ajustes.
 - **Si algo falla** (Claude no responde, un mensaje que no sabe manejar, o una conversación que se alarga a
   más de 20 mensajes), el cliente recibe «en un momento te atiende un asesor» y la conversación pasa a la
   bandeja. Nunca se queda sin respuesta.
@@ -164,6 +181,93 @@ abierto tu equipo queda expuesto a internet.
 - [ ] Datos del negocio llenos en Configuración (el asistente usa el nombre y la ciudad).
 - [ ] Los vendedores tienen «Ver chats» y «Atender chats» y saben que la campana avisa.
 - [ ] Número real verificado y token permanente (paso 7).
+- [ ] En **Ventas → Chats → Ajustes**: el horario y el mensaje de fuera de servicio como los quiere el negocio.
+- [ ] Prueba de la segunda etapa (sección 11.5): oferta, horario, verificación y solicitud convertida.
+- [ ] Todo lo anterior **en los dos negocios**.
+
+## 11. Los dos negocios (Fase 16.8)
+
+### 11.1 Qué es de cada uno
+
+| | Recarga Movil (Carlos) | Mundo celumovil (Armando) |
+|---|---|---|
+| Carpeta en el VPS | `~/apps/carlos/BackEnd` | `~/apps/armando/BackEnd` |
+| Proceso PM2 (registros) | `carlos-api` | `armando-api` |
+| App de Meta | una propia (por ejemplo «NexSuite Recarga Movil») | otra propia (por ejemplo «NexSuite Mundo celumovil») |
+| Número de WhatsApp | el de prueba de su app; después, el real de Carlos | el de prueba de su app; después, el real de Armando |
+| Webhook (paso 5) | `https://carlos-api.tudominio.com/api/v1/whatsapp/webhook` | `https://armando-api.tudominio.com/api/v1/whatsapp/webhook` |
+| Llave de Anthropic | la del espacio de trabajo de Carlos | la del espacio de trabajo de Armando |
+| `WHATSAPP_VERIFY_TOKEN` | inventado para Carlos | otro distinto para Armando |
+
+Usa los dominios reales de `docs/DESPLIEGUE-HOSTINGER.md` en lugar de `tudominio.com`. **Nada se comparte**: si
+pones el token o el secreto de una app en el `.env` del otro negocio, los avisos llegan rechazados (firma
+inválida) o los mensajes salen por el número equivocado.
+
+### 11.2 Meta: una app por negocio
+
+- **Para las pruebas**, puedes crear las dos apps desde tu cuenta de desarrollador (paso 1, dos veces). Cada app
+  trae **su propio número de prueba** y su lista de hasta 5 destinatarios: agrega tu celular en las dos.
+- **Para el número real** (paso 7), el número y la verificación del negocio son **de cada empresa**: lo ideal es
+  que cada app quede en la cuenta de Meta Business de su negocio (con los documentos de esa empresa) y que tú
+  tengas acceso como administrador. Un número solo puede estar en una app a la vez.
+
+### 11.3 Anthropic: un espacio de trabajo por negocio
+
+En **console.anthropic.com → Workspaces** crea dos espacios de trabajo (por ejemplo «Recarga Movil» y «Mundo
+celumovil»), crea **una llave en cada uno** y ponle a cada espacio su **límite de gasto mensual**. Así el gasto de
+cada negocio se ve por separado y un mes con muchos mensajes en uno no frena al otro. (Si prefieres dos cuentas
+separadas, también sirve: cada negocio con su método de pago.)
+
+### 11.4 En el VPS, para cada negocio
+
+Por SSH, **primero Carlos y luego Armando** (cambia `carlos` por `armando` en las rutas):
+
+1. Que el código esté actualizado (el despliegue de siempre, `docs/DESPLIEGUE-HOSTINGER.md`).
+2. **Aplica las migraciones** (incluye `20261228000000-chatbot-stage-two`: tablas `chatsettings` y
+   `chatrequests`, verificación del cliente y el permiso «Configurar el chat»). Antes, saca un respaldo:
+
+   ```bash
+   cd ~/apps/carlos/BackEnd
+   npm run backup
+   npx sequelize-cli db:migrate:status   # mira qué está pendiente
+   npm run db:migrate
+   ```
+
+3. Edita el `.env` (`nano .env`) con las variables del paso 4 **de ese negocio** (su token, su identificador de
+   número, su secreto, su verify token y su llave de Anthropic). Las llaves se pegan **allá**, en el VPS: nunca
+   pasan por el chat ni por el repositorio. Luego `chmod 600 .env`.
+4. Recarga **solo ese proceso**:
+
+   ```bash
+   pm2 reload deploy/ecosystem.config.js --update-env
+   pm2 logs carlos-api --lines 50
+   ```
+
+5. Registra el webhook de **su** app con **su** dirección y **su** verify token (paso 5) y suscríbete a `messages`.
+6. En NexSuite de ese negocio: **Administrativo → Roles**, revisa que los vendedores tengan «Ver chats» y
+   «Atender chats», y que «Configurar el chat» quede solo en Administrador y Developer. Luego **Ventas → Chats →
+   Ajustes**: revisa el horario (8:00 a. m. a 7:00 p. m.) y el mensaje de fuera de servicio.
+
+### 11.5 Prueba de la segunda etapa (en cada negocio)
+
+Desde tu celular (destinatario de prueba de esa app):
+
+1. «¿Tienen el …?» con un producto que tenga **oferta**: *debe decir* el precio normal y el de oferta.
+2. «¿A qué hora abren?»: *debe responder* el horario de los Ajustes. Cambia en Ajustes la hora de cerrar a una
+   que ya pasó y pide un asesor: *debe llegar* el mensaje de fuera de servicio. Déjala como estaba.
+3. Registra tu celular en un cliente de prueba (Ventas → Clientes, con una cédula de prueba). Pregunta «¿cuánto
+   debo de mi apartado?»: *debe pedir* los 4 últimos de la cédula; con los buenos responde; con otros no.
+4. «Quiero apartar el …»: *debe dejar* la solicitud. En **Ventas → Chats** la conversación sale con
+   «Solicitud»; ábrela, **Convertir en apartado**, aparta con un abono pequeño y *la tarjeta queda* «Convertida».
+   Imprime la tirilla de la solicitud.
+5. Al terminar, anula o cancela lo que creaste de prueba, como con cualquier venta o apartado de prueba.
+
+### 11.6 Si algo falla en uno solo
+
+Revisa los registros de **ese** proceso (`pm2 logs carlos-api` o `pm2 logs armando-api`) y la tabla de la
+sección 9. Lo más común con dos negocios: las llaves cruzadas entre los dos `.env`, el webhook de una app
+apuntando a la dirección del otro negocio, o la migración aplicada en uno solo (el chat falla con «Table
+'chatsettings' doesn't exist» en los registros).
 
 ---
 

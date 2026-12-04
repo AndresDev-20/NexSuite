@@ -140,6 +140,38 @@ Con Meta y Anthropic conectados (`docs/CHATBOT-WHATSAPP.md`, paso 6):
 - [ ] Pedir algo que no hay: dice que no hay y ofrece algo parecido, sin inventar.
 - [ ] «Lo quiero comprar» pasa a un vendedor y la campana lo avisa; la respuesta desde la bandeja llega al celular.
 
+### 9.1 Chatbot, segunda etapa: servidor (16.5 y 16.6)
+
+La migración `20261228000000-chatbot-stage-two` ya está en desarrollo (en el VPS hay que aplicarla en las dos empresas). Las pantallas están en 9.2; el bot se
+prueba con Meta conectado (`docs/CHATBOT-WHATSAPP.md`).
+
+- [ ] Pregunta por un producto con oferta: el asistente dice el precio normal y el de oferta, y en qué sucursales vale.
+- [ ] Pregunta por las características de un producto que las tenga en la tienda: las dice.
+- [ ] «¿A qué hora abren?»: responde 8:00 a. m. a 7:00 p. m. Fuera de ese horario, al pedir un asesor llega el aviso de fuera de servicio.
+- [ ] Desde el celular de un cliente registrado, «¿cuánto debo de mi apartado?»: pide los 4 últimos de la cédula; con los buenos dice el saldo; con otro número de cédula no dice nada.
+- [ ] Tres veces mal los 4 dígitos: se bloquea, pasa a un asesor y queda en la auditoría.
+- [ ] «Quiero apartar el …» desde un número no registrado: pide nombre y cédula, deja la solicitud y la conversación pasa a la sucursal con el motivo «Solicitud de apartado».
+- [ ] Un vendedor sin «Configurar el chat» no puede cambiar los ajustes.
+
+### 9.2 Chatbot, segunda etapa: pantallas (16.7)
+
+- [ ] **Ventas → Chats → Ajustes** (Administrador): cambia la hora de cerrar y el mensaje de fuera de servicio; *la vista previa* muestra cómo le llega al cliente. Guarda y vuelve a abrir: *queda* con tu nombre como último cambio. Un vendedor *no ve* el botón.
+- [ ] Una conversación con solicitud *sale* con la etiqueta «Solicitud» en la lista; un cliente que dio sus 4 dígitos, con «Verificado».
+- [ ] En la tarjeta de la solicitud: **Convertir en pedido a caja** abre el pedido ya lleno con la nota para la caja. Envíalo: *la tarjeta queda* «Convertida: Pedido a caja #N».
+- [ ] **Convertir en apartado**: Vender abre lleno y con el cliente elegido. Pide más de lo que hay: *el aviso dice* «pidió X y solo hay Y». Aparta: *la solicitud queda* convertida.
+- [ ] **Descartar** con motivo: *queda* «Descartada» con el motivo.
+- [ ] **Tirilla** y **Carta** de la solicitud: salen con el cliente, los productos, la sucursal y el total informativo.
+- [ ] En el celular la tarjeta y los botones se ven completos.
+
+### 9.3 Los dos negocios conectados (16.8 y 16.3)
+
+Sigue `docs/CHATBOT-WHATSAPP.md`, sección 11, primero en Recarga Movil y luego en Mundo celumovil.
+
+- [ ] En cada negocio, migración aplicada (`npx sequelize-cli db:migrate:status` sin la `chatbot-stage-two` pendiente) y Chats → Ajustes abre.
+- [ ] Desde tu celular, el número de prueba de **cada** app contesta con los productos de **ese** negocio (no los del otro).
+- [ ] La prueba 11.5 completa en los dos: oferta, horario, verificación con 4 dígitos y solicitud convertida.
+- [ ] En la consola de Anthropic, el gasto de cada negocio sale en su espacio de trabajo y cada uno tiene su límite.
+
 ## 10. Pedidos a caja desde la tablet (Fase 18)
 
 Usa los roles **Vendedor** (tablet: arma y envía pedidos) y **Cajero** (abre la caja, cobra y recibe abonos). El rol «Cajero / vendedor» pasó a llamarse «Vendedor»: a quien maneja la caja, cámbiale el rol a «Cajero».
@@ -1031,7 +1063,7 @@ Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empre
 
 ## Lo que sigue pendiente (no es para verificar)
 
-- **Fase 16 — Chatbot comercial**: sin empezar.
+- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.3).
 - **Facturación electrónica DIAN**: descartada por ahora (decisión 2026-10-27).
 - `npm audit`: los avisos moderados de `uuid` dentro de sequelize 6 siguen vigilados (no se pueden
   aprovechar en NexSuite).

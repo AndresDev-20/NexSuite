@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
@@ -11,6 +12,8 @@ import { getUser } from "../../../utils/session";
 import useChats, { CHAT_FILTERS, CHAT_STATUS, formatWaid } from "../useChats";
 import "../../../styles/listPage.css";
 import "../../../styles/sheet.css";
+import ChatRequestCard from "./ChatRequestCard";
+import ChatSettingsModal from "./ChatSettingsModal";
 import "./chatsPage.css";
 
 const LIST_REFRESH_MS = 15000;
@@ -21,6 +24,12 @@ const timeOf = (value) =>
   value ? new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" }).format(new Date(value)) : "";
 
 const StatusTag = ({ status }) => <span className={`chat-tag chat-tag--${status}`}>{CHAT_STATUS[status]?.label ?? status}</span>;
+
+const VerifiedTag = () => (
+  <span className="chat-tag chat-tag--verified" title="Confirmó los últimos 4 dígitos de su cédula (vale 24 horas)">
+    <Icon name="shield" /> Verificado
+  </span>
+);
 
 /** Una fila de la lista: nombre o número, estado, último mensaje y hace cuánto. */
 const ChatRow = ({ chat, selected, onSelect }) => (
@@ -34,6 +43,9 @@ const ChatRow = ({ chat, selected, onSelect }) => (
         <StatusTag status={chat.status} />
         {chat.branch && <span className="chat-row__branch">{chat.branch.name}</span>}
         {chat.agent && <span className="chat-row__branch">· {chat.agent.name}</span>}
+        {/* Fase 16.7: el asistente dejó una solicitud por convertir; el cliente se verificó con su cédula */}
+        {chat.openRequest && <span className="chat-tag chat-tag--request">Solicitud</span>}
+        {chat.verified && <VerifiedTag />}
       </span>
       {chat.lastMessage && (
         <span className="chat-row__last">
@@ -85,12 +97,16 @@ const ChatsPage = () => {
   const toast = useToast();
   const { can } = usePermissions();
   const canReply = can("chats.reply");
+  const canConfigure = can("chats.settings");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // «Volver al chat» desde Pedido a caja o Vender abre la conversación: /ventas/chats?chat=ID
+  const [searchParams, setSearchParams] = useSearchParams();
   const me = getUser()?.id;
   const { activeBranchId } = useActiveBranch();
   const { items, total, loading, error, getChats, getChat, takeChat, replyChat, closeChat, returnToBot } = useChats();
   const [filter, setFilter] = useState("abiertas");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => Number(searchParams.get("chat")) || null);
   const [detail, setDetail] = useState({ chat: null, loading: false, error: "" });
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -129,6 +145,7 @@ const ChatsPage = () => {
   const select = (id) => {
     setSelectedId(id);
     setText("");
+    if (searchParams.has("chat")) setSearchParams({}, { replace: true });
   };
 
   /** Ejecuta una acción sobre la conversación abierta y refresca la lista. */
@@ -201,6 +218,7 @@ const ChatsPage = () => {
               {chat.customer && ` · cliente registrado: ${chat.customer.name}`}
             </span>
           </div>
+          {chat.verified && <VerifiedTag />}
           <StatusTag status={chat.status} />
         </header>
 
@@ -211,6 +229,8 @@ const ChatsPage = () => {
             {chat.agent && ` · la atiende ${chat.agent.id === me ? "tú" : chat.agent.name}`}
           </p>
         )}
+
+        <ChatRequestCard chat={chat} onChanged={() => loadDetail(chat.id, { silent: true }).then(() => getChats(params, { silent: true }))} />
 
         <Messages messages={chat.messages} />
 
@@ -259,7 +279,7 @@ const ChatsPage = () => {
                 <Button type="submit" icon="mail" disabled={!canWrite || busy || !text.trim()}>
                   Enviar
                 </Button>
-                {chat.window.closesAt && <p className="chat-reply__hint">Puedes escribirle hasta el {formatDateTime(chat.window.closesAt)}.</p>}
+                {chat.window.closesAt && <p className="chat-reply__hint">{`Puedes escribirle hasta el ${formatDateTime(chat.window.closesAt)}.`.replace(/(m\.)\.$/, "$1")}</p>}
               </>
             )}
           </form>
@@ -275,6 +295,11 @@ const ChatsPage = () => {
           <h1 className="list-page__title">Chats</h1>
           <p className="list-page__subtitle">WhatsApp del negocio: el asistente responde y, cuando el cliente quiere comprar, lo atiende un vendedor.</p>
         </div>
+        {canConfigure && (
+          <Button variant="outline" icon="settings" onClick={() => setSettingsOpen(true)}>
+            Ajustes
+          </Button>
+        )}
       </header>
 
       <div className={`chats ${selectedId ? "chats--detail" : ""}`.trim()}>
@@ -312,6 +337,15 @@ const ChatsPage = () => {
           {renderDetail()}
         </section>
       </div>
+
+      <ChatSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={() => {
+          setSettingsOpen(false);
+          toast.success("Ajustes del chat guardados.");
+        }}
+      />
     </section>
   );
 };
