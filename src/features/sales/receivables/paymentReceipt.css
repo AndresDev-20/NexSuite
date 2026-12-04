@@ -1,0 +1,70 @@
+/* Fase 62: ventanita del comprobante de abono y del estado de cuenta */
+.payment-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.payment-receipt__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.payment-receipt__figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--gray-50);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.payment-receipt__figures span {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.payment-receipt__figures strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-receipt__figures small {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.payment-receipt__figures .is-owed {
+  color: #fff;
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  border-color: transparent;
+  box-shadow: 0 10px 24px -14px rgba(220, 38, 38, 0.9);
+}
+
+.payment-receipt__figures .is-owed span,
+.payment-receipt__figures .is-owed small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.payment-receipt__figures .is-clear {
+  background: var(--green-50, #f0fdf4);
+  border-color: var(--green-200, #bbf7d0);
+}
+
+.payment-receipt__title {
+  margin: 0 0 8px;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.payment-row__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

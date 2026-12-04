@@ -9,7 +9,7 @@ import { getMethodLabel } from "./useReceivables";
 import "../../../styles/sheet.css";
 import "./receivables.css";
 
-const AccountSheet = ({ account, canPay, canManage, onPay, onAddBalance, onCancelPayment, onCancelBalance, onClose }) => {
+const AccountSheet = ({ account, canPay, canManage, onPay, onAddBalance, onCancelPayment, onCancelBalance, onPrintPayment, onPrintStatement, onClose }) => {
   const { customer } = account;
   const activeBalances = account.balances.filter((balance) => balance.status === "vigente");
 
@@ -46,20 +46,22 @@ const AccountSheet = ({ account, canPay, canManage, onPay, onAddBalance, onCance
         )}
       </div>
 
-      {(canPay || canManage) && (
-        <div className="receivables-actions">
-          {canPay && account.owed > 0 && (
-            <Button icon="wallet" onClick={onPay}>
-              Registrar abono
-            </Button>
-          )}
-          {canManage && (
-            <Button variant="outline" icon="plus" onClick={onAddBalance}>
-              Cargar saldo inicial
-            </Button>
-          )}
-        </div>
-      )}
+      {/* Fase 62: el estado de cuenta se imprime con solo ver la cartera */}
+      <div className="receivables-actions">
+        {canPay && account.owed > 0 && (
+          <Button icon="wallet" onClick={onPay}>
+            Registrar abono
+          </Button>
+        )}
+        {canManage && (
+          <Button variant="outline" icon="plus" onClick={onAddBalance}>
+            Cargar saldo inicial
+          </Button>
+        )}
+        <Button variant="outline" icon="printer" onClick={onPrintStatement}>
+          Imprimir estado de cuenta
+        </Button>
+      </div>
 
       <section className="sheet__section">
         <h3 className="sheet__section-title">
@@ -156,11 +158,16 @@ const AccountSheet = ({ account, canPay, canManage, onPay, onAddBalance, onCance
                         Anuló {payment.cancelledBy || "—"} · {payment.cancelReason}
                       </span>
                     )}
-                    {canManage && !cancelled && (
-                      <button type="button" className="sheet__link" onClick={() => onCancelPayment(payment)}>
-                        Anular abono
+                    <span className="payment-row__links">
+                      <button type="button" className="sheet__link" onClick={() => onPrintPayment(payment)}>
+                        Imprimir comprobante
                       </button>
-                    )}
+                      {canManage && !cancelled && (
+                        <button type="button" className="sheet__link" onClick={() => onCancelPayment(payment)}>
+                          Anular abono
+                        </button>
+                      )}
+                    </span>
                   </div>
                   <div className="sheet__row-side">
                     <span className="sheet__number">{formatCurrency(payment.amount)}</span>

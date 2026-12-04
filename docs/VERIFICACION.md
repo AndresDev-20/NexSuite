@@ -975,6 +975,15 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] En Ventas → historial, el detalle de esa venta también tiene el botón y trae lo que escribiste.
 - [ ] También sale al cobrar un pedido pagado con financiera.
 
+## 14.67 Comprobante de abono y estado de cuenta (Fase 62)
+
+- [ ] En Cartera, al registrar un abono sale «Abono registrado» con lo que queda debiendo y los botones del comprobante.
+- [ ] La tirilla trae el logo, el nombre y el NIT de la sucursal, debía antes / abonó / queda debiendo y a qué deuda se aplicó.
+- [ ] Un abono que deja la deuda en cero sale con el sello «PAZ Y SALVO».
+- [ ] En la cuenta del cliente, «Imprimir comprobante» en un abono viejo lo reimprime con sus cifras de ese día.
+- [ ] «Imprimir estado de cuenta» saca lo que debe hoy, deuda por deuda, con los últimos abonos.
+- [ ] Un abono anulado se reimprime con «ANULADO» y el motivo.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

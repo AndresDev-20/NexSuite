@@ -7,6 +7,8 @@ import CancelReasonModal from "./CancelReasonModal";
 import CustomerAccountModal from "./CustomerAccountModal";
 import CustomerPaymentModal from "./CustomerPaymentModal";
 import OpeningBalanceModal from "./OpeningBalanceModal";
+import { PaymentReceiptModal, StatementModal } from "./PaymentReceipt";
+import useActiveBranch from "../../branches/useActiveBranch";
 import { getMethodLabel } from "./useReceivables";
 import useOpenRegisters, { pickSession, sessionOptions } from "../sales/useOpenRegisters";
 
@@ -20,6 +22,10 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
   const [paying, setPaying] = useState(Boolean(request.pay && canPay));
   const [addingBalance, setAddingBalance] = useState(false);
   const [cancelling, setCancelling] = useState(null);
+  // Fase 62: comprobante del abono (recién hecho o para reimprimir) y estado de cuenta
+  const [receipt, setReceipt] = useState(null);
+  const [printingStatement, setPrintingStatement] = useState(false);
+  const { activeBranchId } = useActiveBranch();
   const customerId = request.id;
   // Caja compartida: el efectivo de un abono (o de su anulación) va a la caja abierta que se elija
   const registers = useOpenRegisters();
@@ -55,11 +61,13 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
   const { account } = state;
 
   const handlePay = async (payload) => {
-    const result = await addPayment(customerId, payload);
+    // La sucursal activa va en el comprobante (en efectivo manda la de la caja)
+    const result = await addPayment(customerId, { ...payload, ...(activeBranchId && { idbranch: activeBranchId }) });
     const { owed, customer } = result.account;
     toast.success(owed > 0 ? `Abono registrado. ${customer.name} debe ahora ${formatCurrency(owed)}.` : `Abono registrado. ${customer.name} quedó a paz y salvo.`);
     setState((current) => ({ ...current, account: result.account }));
     setPaying(false);
+    setReceipt({ payment: result.payment, customer: { id: customer.id, name: customer.name }, owed, fresh: true });
   };
 
   const handleAddBalance = async (payload) => {
@@ -87,6 +95,8 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
         onClose={onClose}
         onPay={() => setPaying(true)}
         onAddBalance={() => setAddingBalance(true)}
+        onPrintPayment={(payment) => setReceipt({ payment, customer: { id: account.customer.id, name: account.customer.name } })}
+        onPrintStatement={() => setPrintingStatement(true)}
         onCancelPayment={(payment) =>
           setCancelling({
             kind: "payment",
@@ -125,6 +135,8 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
       />
       <OpeningBalanceModal customer={addingBalance && account ? account.customer : null} onClose={() => setAddingBalance(false)} onSubmit={handleAddBalance} />
       <CancelReasonModal request={cancelling} onClose={() => setCancelling(null)} onSubmit={handleCancel} />
+      <PaymentReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
+      <StatementModal customer={printingStatement && account ? { id: account.customer.id, name: account.customer.name } : null} onClose={() => setPrintingStatement(false)} />
     </>
   );
 };
