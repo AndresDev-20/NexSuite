@@ -9,6 +9,9 @@ import CustomerPaymentModal from "./CustomerPaymentModal";
 import OpeningBalanceModal from "./OpeningBalanceModal";
 import { PaymentReceiptModal, StatementModal } from "./PaymentReceipt";
 import useActiveBranch from "../../branches/useActiveBranch";
+import usePermissions from "../../auth/usePermissions";
+import SaleDetailModal from "../sales/SaleDetailModal";
+import useSales from "../sales/useSales";
 import { getMethodLabel } from "./useReceivables";
 import useOpenRegisters, { pickSession, sessionOptions } from "../sales/useOpenRegisters";
 
@@ -26,6 +29,11 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
   const [receipt, setReceipt] = useState(null);
   const [printingStatement, setPrintingStatement] = useState(false);
   const { activeBranchId } = useActiveBranch();
+  // La venta de una deuda o de un abono se abre con un clic (solo si puede ver ventas)
+  const { can } = usePermissions();
+  const canSeeSales = can("sales.read") || can("sales.read-all");
+  const { getSale } = useSales();
+  const [viewingSale, setViewingSale] = useState(null);
   const customerId = request.id;
   // Caja compartida: el efectivo de un abono (o de su anulación) va a la caja abierta que se elija
   const registers = useOpenRegisters();
@@ -97,6 +105,7 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
         onAddBalance={() => setAddingBalance(true)}
         onPrintPayment={(payment) => setReceipt({ payment, customer: { id: account.customer.id, name: account.customer.name } })}
         onPrintStatement={() => setPrintingStatement(true)}
+        onOpenSale={canSeeSales ? setViewingSale : undefined}
         onCancelPayment={(payment) =>
           setCancelling({
             kind: "payment",
@@ -136,6 +145,7 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
       <OpeningBalanceModal customer={addingBalance && account ? account.customer : null} onClose={() => setAddingBalance(false)} onSubmit={handleAddBalance} />
       <CancelReasonModal request={cancelling} onClose={() => setCancelling(null)} onSubmit={handleCancel} />
       <PaymentReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
+      <SaleDetailModal saleId={viewingSale} getSale={getSale} onReturned={() => load({ silent: true })} onClose={() => setViewingSale(null)} />
       <StatementModal customer={printingStatement && account ? { id: account.customer.id, name: account.customer.name } : null} onClose={() => setPrintingStatement(false)} />
     </>
   );

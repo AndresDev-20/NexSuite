@@ -24,7 +24,7 @@ export const getMethodLabel = (value) => METHOD_LABELS[value] ?? value;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Días entre hoy y el vencimiento: negativo si ya pasó. */
-const daysUntil = (dueDate) =>
+export const daysUntil = (dueDate) =>
   Math.round((new Date(`${dueDate}T00:00:00Z`) - new Date(`${todayInColombia()}T00:00:00Z`)) / DAY_MS);
 
 /** "Vence hoy" · "Vence en 3 días" · "Vencida hace 5 días" (solo con saldo). */

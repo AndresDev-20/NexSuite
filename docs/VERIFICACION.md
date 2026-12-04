@@ -984,6 +984,13 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] «Imprimir estado de cuenta» saca lo que debe hoy, deuda por deuda, con los últimos abonos.
 - [ ] Un abono anulado se reimprime con «ANULADO» y el motivo.
 
+## 14.68 Cuenta del cliente más clara (Fase 62.1)
+
+- [ ] En Cartera, la cuenta del cliente muestra arriba lo que debe y cuánto lleva pagado, y las cuatro cifras (vencido, próximo vencimiento, último abono, cupo).
+- [ ] Al pasar el cursor por «Venta …» se subraya; con un clic abre el detalle de esa venta encima.
+- [ ] En un abono, «Se aplicó a Venta …» también abre la venta.
+- [ ] Se ve bien en modo oscuro y en el celular.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
