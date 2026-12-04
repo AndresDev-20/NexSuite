@@ -1010,6 +1010,15 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] La segunda fila de tarjetas ocupa todo el ancho, sin hueco a la derecha.
 - [ ] En el celular los filtros caben sin salirse y se ve bien en modo oscuro.
 
+## 14.71 Factura de venta en hoja carta (Fase 64)
+
+- [ ] En Ventas, imprime una venta en **hoja carta**: arriba «FACTURA DE VENTA N°» con día, mes y año; luego el cliente, los productos, el total y al final las firmas de vendedor y comprador.
+- [ ] El cliente sale primero, sin las casillas de IMEI; el IMEI del equipo sale en la descripción del producto. ICCID, No. Cel. y Clave quedan en blanco para llenar a mano.
+- [ ] Una venta pagada con Addi (o Sistecrédito, Alocrédito) sale con esa casilla marcada en «Afiliado a»; con acta de financiamiento de línea Claro, también CLARO. Pagada en efectivo, ninguna.
+- [ ] Con recargo de la financiera o con cambio, «Afiliado a» no se monta sobre el TOTAL.
+- [ ] La **tirilla** sale igual que antes.
+- [ ] Una venta normal (dos o tres productos) cabe en una sola hoja.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
