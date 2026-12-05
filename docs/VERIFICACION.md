@@ -1051,6 +1051,13 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] La **tirilla** sale igual que antes.
 - [ ] Una venta normal (dos o tres productos) cabe en una sola hoja.
 
+## 14.72 Cobrar un pedido a caja por financiera (Fase 65)
+
+- [ ] Desde la tablet manda un pedido a caja; en «Pedidos por cobrar» dale «Cobrar» y elige **Addi** (o Sistecrédito, Alocrédito): sale «Venta por Addi» con % de recargo, referencia y cuota inicial, como en Vender.
+- [ ] Con 10 % sobre $2.400.000 y cuota inicial $640.000 en efectivo: dice recargo + $240.000, total con recargo $2.640.000 y «Addi paga $2.000.000»; el botón dice «Cobrar $ 2.640.000».
+- [ ] Al cobrar, la venta queda en el precio con el recargo aparte, el efectivo de la cuota entra a la caja y el «Acta de financiamiento» sale como en Vender.
+- [ ] Si la cuota inicial cubre todo, no deja cobrar y pide cambiar el medio de pago.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
