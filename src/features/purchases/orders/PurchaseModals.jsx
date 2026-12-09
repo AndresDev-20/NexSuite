@@ -8,6 +8,7 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { todayInColombia } from "../../../utils/dates";
 import { formatCurrency } from "../../../utils/money";
 import { stripNonDigits } from "../../../utils/validators";
+import FundSourceSelect from "../../sales/sales/FundSourceSelect";
 import { PAYMENT_TERMS } from "./orderOptions";
 import "./orderFormModal.css";
 import "./purchaseDetail.css";
@@ -74,7 +75,7 @@ export const PurchaseHeaderModal = ({ open, purchase = null, onClose, onSubmit }
 /* ---------- Confirmar: contado o crédito y factura de cada proveedor ---------- */
 const ConfirmForm = ({ purchase, onCancel, onSubmit }) => {
   const [rows, setRows] = useState(() =>
-    Object.fromEntries(purchase.parts.map((part) => [part.id, { paymentterm: part.paymentTerm ?? "contado", creditdays: part.creditDays ? String(part.creditDays) : "", invoicenumber: part.invoiceNumber ?? "" }]))
+    Object.fromEntries(purchase.parts.map((part) => [part.id, { paymentterm: part.paymentTerm ?? "contado", creditdays: part.creditDays ? String(part.creditDays) : "", invoicenumber: part.invoiceNumber ?? "", paidfrom: part.paidFrom ?? "" }]))
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,6 +86,9 @@ const ConfirmForm = ({ purchase, onCancel, onSubmit }) => {
     event.preventDefault();
     const bad = credit.find((part) => !(Number(rows[part.id].creditdays) >= 1 && Number(rows[part.id].creditdays) <= 365));
     if (bad) return setError(`${bad.supplierName}: escribe los días de crédito (de 1 a 365).`);
+    // Fase 67 (B.1): de contado se dice de dónde salió la plata
+    const unpaid = purchase.parts.find((part) => rows[part.id].paymentterm === "contado" && !rows[part.id].paidfrom);
+    if (unpaid) return setError(`${unpaid.supplierName}: elige de dónde salió la plata.`);
     setBusy(true);
     setError("");
     try {
@@ -95,6 +99,7 @@ const ConfirmForm = ({ purchase, onCancel, onSubmit }) => {
             idorder: part.id,
             paymentterm: row.paymentterm,
             ...(row.paymentterm === "credito" && { creditdays: Number(row.creditdays) }),
+            ...(row.paymentterm === "contado" && { paidfrom: row.paidfrom }),
             ...(row.invoicenumber.trim() && { invoicenumber: row.invoicenumber.trim() }),
           };
         })
@@ -137,6 +142,7 @@ const ConfirmForm = ({ purchase, onCancel, onSubmit }) => {
                   ))}
                 </div>
                 <div className="purchase-confirm__fields">
+                  {row.paymentterm === "contado" && <FundSourceSelect required value={row.paidfrom} onChange={(event) => set(part.id, { paidfrom: event.target.value })} />}
                   {row.paymentterm === "credito" && (
                     <Field
                       label="Días de crédito"

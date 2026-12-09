@@ -1,0 +1,437 @@
+import { useState } from "react";
+import Button from "../../../components/ui/Button/Button";
+import Field from "../../../components/forms/Field/Field";
+import DataTable from "../../../components/tables/DataTable/DataTable";
+import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
+import useToast from "../../../components/feadback/Toast/useToast";
+import CashMovementModal from "../../cash/sessions/CashMovementModal";
+import CloseSessionModal from "../../cash/sessions/CloseSessionModal";
+import getErrorMessage from "../../../utils/getErrorMessage";
+import { formatCurrency } from "../../../utils/money";
+import { sanitizeDecimal } from "../../../utils/validators";
+import usePermissions from "../../auth/usePermissions";
+import { claroApi } from "../claroApi";
+import useLoad from "../useLoad";
+import SectionState from "../sections/SectionState";
+import { DoneView, PrintButtons } from "../inventory/shared";
+import { formatDateTime, personName, useMyBranches } from "../inventory/format";
+import "./claroCash.css";
+
+/**
+ * Inventarios Claro · C8 (Fase 68): la Caja Claro. Una por sucursal, con su turno: lo de Claro se cobra aquí, aparte de
+ * las cajas de la tienda. Se abre con una base, recibe las ventas Claro, los abonos del fiado Claro, las devoluciones,
+ * los pagos a asesores y las liquidaciones, y se cierra contando el efectivo (tirilla o carta).
+ * Sin «Liquidar y conciliar Claro» ni «Ver informes y ganancia Claro» se cuenta a ciegas (sin ver lo esperado).
+ */
+const KIND = "cash/sessions";
+const STATUS = { abierta: "Abierto", por_contar: "Por contar", cerrada: "Cerrado" };
+
+/** Lo que necesitan los modales de la caja normal. */
+const forModal = (session) => ({
+  ...session,
+  registerName: session.register?.name ?? "Caja Claro",
+  branchName: session.branch?.nameBranch ?? "",
+  userName: personName(session.user),
+});
+
+const OpenForm = ({ register, onOpen }) => {
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (event) => {
+    event.preventDefault();
+    if (amount === "" || !Number.isFinite(Number(amount))) return setError("Escribe la base: el efectivo con el que empieza la caja (puede ser 0).");
+    setBusy(true);
+    setError("");
+    try {
+      await onOpen({ idregister: register.id, openingamount: Number(amount) });
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudo abrir el turno."));
+    } finally {
+      setBusy(false);
+    }
+    return undefined;
+  };
+  return (
+    <form className="claro-cash__open" onSubmit={submit}>
+      <Field label="Base (efectivo con que empieza)" inputMode="decimal" value={amount} onInput={sanitizeDecimal} onChange={(event) => setAmount(event.target.value)} placeholder="0" />
+      <Button type="submit" icon="wallet" disabled={busy}>
+        {busy ? "Abriendo…" : "Abrir turno"}
+      </Button>
+      {error && <p className="claro-form__error">{error}</p>}
+    </form>
+  );
+};
+
+/** Lo recibido en el turno por medio de pago (efectivo, Nequi, Addi, Sistecrédito, fiado…): ventas y abonos del fiado Claro */
+const MethodBreakdown = ({ rows }) => {
+  if (rows.length === 0) return null;
+  const total = rows.reduce((sum, row) => sum + Number(row.amount), 0);
+  return (
+    <section className="claro-cash__methods" aria-label="Ventas y abonos por medio de pago">
+      <header className="claro-cash__methods-head">
+        <h3>Ventas y abonos por medio de pago</h3>
+        <span>
+          Total <strong>{formatCurrency(total)}</strong>
+        </span>
+      </header>
+      <ul>
+        {rows.map((row) => {
+          const share = total > 0 ? Math.round((Number(row.amount) / total) * 100) : 0;
+          return (
+            <li key={row.method} className={`claro-cash__method claro-cash__method--${row.method === "efectivo" ? "cash" : row.method === "credito" ? "credit" : "other"}`}>
+              <div className="claro-cash__method-top">
+                <span className="claro-cash__method-name">{row.name}</span>
+                <span className="claro-cash__method-count">{row.count === 1 ? "1 pago" : `${row.count} pagos`}</span>
+              </div>
+              <strong className="claro-cash__method-amount">{formatCurrency(row.amount)}</strong>
+              <span className="claro-cash__method-bar" aria-hidden="true">
+                <span style={{ width: `${share}%` }} />
+              </span>
+              <small>
+                {Number(row.abonos) > 0
+                  ? `Ventas ${formatCurrency(row.sales)} · abonos ${formatCurrency(row.abonos)}`
+                  : `${share}% del total`}
+              </small>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
+const MySession = ({ session, onMove, onClose }) => {
+  const totals = session.totals;
+  const sales = session.sales ?? [];
+  const sold = sales.filter((sale) => sale.status === "completada");
+  const columns = [
+    {
+      key: "number",
+      header: "Venta",
+      primary: true,
+      render: (row) => (
+        <span className="claro-cell">
+          <strong>{row.number}</strong>
+          <small>
+            {formatDateTime(row.createdat)}
+            {row.status !== "completada" && " · anulada"}
+          </small>
+        </span>
+      ),
+    },
+    { key: "customer", header: "Cliente", render: (row) => row.customer ?? "—" },
+    { key: "seller", header: "Asesor", render: (row) => row.seller || "—" },
+    { key: "methods", header: "Medio de pago", render: (row) => (row.methods ?? []).join(" + ") || "—" },
+    { key: "total", header: "Total", render: (row) => formatCurrency(row.total) },
+    {
+      key: "cash",
+      header: "En efectivo",
+      render: (row) => (
+        <span className="claro-cell">
+          <strong>{formatCurrency(row.cash)}</strong>
+          {Number(row.credit) > 0 && <small>fiado {formatCurrency(row.credit)}</small>}
+        </span>
+      ),
+    },
+  ];
+  return (
+    <section className="claro-panel claro-cash__mine">
+      <header className="claro-panel__header">
+        <div>
+          <h2 className="claro-panel__title">
+            Tu turno en {session.register?.name ?? "la Caja Claro"} · {session.branch?.nameBranch}
+          </h2>
+          <p className="claro-panel__text">
+            Abierto el {formatDateTime(session.openedat)}. {sold.length === 1 ? "1 venta Claro" : `${sold.length} ventas Claro`} en este turno.
+          </p>
+        </div>
+        <div className="claro-panel__actions">
+          <Button variant="outline" icon="plus" onClick={() => onMove("ingreso")}>
+            Ingreso
+          </Button>
+          <Button variant="outline" icon="wallet" onClick={() => onMove("retiro")}>
+            Retiro
+          </Button>
+          <Button icon="lock" onClick={onClose}>
+            Cerrar turno
+          </Button>
+        </div>
+      </header>
+
+      {totals ? (
+        <dl className="claro-kpis claro-cash__kpis">
+          <div>
+            <dt>Base</dt>
+            <dd>{formatCurrency(totals.opening)}</dd>
+          </div>
+          <div>
+            <dt>Ventas en efectivo</dt>
+            <dd>{formatCurrency(totals.sales)}</dd>
+          </div>
+          <div>
+            <dt>Ingresos / retiros</dt>
+            <dd className="claro-cash__flow">
+              <span className="is-in">+{formatCurrency(totals.income)}</span>
+              <span className="is-out">−{formatCurrency(totals.withdrawals)}</span>
+            </dd>
+          </div>
+          <div className="claro-cash__expected">
+            <dt>Debe haber en la caja</dt>
+            <dd>{formatCurrency(totals.expected)}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="claro-form__note">Al cerrar cuentas el efectivo sin ver cuánto debería haber.</p>
+      )}
+
+      <MethodBreakdown rows={session.byMethod ?? []} />
+
+      {sales.length === 0 ? (
+        <p className="claro-form__note">Aún no hay ventas Claro en este turno: se venden en Ventas → Vender, con el botón «Claro».</p>
+      ) : (
+        <DataTable caption="Ventas Claro del turno" columns={columns} rows={sales} getRowKey={(row) => row.id} />
+      )}
+
+      {(session.abonos ?? []).length > 0 && (
+        <div className="claro-cash__abonos">
+          <h3 className="claro-cash__subtitle">Abonos del fiado Claro</h3>
+          <DataTable
+            caption="Abonos del fiado Claro en el turno"
+            columns={[
+              {
+                key: "id",
+                header: "Abono",
+                primary: true,
+                render: (row) => (
+                  <span className="claro-cell">
+                    <strong>Abono #{row.id}</strong>
+                    <small>{formatDateTime(row.createdat)}</small>
+                  </span>
+                ),
+              },
+              { key: "customer", header: "Cliente", render: (row) => row.customer ?? "—" },
+              { key: "methodName", header: "Medio de pago", render: (row) => row.methodName },
+              { key: "amount", header: "Valor", render: (row) => <strong>{formatCurrency(row.amount)}</strong> },
+            ]}
+            rows={session.abonos}
+            getRowKey={(row) => row.id}
+          />
+        </div>
+      )}
+
+      {(session.movements ?? []).length > 0 && (
+        <ul className="claro-cash__movements" aria-label="Ingresos y retiros del turno">
+          {session.movements.map((movement) => (
+            <li key={movement.id} className={movement.type === "ingreso" ? "is-in" : "is-out"}>
+              <span>
+                <strong>{movement.type === "ingreso" ? "Ingreso" : "Retiro"}</strong> · {movement.reason}
+              </span>
+              <span>{`${movement.type === "ingreso" ? "+" : "−"}${formatCurrency(movement.amount)}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <PrintButtons kind={KIND} id={session.id} />
+    </section>
+  );
+};
+
+const ClaroCashSection = () => {
+  const { can } = usePermissions();
+  const toast = useToast();
+  const canSell = can("claro.sell");
+  const canSettle = can("claro.settle");
+  const branches = useMyBranches();
+  // La sucursal activa (si hay una elegida): sus Cajas Claro; sin ella, las de todas sus sucursales
+  const idbranch = branches.defaultId;
+  const registers = useLoad(() => claroApi.cashRegisters(idbranch ? { idbranch } : {}), [idbranch], "No se pudieron cargar las Cajas Claro.");
+  const mine = useLoad(() => (canSell ? claroApi.myCash() : Promise.resolve(null)), [canSell]);
+  const history = useLoad(() => claroApi.cashSessions({ limit: 15, ...(idbranch && { idbranch }) }), [idbranch]);
+  const [moving, setMoving] = useState("");
+  const [closing, setClosing] = useState(null);
+  const [closed, setClosed] = useState(null);
+  const [creating, setCreating] = useState("");
+
+  const reloadAll = () => {
+    registers.reload({ silent: true });
+    mine.reload({ silent: true });
+    history.reload({ silent: true });
+  };
+
+  const state = registers.loading || registers.error ? registers : mine;
+  if (state.loading || state.error) return <SectionState loading={state.loading} error={state.error} onRetry={state.reload} label="Caja Claro" />;
+
+  const list = registers.data ?? [];
+  const withoutRegister = branches.options.filter((option) => (!idbranch || option.value === idbranch) && !list.some((register) => String(register.idbranch) === option.value));
+  // Sin turno el servidor responde vacío
+  const session = mine.data?.id ? mine.data : null;
+
+  const create = async (idbranch) => {
+    setCreating(idbranch);
+    try {
+      await claroApi.createCashRegister(Number(idbranch));
+      toast.success("Caja Claro creada.");
+      reloadAll();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "No se pudo crear la Caja Claro."));
+    } finally {
+      setCreating("");
+    }
+  };
+  const open = async (body) => {
+    await claroApi.openCash(body);
+    toast.success("Turno de la Caja Claro abierto.");
+    reloadAll();
+  };
+  const move = async (body) => {
+    await claroApi.cashMovement(session.id, body);
+    toast.success(body.type === "ingreso" ? "Ingreso registrado." : "Retiro registrado.");
+    setMoving("");
+    reloadAll();
+  };
+  const close = async (body) => {
+    const result = await claroApi.closeCash(closing.id, body);
+    setClosing(null);
+    setClosed(result);
+    reloadAll();
+  };
+
+  if (closed) {
+    return (
+      <DoneView
+        title="Turno cerrado de la"
+        number={closed.register?.name ?? "Caja Claro"}
+        lines={[
+          `Contado: ${formatCurrency(closed.countedamount)}`,
+          closed.difference !== null && closed.difference !== undefined && (Number(closed.difference) === 0 ? "Cuadra: no hay diferencia." : `Diferencia: ${formatCurrency(closed.difference)}`),
+        ]}
+        kind={KIND}
+        id={closed.id}
+        onClose={() => setClosed(null)}
+      />
+    );
+  }
+
+  const historyColumns = [
+    {
+      key: "register",
+      header: "Turno",
+      primary: true,
+      render: (row) => (
+        <span className="claro-cell">
+          <strong>
+            {row.register?.name} #{row.id}
+          </strong>
+          <small>
+            {row.branch?.nameBranch} · {personName(row.user)}
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: "dates",
+      header: "Abrió / cerró",
+      render: (row) => (
+        <span className="claro-cell">
+          <span>{formatDateTime(row.openedat)}</span>
+          <small>{row.closedat ? formatDateTime(row.closedat) : STATUS[row.status]}</small>
+        </span>
+      ),
+    },
+    {
+      key: "counted",
+      header: "Contado",
+      render: (row) =>
+        row.countedamount === null || row.countedamount === undefined ? (
+          "—"
+        ) : (
+          <span className="claro-cell">
+            <strong>{formatCurrency(row.countedamount)}</strong>
+            {row.difference !== null && row.difference !== undefined && Number(row.difference) !== 0 && <small>diferencia {formatCurrency(row.difference)}</small>}
+          </span>
+        ),
+    },
+  ];
+
+  return (
+    <div className="claro-stack">
+      <header className="claro-panel__header">
+        <div>
+          <h2 className="claro-panel__title">Caja Claro</h2>
+          <p className="claro-panel__text">Lo de Claro se cobra aquí, aparte de las cajas de la tienda: ventas, abonos del fiado Claro, devoluciones, pagos a asesores y liquidaciones.</p>
+        </div>
+      </header>
+
+      {canSettle && withoutRegister.length > 0 && (
+        <div className="claro-cash__create">
+          {withoutRegister.map((option) => (
+            <Button key={option.value} variant="outline" icon="plus" disabled={Boolean(creating)} onClick={() => create(option.value)}>
+              {creating === option.value ? "Creando…" : `Crear la Caja Claro de ${option.label}`}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {session ? (
+        <MySession session={session} onMove={setMoving} onClose={() => setClosing(forModal(session))} />
+      ) : list.length === 0 ? (
+        <StateMessage icon="wallet" title="Aún no hay Caja Claro" text={canSettle ? "Crea la Caja Claro de la sucursal para empezar a cobrar lo de Claro." : "Pídele al administrador que cree la Caja Claro de tu sucursal."} />
+      ) : (
+        <div className="claro-cash__registers">
+          {list.map((register) => (
+            <article key={register.id} className="claro-panel claro-cash__register">
+              <span className="claro-cash__seal" aria-hidden="true">
+                C
+              </span>
+              <div className="claro-cash__register-body">
+                <strong>{register.name}</strong>
+                <small>{register.branch?.nameBranch}</small>
+                {register.openSession ? (
+                  <p className="claro-form__note">
+                    Turno abierto por {personName(register.openSession.user) || "otra persona"} desde {formatDateTime(register.openSession.openedat)}: ya se puede vender Claro en esta sucursal.
+                  </p>
+                ) : canSell ? (
+                  <OpenForm register={register} onOpen={open} />
+                ) : (
+                  <p className="claro-form__note">Sin turno abierto.</p>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <section className="claro-panel">
+        <h3 className="claro-panel__title">Turnos recientes</h3>
+        {history.loading || history.error ? (
+          <SectionState loading={history.loading} error={history.error} onRetry={history.reload} label="lista de turnos" />
+        ) : (history.data?.items ?? []).length === 0 ? (
+          <p className="claro-form__note">Todavía no hay turnos de la Caja Claro.</p>
+        ) : (
+          <DataTable
+            caption="Turnos de la Caja Claro"
+            columns={historyColumns}
+            rows={history.data.items}
+            getRowKey={(row) => row.id}
+            renderActions={(row) => (
+              <div className="claro-panel__actions">
+                {canSettle && row.status !== "cerrada" && row.id !== session?.id && (
+                  <Button variant="outline" icon="lock" onClick={() => setClosing(forModal(row))}>
+                    Cerrar
+                  </Button>
+                )}
+                <PrintButtons kind={KIND} id={row.id} />
+              </div>
+            )}
+          />
+        )}
+      </section>
+
+      <CashMovementModal type={moving || null} expected={session?.totals?.expected ?? null} onClose={() => setMoving("")} onSubmit={move} />
+      <CloseSessionModal session={closing} onClose={() => setClosing(null)} onSubmit={close} />
+    </div>
+  );
+};
+
+export default ClaroCashSection;

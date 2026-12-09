@@ -1058,6 +1058,281 @@ Prueba en un portátil de las tiendas (1366×768 o 1280×720), con el zoom al 10
 - [ ] Al cobrar, la venta queda en el precio con el recargo aparte, el efectivo de la cuota entra a la caja y el «Acta de financiamiento» sale como en Vender.
 - [ ] Si la cuota inicial cubre todo, no deja cobrar y pide cambiar el medio de pago.
 
+## 14.73 Contabilidad PUC · Fase A (Fase 66)
+
+La migración `20261243000000-accounting-core.js` ya está aplicada en desarrollo (2026-12-08). Entra con un usuario que tenga los permisos de **Contabilidad**.
+
+- [ ] En el menú sale **Contabilidad**; «Resumen» muestra modo **Apagado**, 36 decisiones por confirmar, 27 auxiliares propuestos y 0 parámetros sin cuenta.
+- [ ] **Plan de cuentas**: busca «1105» y salen Caja, Caja general y Cajas registradoras; los auxiliares propuestos dicen «Confirmar con el contador». Crea la cuenta `11050003` «Caja menor»: queda como auxiliar bajo 1105.
+- [ ] **Comprobantes → Comprobante manual**: débito $100.000 a 11050001 y crédito $100.000 a 37050001 (con tercero). Mientras no cuadre, el botón no deja registrar. Al registrar queda `CM-2026-000001`.
+- [ ] Abre el comprobante y dale **Reversar** con un motivo: queda otro CM con las líneas al revés y el primero dice «Reversado». No hay botón de editar ni de borrar.
+- [ ] **Libros → Balance de prueba** del mes: dice «¿Cuadra? Sí». Descarga el Excel y el PDF del libro diario.
+- [ ] **Decisiones**: cambia una (por ejemplo, días del modo sombra) y vuelve a quedar «Confirmar con el contador»; dale «Confirmar» con una nota y queda «Confirmado» con tu nombre.
+- [ ] **Periodos → Cerrar un mes** que ya terminó: un comprobante con fecha de ese mes ya no entra («ese mes está cerrado»). Reábrelo con motivo.
+- [ ] **Terceros → Traer de los módulos**: salen los clientes, proveedores y vendedores con documento, ligados a su origen.
+- [ ] Un usuario sin los permisos de Contabilidad no ve el menú y, si escribe `/contabilidad/resumen`, no entra.
+- [ ] En **Auditoría** salen «Registró un comprobante contable», «Reversó…», «Cambió una decisión contable», etc.
+
+## 14.74 Contabilidad PUC · el sistema es el contador (Fase 67)
+
+No necesita migración. Hazlo primero en una copia o cuando quieras empezar de verdad: encenderla registra la apertura.
+
+- [ ] En **Contabilidad → Resumen** sale «La contabilidad está apagada» y la tarjeta **Encender la contabilidad** con dos opciones (próximo mes, recomendado, o este mes).
+- [ ] Enciéndela «desde el 1 de este mes»: sale «Contabilidad encendida» y el resumen muestra lo que tiene el negocio (caja y bancos, lo que le deben, mercancía), lo que debe y el patrimonio con **«cuadra ✓»**.
+- [ ] La mercancía del resumen es igual al valor del inventario (cantidades × costo) de todas las sucursales.
+- [ ] Haz una venta en efectivo: suben las ventas y la ganancia del mes, y en **Comprobantes** sale su FV (caja contra ventas y costo contra inventario).
+- [ ] Anula esa venta: sale el reverso y las cifras del mes vuelven a como estaban.
+- [ ] Un gasto sale en «Gastos del mes» y en la fila de su sucursal (o en «Administración» si es general).
+- [ ] **Por sucursal** muestra ventas, costo, gastos y resultado de cada una; **Últimos seis meses** muestra las barras de ventas y ganancia.
+- [ ] **Informes → Estado de resultados** (sale por defecto): su resultado es igual a la ganancia del resumen. **Estado de situación financiera**: dice «¿Cuadra? Sí».
+- [ ] **Informes → Conciliación con los módulos**: los 6 conceptos dicen «Cuadra». **Operaciones sin asiento**: vacío.
+- [ ] **Diseño**: arriba sale el encabezado oscuro tipo centro de control con el título de la vista, el estado (**«En línea»** con un punto verde que late, o «Apagada») y las vistas Resumen, Informes y Comprobantes. Al encender la contabilidad el estado cambia solo, sin recargar.
+- [ ] En el Resumen, pasa el mouse sobre un mes de **Últimos seis meses**: sale un recuadro con ventas y ganancia de ese mes, sin salirse del panel. «Ver como tabla» muestra las mismas cifras.
+- [ ] **Informes** ya no es un desplegable: son tarjetas agrupadas en Estados financieros, Controles y Libros contables; al elegir una sale su explicación arriba de las fechas.
+- [ ] Revisa la página en el celular y en modo noche: nada se sale de la pantalla y todo se lee.
+- [ ] Un usuario que solo consulta ve Resumen, Informes y Comprobantes, pero no «Ajustes avanzados». Con «Configurar la contabilidad» sale **Ajustes avanzados**: un tablero de 8 tarjetas (Estado y modo, Cuentas del sistema, Plan de cuentas, Terceros, Reglas, Periodos, Centros de costo, Impuestos y UVT); al entrar a una salen las migas «Ajustes avanzados › …» para volver. En ningún lado dice «Confirmar con el contador».
+- [ ] En **Auditoría** salen «Encendió la contabilidad» y «Registró la apertura contable».
+
+### ¿De dónde salió la plata? (B.1, necesita la migración `20261244000000-paid-from.js`)
+
+- [ ] **Compras → Confirmar compra** de contado: sale «¿De dónde salió la plata?» con la caja general y los bancos y billeteras de Configuración → Medios de pago; sin elegir, no deja confirmar. Al confirmar, el detalle dice «Contado · Bancolombia» (o lo que elegiste) y «quedó pagada al confirmar la compra, con …».
+- [ ] **Compra de un proveedor** de contado: el mismo selector en el formulario; si la pasas a crédito, desaparece.
+- [ ] **Cuentas por pagar → Abonar** por transferencia o tarjeta: pide «¿De qué cuenta salió?»; en efectivo dice «Sale de la caja general».
+- [ ] **Gastos → Registrar gasto** por transferencia o tarjeta: pide «¿De qué cuenta salió?» y el resumen dice «Sale de …».
+- [ ] **Mi caja → Ingreso / Retiro**: pide el concepto. Ingreso: sencillo o plata de la caja general, préstamo del dueño u otro. Retiro: llevar a la caja general, retiro del dueño u otro.
+- [ ] En **Contabilidad → Comprobantes**, esos comprobantes ya no van a «Partidas de caja por clasificar»: van al banco, la caja general, «Préstamos del dueño» o «Retiros del dueño». En el Resumen el préstamo sale en «Lo que debe» y el retiro baja «Lo que es del negocio»; las cuentas siguen cuadrando.
+- [ ] Una venta con datáfono o con una financiera (Addi, Sistecrédito…) sale en Comprobantes contra «Bancos» (no contra una cuenta por cobrar), y en el Resumen suma en «Caja y bancos».
+- [ ] Para que cada banco tenga su propio saldo, en **Ajustes avanzados → Cuentas del sistema → Bancos y billeteras** se le asigna a cada medio su cuenta (si no, todos van a «Bancos»).
+
+## 14.75 Inventarios Claro · C1: catálogo y comisiones (Fase 68)
+
+Plan en `docs/PLAN-INVENTARIOS-CLARO.md`. La migración `20261250000000-claro-base.js` ya está aplicada en desarrollo (2026-12-08; solo crea tablas `claro_*` nuevas y 7 permisos `claro.*`; no toca nada existente). Entra con un usuario Administrador.
+
+- [ ] En el menú sale **Claro** con Productos Claro, Comisiones e incentivos, Calculadora y Ajustes.
+- [ ] **Comisiones Claro**: salen tres tablas vigentes desde el 2026-12-01, iguales al Excel de Recarga Móvil: Reconocimiento (14 tramos; $299.001–$442.000 paga $34.600), Bonificación equipo financiado (13 tramos) y Acelerador de contado ($1.500.000–$2.499.999: $40.000 si cumple, $28.000 si no).
+- [ ] **Incentivos de marca**: en diciembre de 2026 salen Xiaomi (12 referencias) y HONOR (15); en HONOR X7e 256Gb el total es $80.000 y el promotor $10.000.
+- [ ] **Productos → Nuevo producto**: tipo Equipo, marca HONOR, referencia «HONOR X7e 256Gb», precio $899.000, costo $750.000. Abajo aparece lo que dejaría (contado y financiado) y el margen. Al guardar queda con código `CLA-000001` y **no** aparece en Inventario → Productos.
+- [ ] **Calculadora**: precio $1.600.000 antes de IVA, contado, «Cumple la meta», HONOR / HONOR X7e 256Gb → Claro y la marca pagan **$167.700** (47.700 + 40.000 + 80.000). Con «Financiado» → $127.700 (sin acelerador).
+- [ ] **Comisiones Claro → Nueva vigencia**: dos tramos que se cruzan no se guardan. Una vigencia desde una fecha futura no cambia la calculadora de hoy.
+- [ ] **Prepago y pospago**: una línea pospago sin plan no se guarda; con plan, cargo básico y comisión, sí.
+- [ ] **Ajustes**: «Una venta financiada se paga con…» viene en la tabla del kit. Cámbialo y la calculadora financiada usa la tabla general.
+- [ ] Un vendedor con solo «Consultar Claro» ve los productos **sin costo** y no ve los botones de editar. Un usuario sin «Consultar Claro» no ve el menú y no entra a `/claro/productos`.
+- [ ] En **Auditoría → Inventarios Claro** salen «Creó un producto Claro», «Cambió los ajustes de Claro», etc.
+
+## 14.76 Inventarios Claro · C2: inventario por unidad (Fase 68)
+
+No necesita migración nueva: usa las tablas `claro_*` que ya están en desarrollo. Entra con un usuario Administrador y ten a mano dos sucursales.
+
+- [ ] En el menú **Claro** salen Inventario Claro, Entradas, Traslados y Devoluciones y bajas. `/claro` abre el Inventario.
+- [ ] **Productos → Nuevo producto**: es el mismo asistente por pasos del inventario normal (Producto → Precios → Sucursales, con la tarjeta del producto armándose al lado). En «¿Qué es?» se elige Equipo, SIM card o Kit en tarjetas. Al abrir Claro y al cargar cada pestaña sale la pantalla de carga de Claro (sello rojo con ondas de señal).
+- [ ] Paso **Precios**: precio $899.000, costo $750.000 → sale el margen antes de IVA y «Lo que pagaría Claro» (contado y financiado).
+- [ ] Paso **Sucursales**: toca «Asignar» en la sucursal 1, cantidad 2 y dos IMEI uno por línea (Enter entre uno y otro); «Asignar» en la sucursal 2, cantidad 1 y un IMEI. El contador dice «2 de 2 IMEI» y arriba «3 unidades en 2 sucursales»; el botón dice «Crear y asignar 3 unidades». Un IMEI repetido entre sucursales o mal escrito sale marcado en rojo. En SIM se escribe el ICCID y en Kit el IMEI y el ICCID en la misma línea.
+- [ ] Al crear sale el visto bueno animado con una entrada CE- por sucursal, cada una con **Tirilla** y **Carta**, y el producto queda con 3 disponibles. Si en el último paso no eliges sucursales, solo se crea el producto.
+- [ ] Con «Menos animación» (Ajustes del equipo) no se mueve nada.
+- [ ] **Entradas → Nueva entrada** (para cuando llega más de un producto que ya existe): sucursal, consignación, remisión «REM-1». Elige un equipo, escanea o escribe un IMEI de 15 números y pulsa Enter: queda en la lista. Un IMEI de 14 números no entra. Una SIM pide el ICCID (19 o 20) y un kit pide los dos (Enter en el IMEI pasa al ICCID).
+- [ ] Al guardar sale **«Entrada CE-000001»** con los botones **Tirilla** y **Carta**. Los dos imprimen cada unidad con su IMEI/ICCID, el total al costo y las firmas de entrega y recibo.
+- [ ] Repite el mismo IMEI en otra entrada: no se guarda y dice que ya está registrado.
+- [ ] Cambia el último número de un IMEI real (el de control): no entra y avisa que revises cómo está escrito. Un IMEI que ya está en el inventario normal tampoco entra a Claro.
+- [ ] **Inventario Claro**: el resumen muestra las unidades disponibles por producto y sucursal, el valor al costo y cuánto es de consignación. Busca parte del IMEI y abre el ojo: la historia dice «Entrada · CE-…».
+- [ ] **Traslados → Nuevo traslado**: sale de la sucursal 1, llega a la 2, escanea el IMEI. Al guardar sale **CT-…** con tirilla y carta, y en el Inventario la unidad ya está en la sucursal 2. Trasladarla otra vez desde la 1 no deja.
+- [ ] **Devoluciones y bajas**: «Devolución al distribuidor» con un motivo deja **CD-…** y la unidad queda «Devuelto al distribuidor». «Baja (pérdida)» avisa que no se deshace y deja **CB-…** con la pérdida al costo. Ninguna de las dos se puede volver a mover.
+- [ ] Cada fila de las listas tiene **Tirilla** y **Carta** para reimprimir.
+- [ ] Un usuario con «Consultar Claro» pero sin «Mover inventario Claro» ve las listas pero no los botones de nueva entrada, traslado o devolución. Sin «Ver precio de costo» no ve costos ni totales.
+- [ ] El inventario normal (Inventario → Productos) no cambia con nada de esto.
+- [ ] En **Auditoría → Inventarios Claro** salen «Registró una entrada Claro», «Trasladó unidades Claro», «Devolvió unidades Claro al distribuidor» y «Dio de baja unidades Claro».
+
+## 14.77 Inventarios Claro · C3: venta Claro en el punto de venta (Fase 68)
+
+Antes: una entrada Claro con un equipo (HONOR X7e 256Gb a $899.000) y una SIM en tu sucursal, y una caja abierta.
+
+- [ ] **Ventas → Vender**: junto a «Buscar o escanear» está el botón rojo **«Claro»** (solo con «Vender productos Claro»).
+- [ ] Escanea en el buscador normal el IMEI del equipo Claro y Enter: entra al carrito marcado **«Claro»** con su IMEI, «De contado» y el precio de lista.
+- [ ] Con el botón «Claro» → «Equipo, SIM o kit», escanea la SIM: sale el visto bueno y entra a la venta. Un IMEI de otra sucursal avisa que hay que trasladarlo; uno ya vendido dice que no está disponible.
+- [ ] «Claro» → «Línea»: tipo «Línea pospago», el plan (si cargaste tarifas en «Prepago y pospago»), número y lo que se cobra. «Recarga»: número y valor (la recarga no pide cliente).
+- [ ] Agrega también un producto normal. El total suma todo; el descuento de la venta solo rebaja lo normal.
+- [ ] Sin cliente no deja cobrar (equipos, SIM y líneas van a nombre de un cliente). Elige o crea el cliente y cobra con efectivo.
+- [ ] El comprobante (**tirilla y carta**) trae las líneas «CLARO · …» con IMEI/ICCID, línea, plan, contado o financiado y «Legalización ante Claro pendiente». En la carta, las casillas ICCID y No. Cel. salen llenas.
+- [ ] **Claro → Ventas Claro**: sale lo vendido con su venta, cliente y vendedor. Con «Ver informes y ganancia Claro» sale «Claro pagaría» (el HONOR de contado: $101.700 mientras el mes está abierto: acelerador provisional y sin el extra de HONOR, ver 14.78).
+- [ ] «Legalizar»: marcar «Legalizada» sin número no deja; con el número de orden queda «Legalizada». En Auditoría sale «Completó o legalizó una venta Claro».
+- [ ] **Anula la venta** (Ventas → Historial): el equipo y la SIM vuelven a «Disponible» en el Inventario Claro, su historia dice «Venta» y «Venta anulada», y en Ventas Claro la línea sale «Venta anulada».
+- [ ] La ganancia de la venta (Ventas → Historial, con «Ver ganancias») y los informes de ventas **no cuentan** lo de Claro; la caja sí cuenta todo el efectivo.
+- [ ] Las comisiones normales del vendedor no cuentan lo de Claro.
+- [ ] Un vendedor sin «Vender productos Claro» no ve el botón y escanear un IMEI de Claro dice que no se encontró.
+- [ ] Un producto Claro no se puede apartar: «Apartar» avisa que hay que quitarlo.
+
+## 14.78 Inventarios Claro · C4: metas, cierre del mes, comisiones de asesores y devolución del cliente (Fase 68)
+
+Antes: ventas Claro de contado de un mes que ya terminó (por ejemplo noviembre) y una caja abierta con efectivo. Necesitas «Cierre de mes y conciliación» (claro.settle) y, para la devolución, «Registrar devoluciones».
+
+**Reglas del asesor**
+- [ ] **Claro → Comisiones de asesores**: arriba está «Cuánto gana el asesor por Claro» con Equipos y kits, SIM y líneas, y Recargas. Pon Equipos y kits en «% de lo que paga Claro» = 10 y guarda.
+- [ ] Vende un HONOR X7e de contado: en Ventas Claro sale «Claro pagaría $101.700», «Acelerador provisional» y «Extra de marca pendiente $30.000».
+
+**Metas y cierre**
+- [ ] **Claro → Metas y cierre**: elige el mes. «Nueva meta» → un asesor (o una sucursal, o todo el negocio) y cuántos equipos de contado. Sale la tarjeta con la barra de avance (los financiados no cuentan).
+- [ ] La misma meta dos veces para el mismo asesor no deja. Un vendedor sin «Cierre de mes y conciliación» ve las metas pero no las cambia.
+- [ ] Abajo, «Cierre de …» muestra las ventas del mes, lo que Claro pagaría (provisional), el acelerador si se cumple y si no, y las comisiones.
+- [ ] «Cerrar el mes»: cada meta trae sugerido «Cumple» o «No cumple» según el avance; elige si HONOR cumplió su target. Al cerrar sale el visto bueno con «Claro pagaría $X → $Y».
+- [ ] En Ventas Claro, las de ese mes ya dicen «Acelerador cumple meta» (o «no cumple»), sin «pendiente».
+- [ ] Con el mes cerrado no se agregan ni cambian metas. «Reabrir» pide motivo y deja todo provisional otra vez.
+
+**Pagar comisiones**
+- [ ] En Comisiones de asesores, un mes abierto dice que las comisiones son provisionales y no hay botón de pagar.
+- [ ] Con el mes cerrado: «Ver líneas» muestra cada venta con «10 % de $… + promotor $…». Desmarca una y el botón «Pagar» baja al valor de las marcadas.
+- [ ] «Pagar» → «De una caja abierta» (o «Por fuera de la caja») → sale **CPC-000…** con **tirilla y carta**; la caja tiene un retiro «Pago de comisiones Claro CPC-… a …».
+- [ ] Una caja sin suficiente efectivo no deja pagar. Lo pagado sale como «pagada en CPC-…» y no se paga dos veces.
+- [ ] Con comisiones pagadas, el mes ya no se puede reabrir y esas ventas no se pueden anular.
+
+**Devolución del cliente**
+- [ ] **Ventas Claro** → «Devolución» en un equipo vendido: motivo, cuánto se le devuelve (por defecto lo cobrado) y la caja de esa sucursal. Sale **CR-000…** con **tirilla y carta**.
+- [ ] El equipo vuelve a «Disponible» en el Inventario Claro y su historia dice «Devolución del cliente». La línea queda «Devuelta por el cliente» y su «Claro pagaría» sale tachado («No cuenta»). La caja tiene el retiro.
+- [ ] Devolver más de lo cobrado no deja. Las líneas y recargas no tienen «Devolución». Una venta con un producto Claro devuelto ya no se puede anular.
+- [ ] En «Devoluciones y bajas» sale la CR- como «Devolución del cliente» (no se crea desde ahí).
+- [ ] En Auditoría salen «Creó una meta de contado Claro», «Cerró un mes de Claro», «Pagó comisiones Claro a un asesor» y «Recibió una devolución Claro de un cliente».
+
+## 14.79 Inventarios Claro · C5: liquidación del distribuidor y ganancia Claro (Fase 68)
+
+Antes: ventas Claro de un mes ya cerrado (14.78) y el Excel que manda el distribuidor con lo que pagó (una columna con el IMEI, ICCID o número de línea y otra con el valor). Necesitas «Cierre de mes y conciliación» para las liquidaciones y «Ver informes y ganancia Claro» para el Resumen.
+
+**Liquidación del distribuidor**
+- [ ] **Claro → Liquidaciones** (solo con «Cierre de mes y conciliación»): «Nueva liquidación», elige el mes de las ventas y el soporte del distribuidor. Sale **LIQ-000…** en borrador con una línea por venta del mes y lo que se espera de cada una.
+- [ ] «Cargar el Excel»: elige el archivo. Encuentra solo la fila de títulos y las columnas (código, valor y detalle); puedes cambiarlas. Abajo se ven las primeras filas.
+- [ ] «Cargar N filas»: lo de cada venta queda en «Pagado» (si una venta viene en dos filas, se suman). Una fila que no está en NexSuite queda como «No está en NexSuite» y la fila de TOTAL no se cuenta.
+- [ ] Cada línea con diferencia sale en rojo con un motivo sugerido (Valor distinto, No legalizada, Reverso…); se puede cambiar. «Con diferencia» y «Sin llenar» filtran.
+- [ ] «Lo que falta = $0» o «= lo esperado» llena lo vacío. «Agregar una venta» busca por IMEI, ICCID, número o venta (sirve para un reverso de otro mes). «×» quita una línea.
+- [ ] «Confirmar» no deja si falta llenar algo. Al confirmar: «A una caja abierta» (efectivo, entra como ingreso del turno) o «Por fuera de la caja» (banco). Sale el visto bueno con **tirilla y carta**.
+- [ ] Confirmada ya no se cambia ni se borra; un borrador sí se puede eliminar.
+- [ ] En **Ventas Claro**, cada venta liquidada dice «Pagó el distribuidor $…» (en rojo si pagó de menos). Una venta liquidada ya no se puede anular.
+- [ ] Si el cliente devuelve un equipo ya liquidado, la siguiente liquidación de ese mes trae esa venta esperando el reverso (negativo).
+
+**Resumen (ganancia Claro)**
+- [ ] **Claro → Resumen** es la primera pestaña (y a donde lleva «Claro» en el menú). Elige el mes: sale la **utilidad Claro** grande, si el mes está cerrado y cuántas liquidaciones tiene.
+- [ ] «Cómo se llega a la utilidad»: margen de los equipos + lo que pagó el distribuidor + lo que falta por liquidar (+ pagos sin venta en NexSuite) − comisiones de asesores − bajas. Cuadra con la utilidad.
+- [ ] «Pagó de menos» y «Pérdidas» suman lo que el distribuidor no pagó y las bajas del mes.
+- [ ] Las barras de los últimos 6 meses; un mes sin cerrar lleva «·».
+- [ ] Con varias sucursales, «Por sucursal» y el filtro de sucursal.
+- [ ] Sin «Ver precio de costo» o sin «Ver ganancias» solo salen ventas e ingresos, sin margen ni utilidad.
+- [ ] En Auditoría: «Creó una liquidación Claro», «Cargó el Excel de una liquidación Claro» y «Confirmó una liquidación Claro».
+
+## 14.80 Inventarios Claro · C6: informes y tablas de un mes nuevo (Fase 68)
+
+Antes: ventas Claro de algún mes, una meta y una liquidación (14.78 y 14.79). Necesitas «Ver informes y ganancia Claro» para los informes y «Productos y tablas de comisión» para importar.
+
+**Informes**
+- [ ] **Claro → Informes** (también «Informes Claro» en el menú): arriba están los 8 informes. Al elegir uno salen sus indicadores y sus tablas.
+- [ ] **Calculadora Claro**: las mismas columnas de la hoja Calculadora del Excel de Recarga Móvil (Fecha … TOTAL estimado) y aparte las líneas, SIM y recargas.
+- [ ] **Ganancia Claro**: lo mismo del Resumen, con la gráfica de 6 meses, por sucursal y por mes.
+- [ ] **Conciliación**: lo liquidado venta por venta (esperado, pagado, diferencia y motivo) y lo que falta por recibir.
+- [ ] **Legalizaciones pendientes**: las ventas sin legalizar o rechazadas, con los días; si en Ajustes hay plazo, dice «Vencida».
+- [ ] **Comisiones de asesores**, **Metas de contado** (avance, cuánto falta y el acelerador si cumple o no) e **Inventario Claro** (a hoy: disponibles, valor al costo, lo que se le debe al distribuidor y días en bodega).
+- [ ] **Historia de una unidad**: escribe o escanea el IMEI o ICCID y «Buscar»: salen sus movimientos con el documento y su venta.
+- [ ] Filtros: mes, sucursal y asesor (cuando aplican). Con buscar y ordenar en cada tabla.
+- [ ] **Excel** y **PDF** descargan el mismo informe (el Excel con una hoja por tabla).
+- [ ] Sin «Ver precio de costo» no sale el costo; sin «Ver ganancias» no salen el margen ni la utilidad.
+
+**Tablas de un mes nuevo desde Excel**
+- [ ] **Claro → Comisiones Claro → «Importar el Excel de un mes nuevo»**: elige el mes (sale el siguiente) y el Excel que mande el distribuidor con el formato del Maestro de comisiones.
+- [ ] Muestra cada tabla con «Igual a la vigente», «Cambia» o «Nueva» y, en las que cambian, el valor anterior al lado. Las iguales salen sin marcar.
+- [ ] Muestra los incentivos de cada marca (Xiaomi, HONOR…) con base, extra, total y promotor. Las hojas Guía y Calculadora se ignoran.
+- [ ] «Guardar lo elegido»: la tabla nueva queda vigente desde el 1 de ese mes y la anterior termina el día antes («empieza más adelante» mientras tanto). Lo ya vendido no cambia.
+- [ ] Si la marca ya tenía incentivos ese mes, pide marcar «Reemplazar».
+- [ ] Abre también el Excel de Recarga Móvil tal como llega (con comentarios en las celdas). Lo mismo al cargar una liquidación.
+- [ ] En Auditoría: «Importó tablas de comisión Claro desde Excel».
+
+## 14.81 Inventarios Claro · C7: asientos contables de Claro (Fase 68)
+
+Antes: Contabilidad encendida (sombra o estricto) y la migración de C7 corrida. Lo de Claro va en 6 cuentas propias: Comisiones por cobrar a Claro (13800003), Equipos y SIM Claro (14350003), Distribuidor Claro (22050002), Venta de equipos y servicios Claro (41350010), Comisiones e incentivos Claro (41350011) y Costo de equipos Claro (61350002).
+
+- [ ] **Contabilidad → Ajustes avanzados → Parámetros**: salen las 6 cuentas Claro configuradas (nada «por configurar»).
+- [ ] **Entrada Claro a crédito**: asiento CC con Equipos y SIM Claro contra Distribuidor Claro. **En consignación**: no hay asiento (no es del negocio). **Propia**: contra «Partidas de caja por clasificar».
+- [ ] **Vende un equipo Claro en el punto de venta**: el FV de la venta lleva la parte Claro en «Venta de equipos y servicios Claro» (no en «Venta de celulares y accesorios»), su costo, lo que pagaría Claro (comisiones por cobrar) y la comisión del asesor por pagar. Si la unidad era de consignación, el costo queda como deuda con el Distribuidor Claro.
+- [ ] **Cierra el mes Claro**: un asiento por venta con solo la diferencia del acelerador, el extra de la marca y la comisión del asesor. Reabrirlo la devuelve.
+- [ ] **Devolución del cliente (CR-)**: un NC con la venta Claro contra la caja y la unidad que vuelve; lo esperado de Claro y la comisión del asesor de esa venta quedan en cero. Ya no aparece un «retiro de caja» contra la cuenta puente.
+- [ ] **Baja**: «Pérdidas y daños de inventario» contra Equipos y SIM Claro (o contra el Distribuidor si era de consignación). **Devolución al distribuidor**: baja la deuda con él.
+- [ ] **Confirma una liquidación (LIQ-)**: la caja del turno (o Bancos si fue por fuera) contra Comisiones por cobrar a Claro. Lo que pagó de menos queda por cobrar; lo pagado sin venta en NexSuite va directo a comisiones Claro.
+- [ ] **Paga comisiones a un asesor (CPC-)**: por pagar al asesor contra la caja del turno (por fuera: a «Partidas de caja por clasificar»).
+- [ ] **Anula una venta con algo Claro**: se reversa todo, también lo Claro.
+- [ ] El Resumen de Contabilidad sigue cuadrado (débitos = créditos).
+- [ ] Lo de Claro hecho antes de correr esta migración no tiene asiento propio (las ventas de antes quedaron con todo en «Ventas»).
+
+## 14.82 Inventarios Claro · modo Claro en el punto de venta (Fase 68)
+
+Cambio pedido por Yeison el 2026-12-08: ya no sale una ventana flotante al tocar «Claro».
+
+- [ ] **Ventas → Vender → botón «Claro»**: queda marcado (blanco con borde rojo) y el buscador cambia a «Buscar en Claro», con el borde rojo.
+- [ ] Escribe parte del nombre, la referencia o la marca (por ejemplo «honor»): salen las unidades Claro **disponibles de esta sucursal**, cada una con su IMEI o ICCID y su precio. Toca una y entra a la venta; el buscador queda listo para la siguiente.
+- [ ] Escanea un IMEI o ICCID completo y Enter: entra directo. Si lo escrito coincide con una sola unidad, Enter también la agrega.
+- [ ] Debajo de los resultados: **Línea** y **Recarga** abren su formulario ahí mismo (sin ventana); «Agregar a la venta».
+- [ ] Cada equipo en la venta trae «De contado / Financiado». Se cobra con los medios de siempre: efectivo, transferencia, financieras o **Crédito (fiado)** si hay cliente.
+- [ ] Toca otra vez «Claro» para volver a buscar productos normales. Desde C8 (14.83), lo de Claro es una venta aparte: queda en espera y vuelve cuando tocas «Claro» de nuevo.
+- [ ] Una unidad ya vendida, de otra sucursal o ya en la venta no se puede volver a agregar.
+
+## 14.83 Inventarios Claro · C8: Caja Claro (Fase 68)
+
+Pedido por Yeison el 2026-12-08: lo de Claro entra a su propia caja, con su turno, y no a la caja de la tienda.
+
+**En desarrollo:** la migración ya está corrida (2026-12-08).
+
+**Caja Claro**
+- [ ] **Claro → Caja** (pestaña nueva). Con «Liquidar y conciliar Claro», toca **Crear la Caja Claro de …** para tu sucursal. Sale una sola por sucursal.
+- [ ] Escribe la base y toca **Abrir turno**. Arriba sale «Tu turno en Caja Claro» con la base, las ventas en efectivo, los ingresos y retiros, y lo que debe haber.
+- [ ] La Caja Claro **no aparece** en Caja → Cajas, Mi caja de hoy ni en el informe de caja de la tienda.
+- [ ] Puedes tener abiertos a la vez tu turno de la caja normal y el turno Claro.
+
+**Punto de venta**
+- [ ] **Ventas → Vender → «Claro»**: arriba cambia a **Caja Claro** (borde rojo, sello C). El cliente que habías elegido pasa a la venta Claro.
+- [ ] Agrega un equipo y cobra (efectivo, transferencia, financieras o fiado). La venta aparece en **Claro → Caja**, en la lista del turno, y suma en lo que debe haber.
+- [ ] Mientras armas la venta Claro, toca «Claro» otra vez: vuelves a la venta normal y el botón muestra un número (la venta Claro en espera). Al volver a «Claro», sigue ahí. Lo mismo al revés.
+- [ ] Sin Caja Claro abierta, en modo Claro sale el aviso «No hay Caja Claro abierta» con el botón **Abrir la Caja Claro**, y no deja cobrar.
+- [ ] En modo normal, escanear un IMEI de Claro avisa que se vende con el botón «Claro».
+
+**Plata que entra y sale por la Caja Claro**
+- [ ] **Claro → Ventas Claro → Devolver**: el dinero sale de la Caja Claro (solo la lista esa).
+- [ ] **Comisiones de asesores → Pagar** «De la Caja Claro», y **Liquidaciones → Confirmar** «A la Caja Claro»: aparecen como retiro o ingreso del turno Claro.
+- [ ] **Ventas → Cartera**: un cliente con fiado de Claro y de la tienda muestra **«Lo de la tienda» / «Lo de Claro»** al abonar. El abono de Claro en efectivo entra a la Caja Claro. Si anulas ese abono, el dinero sale de la Caja Claro.
+
+**Menú y ventas por medio de pago (pedido 2026-12-08)**
+- [ ] El menú de Claro tiene tres grupos arriba: **Día a día**, **Resultados** y **Configuración**. Al tocar uno, debajo salen sus secciones con icono. En el celular los grupos salen como tres botones.
+- [ ] En **Claro → Caja**, el turno muestra **Ventas por medio de pago**: una tarjeta por medio (efectivo, Nequi, Addi, Sistecrédito, fiado…) con el valor, cuántos pagos y qué parte de lo vendido es. La tabla de ventas tiene la columna **Medio de pago**.
+- [ ] El comprobante del turno (tirilla y carta) trae «Por Nequi», «Por Efectivo»… con su valor.
+- [ ] Un **abono del fiado Claro** (Ventas → Cartera → «Lo de Claro») por Nequi, Addi o efectivo suma en su tarjeta, que dice «Ventas $ … · abonos $ …». Debajo de las ventas sale la tabla **Abonos del fiado Claro** (cliente, medio y valor). Solo el efectivo cambia lo que debe haber en la caja.
+- [ ] El menú de la izquierda, en **Claro**, va en el mismo orden con los títulos DÍA A DÍA, RESULTADOS y CONFIGURACIÓN, y ahora trae **Caja Claro**.
+
+**Importar productos Claro desde Excel (pedido 2026-12-08)**
+- [ ] **Claro → Productos → Importar productos**. Toca **Plantilla**: baja `plantilla-productos-claro.xlsx`, con la hoja Productos (Tipo y Modalidad traen lista para elegir) y la hoja Instrucciones. Sin permiso de costos no trae la columna Costo.
+- [ ] Llénala (borra los ejemplos) y súbela. Sale la revisión: **Nuevos**, **Se actualizan**, **Iguales** y **Con errores**, cada fila con su error (tipo que no existe, precio que no es número, fila repetida…).
+- [ ] **Importar N productos**: crea los nuevos con su código CLA-… y actualiza los que ya existían (misma marca y referencia). Las filas con error no se guardan; corriges el Excel y lo vuelves a subir.
+- [ ] Las unidades (IMEI / ICCID) se cargan después en **Entradas**.
+
+**Cierre**
+- [ ] **Ingreso / Retiro** en el turno Claro y **Cerrar turno**: cuenta billetes o escribe el total. Sale «Turno cerrado» con **Tirilla** y **Carta**: base, cada venta, cada movimiento, lo esperado, lo contado y la diferencia.
+- [ ] Sin «Liquidar» ni «Ver informes» Claro, el asesor cuenta a ciegas (no ve lo esperado).
+- [ ] **Contabilidad**: el efectivo de Claro queda en la cuenta **11050003 Caja Claro**, no en las cajas de la tienda.
+
+### 14.84 Ver en qué sucursal hay el producto y pedirlo desde Vender (pedido 2026-12-08)
+
+Para dejarle a cada persona solo su sucursal: cuando el producto no está en la suya, ve en cuáles hay y cuántas, y lo pide.
+
+**Productos normales** (permiso «Crear pedidos entre sucursales»)
+- [ ] En Ventas → Vender busca por nombre, SKU o código un producto que tu sucursal no tiene: debajo sale **«En otras sucursales»** con cada sucursal que lo tiene y cuántas unidades (aunque no tengas acceso a ellas).
+- [ ] Toca **«Pedir»**: se abre Inventario → Pedidos entre sucursales con el pedido ya lleno (tu sucursal, la que lo tiene, el producto y cantidad 1). Revisa y toca «Enviar pedido».
+- [ ] Un producto que sí hay en tu sucursal no sale en ese bloque.
+
+**Equipos Claro** (permiso «Vender productos Claro»)
+- [ ] En Vender toca «Claro» y busca un equipo que tu sucursal no tiene: sale «En otras sucursales» con las unidades de cada una (sin IMEI).
+- [ ] «Pedir» abre **Claro → Pedidos** con el pedido lleno (Pide / Le pide a, el equipo, cantidad y una nota). Al enviar queda PCL-000001 en «Pedí».
+- [ ] En la sucursal que lo tiene (quien tiene «Mover inventario Claro»), Claro → Pedidos → **«Me piden»**: «Despachar» → eliges los IMEI (no más de los pedidos) → se registra el traslado CT- y los equipos quedan en la sucursal que pidió. Imprime la tirilla o la carta del traslado.
+- [ ] «Rechazar» pide el motivo; quien pidió lo ve en «Pedí». Quien pidió puede «Cancelar» mientras siga pendiente.
+- [ ] El menú Claro tiene «Pedidos entre sucursales» en «Día a día».
+
+### 14.85 Claro: «Muy pronto» en Vender y datos sensibles protegidos (pedido 2026-12-08)
+
+- [ ] En Vender, tocar «Claro» muestra 5 segundos «Muy pronto estará activado el módulo de Claro para las ventas. Por favor, espera.» y no cambia a modo Claro. Escanear un IMEI de Claro muestra el mismo aviso. (Para activarlo: `CLARO_SALES_READY = true` en `src/features/claro/pos/ClaroSoon.jsx`.)
+- [ ] Un usuario con solo «Consultar Claro» y «Vender productos Claro» (cajero, vendedor) ve Caja, Ventas Claro (sin lo que paga Claro ni comisiones), Inventario, Entradas, Traslados, Pedidos, Devoluciones y Productos (sin «Lo que paga Claro»).
+- [ ] Ese usuario NO ve Resumen, Informes, Metas y cierre, Comisiones de asesores, Liquidaciones, Comisiones Claro, Incentivos, Prepago y pospago, Calculadora ni Ajustes (ni en el menú ni por la dirección: el servidor responde «sin permiso»).
+- [ ] Esas pantallas las ve quien tiene «Ver informes y ganancia Claro», «Liquidar y conciliar Claro» (metas y asesores) o «Configurar productos y comisiones Claro» (tablas y ajustes).
+- [ ] Los permisos Claro solo los tienen Administrador y Developer: asígnalos a los roles de la tienda de Carlos en Configuración → Roles.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

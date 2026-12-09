@@ -440,4 +440,18 @@ export const PERMISSION_CATALOG = [
       },
     ],
   },
+  {
+    // Fase 68: Inventarios Claro (docs/PLAN-INVENTARIOS-CLARO.md)
+    key: "claro",
+    title: "Claro · Inventarios Claro",
+    permissions: [
+      { code: "claro.read", label: "Consultar Claro", description: "Ver el catálogo, las comisiones, los incentivos de marca y la calculadora de Claro." },
+      { code: "claro.products-manage", label: "Configurar productos y comisiones Claro", description: "Crear y editar productos Claro, tablas de comisión, incentivos de marca, comisiones de líneas y ajustes." },
+      { code: "claro.stock-manage", label: "Mover inventario Claro", description: "Recibir equipos y SIM del distribuidor, trasladarlos, devolverlos y darlos de baja." },
+      { code: "claro.sell", label: "Vender productos Claro", description: "Agregar equipos, SIM y líneas Claro a una venta del punto de venta." },
+      { code: "claro.sales-read-all", label: "Ver ventas Claro de todos", description: "Consultar las ventas Claro de todos los vendedores de sus sucursales." },
+      { code: "claro.settle", label: "Liquidar y conciliar Claro", description: "Cerrar el mes de Claro y comparar lo esperado con lo que pagó el distribuidor." },
+      { code: "claro.reports", label: "Ver informes y ganancia Claro", description: "Ver los informes de Claro: utilidad, pérdidas, metas y conciliación." },
+    ],
+  },
 ];

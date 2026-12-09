@@ -2,15 +2,32 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import Button from "../../../components/ui/Button/Button";
 import Field from "../../../components/forms/Field/Field";
+import Select from "../../../components/forms/Select/Select";
 import { FormActions, FormLayout } from "../../../components/forms/FormLayout/FormLayout";
 import Modal from "../../../components/feadback/Modal/Modal";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
+// Sus estilos van con el modal: también se abre desde Claro → Caja
+import "../cash.css";
 
 const COPY = {
   ingreso: { title: "Registrar ingreso", reason: "Ej: sencillo para dar cambios", confirm: "Registrar ingreso" },
-  retiro: { title: "Registrar retiro", reason: "Ej: consignación al banco", confirm: "Registrar retiro" },
+  retiro: { title: "Registrar retiro", reason: "Ej: plata para el arriendo del local", confirm: "Registrar retiro" },
+};
+
+/** Fase 67 (B.1): por qué entró o salió la plata; con esto la contabilidad la pone en su cuenta. */
+const CONCEPTS = {
+  ingreso: [
+    { value: "caja_general", label: "Sencillo o plata de la caja general" },
+    { value: "prestamo_dueno", label: "Préstamo del dueño" },
+    { value: "otro", label: "Otro" },
+  ],
+  retiro: [
+    { value: "caja_general", label: "Llevar a la caja general" },
+    { value: "retiro_dueno", label: "Retiro del dueño" },
+    { value: "otro", label: "Otro" },
+  ],
 };
 
 const MovementForm = ({ type, expected, busy, onCancel, onSubmit }) => {
@@ -19,12 +36,12 @@ const MovementForm = ({ type, expected, busy, onCancel, onSubmit }) => {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({ defaultValues: { amount: "", reason: "" } });
+  } = useForm({ defaultValues: { amount: "", concept: "", reason: "" } });
 
   const submit = handleSubmit(async (values) => {
     setServerError("");
     try {
-      await onSubmit({ type, amount: Number(values.amount), reason: values.reason.trim() });
+      await onSubmit({ type, amount: Number(values.amount), concept: values.concept, reason: values.reason.trim() });
     } catch (error) {
       setServerError(getErrorMessage(error, "No se pudo registrar el movimiento. Inténtalo de nuevo."));
     }
@@ -57,6 +74,14 @@ const MovementForm = ({ type, expected, busy, onCancel, onSubmit }) => {
             return true;
           },
         })}
+      />
+      <Select
+        label={type === "ingreso" ? "¿De dónde viene la plata?" : "¿Para qué sale la plata?"}
+        required
+        placeholder="Elige el concepto"
+        options={CONCEPTS[type]}
+        error={errors.concept?.message}
+        {...register("concept", { validate: (value) => Boolean(value) || "Elige el concepto." })}
       />
       <Field
         label="Motivo"

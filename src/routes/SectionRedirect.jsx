@@ -12,7 +12,7 @@ const SectionRedirect = ({ prefix }) => {
   if (status === "loading") return <StateMessage icon="lock" title="Verificando acceso…" />;
 
   const first = NAV_ITEMS.flatMap((item) => item.children ?? [])
-    .filter((child) => child.to.startsWith(`${prefix}/`))
+    .filter((child) => child.to?.startsWith(`${prefix}/`))
     .find((child) => can(child.permission));
   return <Navigate to={first?.to ?? "/welcome"} replace />;
 };

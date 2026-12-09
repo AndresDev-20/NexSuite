@@ -38,6 +38,9 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
   // Caja compartida: el efectivo de un abono (o de su anulación) va a la caja abierta que se elija
   const registers = useOpenRegisters();
   const { getRegisters } = registers;
+  // C8: el efectivo de un abono de Claro sale de la Caja Claro al anularlo
+  const claroRegisters = useOpenRegisters();
+  const { getRegisters: getClaroRegisters } = claroRegisters;
 
   const fetchAccount = useCallback(
     () =>
@@ -49,7 +52,8 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
 
   useEffect(() => {
     if (canPay || canManage) getRegisters();
-  }, [canPay, canManage, getRegisters]);
+    if (canManage) getClaroRegisters({ claro: true });
+  }, [canPay, canManage, getRegisters, getClaroRegisters]);
 
   useEffect(() => {
     let current = true;
@@ -118,8 +122,8 @@ const AccountFlow = ({ request, receivables, canPay, canManage, onClose }) => {
             }. Queda en el historial con el motivo.`,
             ...(payment.method === "efectivo" && {
               session: {
-                options: sessionOptions(registers.sessions),
-                default: String(pickSession(registers.sessions, registers.me)?.id ?? ""),
+                options: sessionOptions((payment.claro ? claroRegisters : registers).sessions),
+                default: String(pickSession((payment.claro ? claroRegisters : registers).sessions, registers.me, payment.claro)?.id ?? ""),
               },
             }),
           })

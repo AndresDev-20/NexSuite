@@ -77,6 +77,7 @@ const toOption = (method) => ({ value: method.code, label: method.name });
  * saleMethods: para vender (Efectivo, los activos y Crédito al final).
  * payMethods: para abonos y la cuota inicial (Efectivo y los activos que no son financieras).
  * outsideMethods: los que no pasan por la caja (filtro de Pagos).
+ * accountMethods: bancos y billeteras (de dónde salió la plata de una compra, un abono o un gasto).
  */
 export const usePaymentMethods = () => {
   const current = useSyncExternalStore(subscribe, () => snapshot);
@@ -89,6 +90,8 @@ export const usePaymentMethods = () => {
     saleMethods: [{ value: "efectivo", label: "Efectivo" }, ...active, { value: "credito", label: "Crédito (fiado)" }],
     payMethods: [{ value: "efectivo", label: "Efectivo" }, ...plain],
     outsideMethods: active,
+    // Fase 67 (B.1): las cuentas de banco o billetera (de dónde sale una transferencia)
+    accountMethods: current.methods.filter((method) => method.kind === "transferencia").map(toOption),
     labelOf: (code) => current.labels[code] ?? code,
   };
 };

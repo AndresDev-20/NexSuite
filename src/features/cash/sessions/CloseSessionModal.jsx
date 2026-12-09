@@ -8,6 +8,8 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
 import { keptBills } from "./keptBills";
+// Sus estilos van con el modal: también se abre desde Claro → Caja
+import "../cash.css";
 
 const toCents = (value) => Math.round(Number(value) * 100);
 

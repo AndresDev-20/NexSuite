@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croquis del chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y práctico, para explicarle a la familia cómo funciona y cómo se arma.
+   IDEA: un plano de tienda: el recorrido de un mensaje de WhatsApp de punta a punta.
+   PICTURE: diagrama grande del celular → Meta → servidor ↔ base de datos / Anthropic → vendedores.
+   COLOUR and TYPE: verde WhatsApp profundo dominante, blanco, rojo NexSuite de acento; Figtree.
+   LAYOUT: título, diagrama a todo el ancho, pasos, tabla de los dos negocios, armado, costos. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1a17);--ink:light-dark(#13221e,#e6f0ec);--mute:light-dark(#4d615b,#9fb4ad);--green:light-dark(#0b5d4b,#3fbf98);--soft:light-dark(#e8f4ef,#14302a);--red:light-dark(#c8102e,#ff6b7d);--line:light-dark(#cfe2da,#24433b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--green);color:#fff;padding-bottom:28px}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:800}
+header p{margin:0;max-width:68ch;opacity:.92;font-size:17px}
+h2{font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
+.lead{color:var(--mute);max-width:70ch;margin:0 0 18px}
+figure{margin:0;background:var(--soft);border-radius:18px;padding:clamp(12px,2vw,24px)}
+.scroll{overflow-x:auto}
+figure svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+ol.steps li{border-top:3px solid var(--green);padding-top:10px}
+ol.steps b{display:block;font-size:17px;margin-bottom:2px}
+.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--bg);font-weight:800;font-size:14px;margin-right:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ul.check{list-style:none;padding:0;margin:0}
+ul.check li{padding:8px 0 8px 30px;border-bottom:1px solid var(--line);position:relative}
+ul.check li::before{content:"";position:absolute;left:4px;top:13px;width:14px;height:14px;border-radius:4px;border:2px solid var(--green)}
+ul.check small{display:block;color:var(--mute)}
+.note{background:var(--soft);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin-top:16px}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;color:var(--green);line-height:1}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Así funciona el chatbot de WhatsApp de NexSuite</h1>
+<p>El cliente le escribe al WhatsApp de la tienda. Un asistente con inteligencia artificial le responde con los productos, precios y existencias reales de NexSuite, y cuando el cliente quiere comprar, la conversación pasa a un vendedor.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>El recorrido de un mensaje</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1000 430" role="img" aria-label="El mensaje del cliente pasa por Meta al servidor del negocio, que consulta la base de datos y Anthropic, responde por WhatsApp y muestra la conversación a los vendedores en NexSuite.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2">
+<rect x="20" y="150" width="140" height="120" rx="16"/>
+<rect x="250" y="150" width="160" height="120" rx="16"/>
+<rect x="500" y="130" width="200" height="160" rx="16" stroke="var(--green)" stroke-width="3"/>
+<rect x="800" y="20" width="180" height="110" rx="16"/>
+<rect x="800" y="160" width="180" height="110" rx="16"/>
+<rect x="800" y="300" width="180" height="110" rx="16"/>
+</g>
+<g fill="currentColor" font-size="15" font-weight="800" text-anchor="middle">
+<text x="90" y="200">Cliente</text>
+<text x="330" y="200">WhatsApp</text>
+<text x="600" y="185" fill="var(--green)">Servidor del negocio</text>
+<text x="890" y="65">Base de datos</text>
+<text x="890" y="205">Anthropic</text>
+<text x="890" y="345">Vendedores</text>
+</g>
+<g fill="currentColor" font-size="12.5" text-anchor="middle" opacity=".8">
+<text x="90" y="222">su celular</text>
+<text x="330" y="222">(Meta)</text>
+<text x="330" y="240">número de la tienda</text>
+<text x="600" y="208">NexSuite en el VPS</text>
+<text x="600" y="232">recibe, guarda y decide</text>
+<text x="600" y="252">quién responde</text>
+<text x="890" y="88">productos, precios,</text>
+<text x="890" y="106">existencias, ofertas, apartados</text>
+<text x="890" y="228">el «cerebro» que redacta</text>
+<text x="890" y="246">las respuestas (Claude)</text>
+<text x="890" y="368">NexSuite → Ventas → Chats</text>
+<text x="890" y="386">toman y responden</text>
+</g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M160 190H246"/><path d="M410 190H496"/>
+<path d="M496 235H414"/><path d="M246 235H164"/>
+<path d="M700 160L796 90"/><path d="M700 215H796"/><path d="M700 270L796 345"/>
+</g>
+<g fill="currentColor" font-size="12" text-anchor="middle">
+<text x="203" y="180">escribe</text><text x="453" y="180">avisa (webhook)</text>
+<text x="453" y="255">responde</text><text x="203" y="255">le llega</text>
+<text x="735" y="112">consulta</text><text x="748" y="207">pregunta</text><text x="735" y="320">pasa la venta</text>
+</g>
+</svg>
+</div>
+<figcaption>El servidor de cada negocio es el centro: recibe el mensaje de Meta, busca en su propia base de datos, le pide la respuesta a Anthropic y la devuelve por WhatsApp. Si el cliente quiere comprar, se lo pasa a un vendedor.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Paso a paso</h2>
+<ol class="steps">
+<li><b><span class="n">1</span>El cliente escribe</b>Desde su WhatsApp, al número de la tienda. La primera vez recibe un saludo y el aviso de datos personales (Ley 1581).</li>
+<li><b><span class="n">2</span>Meta lo entrega</b>Meta le avisa al servidor del negocio. NexSuite revisa la firma para comprobar que viene de Meta.</li>
+<li><b><span class="n">3</span>El asistente responde</b>Busca en el catálogo real y contesta: qué hay, a qué precio, en qué sucursal, si hay oferta. Con los últimos 4 dígitos de la cédula consulta apartados, crédito o garantías.</li>
+<li><b><span class="n">4</span>Pasa a un vendedor</b>Cuando el cliente quiere comprar o apartar, o fuera de horario, deja la solicitud lista en Ventas → Chats.</li>
+<li><b><span class="n">5</span>El vendedor cierra</b>Toma la conversación, responde por WhatsApp desde NexSuite y convierte la solicitud en pedido a caja o apartado, con su tirilla.</li>
+</ol>
+<p class="note">Si Anthropic no tiene saldo o falla, nada se cae: el cliente recibe «En un momento te atiende un asesor» y la conversación pasa a los vendedores. El asistente se puede apagar en Ventas → Chats → Ajustes.</p>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap two">
+<div>
+<h2>Cada negocio tiene lo suyo</h2>
+<p class="lead">Son dos chatbots separados. Nada se cruza entre los dos negocios.</p>
+<table class="stack"><thead><tr><th>Pieza</th><th>Recarga Movil</th><th>Mundo celumovil</th></tr></thead><tbody>
+<tr><td>App de Meta</td><td>NexSuite Recarga Movil</td><td>La suya, por crear</td></tr>
+<tr><td>Número de WhatsApp</td><td>Hoy el de prueba; luego el real</td><td>El suyo</td></tr>
+<tr><td>Servidor</td><td>carlos-api.nexoondev.io</td><td>armando-api.nexoondev.io</td></tr>
+<tr><td>Espacio en Anthropic</td><td>Recarga Movil</td><td>Mundo celumovil</td></tr>
+<tr><td>Llaves</td><td>En su archivo .env del VPS</td><td>En su archivo .env del VPS</td></tr>
+</tbody></table>
+</div>
+<div>
+<h2>Cómo se arma uno nuevo</h2>
+<ul class="check">
+<li>Crear la app en Meta para desarrolladores<small>Caso de uso «Conectar en WhatsApp»</small></li>
+<li>Agregar y verificar el número del negocio<small>Si ya tiene WhatsApp en un celular, deja de funcionar ahí y se atiende desde NexSuite</small></li>
+<li>Completar el negocio en Meta<small>Nombre legal, dirección y país, sitio web, tarjeta; después, verificación con RUT o Cámara de Comercio</small></li>
+<li>Webhook, publicar la app y conectar la cuenta<small>Dirección del servidor del negocio y suscripción a «messages»</small></li>
+<li>Espacio en Anthropic con su llave y límite mensual<small>Por ejemplo, 50.000 pesos al mes</small></li>
+<li>Pegar las llaves en el .env del servidor y reiniciar</li>
+<li>Probar: escribir, ver el chat en NexSuite y responder</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>Cuánto cuesta</h2>
+<table><thead><tr><th>Quién</th><th>Qué se paga</th><th class="num">Al mes</th></tr></thead><tbody>
+<tr><td>Meta (WhatsApp)</td><td>Nada al responder a quien escribe primero. Solo se cobran las promociones o recordatorios que envíe el negocio por su cuenta, y NexSuite no los envía.</td><td class="num">$0</td></tr>
+<tr><td>Anthropic</td><td>Por uso: unos 0,2 centavos de dólar por mensaje de cliente.</td><td class="num">Hasta el límite</td></tr>
+<tr><td>Servidor (VPS)</td><td>El que ya se paga hoy.</td><td class="num">Sin cambio</td></tr>
+</tbody></table>
+</div>
+<div>
+<h2>Con un límite de 50.000 pesos</h2>
+<p class="big">~6.000 mensajes</p>
+<p class="lead">al mes por negocio, unos 200 al día. Es un cálculo aproximado: depende de qué tan largas sean las conversaciones, y el dólar se toma a unos 4.000 pesos. Al llegar al límite, las conversaciones pasan a los vendedores hasta el mes siguiente.</p>
+<table><thead><tr><th>Mensajes de clientes al día</th><th class="num">Costo al mes</th></tr></thead><tbody>
+<tr><td>30</td><td class="num">≈ 8.000 pesos</td></tr>
+<tr><td>100</td><td class="num">≈ 25.000 pesos</td></tr>
+<tr><td>200</td><td class="num">≈ 50.000 pesos</td></tr>
+</tbody></table>
+</div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">NexSuite · Hecho por NEXOON · Diciembre de 2026</div></footer>
+</body>
+</html>

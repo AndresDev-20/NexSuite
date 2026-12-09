@@ -260,7 +260,7 @@ export const useMyCash = () => {
     return opened;
   }, []);
 
-  /** Ingreso o retiro: { type, amount, reason }. */
+  /** Ingreso o retiro: { type, amount, concept, reason }. */
   const addMovement = useCallback(async (sessionId, payload) => {
     const updated = normalizeSession(unwrap(await api.post(`${SESSIONS_PATH}/${sessionId}/movements`, payload)));
     setSession(updated);

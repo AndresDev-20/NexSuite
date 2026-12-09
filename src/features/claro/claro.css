@@ -1,0 +1,1939 @@
+/* Inventarios Claro (Fase 68). Usa los tokens del tema (claro / noche) de index.css. */
+
+.claro-page__hero {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 20px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--red-700), var(--red-600) 55%, var(--red-500));
+  color: #fff;
+  box-shadow: 0 10px 30px -18px rgba(176, 18, 39, 0.8);
+}
+
+.claro-page__brand {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  font: 700 26px/1 var(--font-brand);
+}
+
+.claro-page__eyebrow {
+  margin: 0 0 2px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.claro-page__title {
+  color: #fff;
+  margin: 0;
+}
+
+.claro-page__subtitle {
+  margin: 4px 0 0;
+  opacity: 0.9;
+}
+
+/* Menú de Claro: tres grupos arriba (tarjetas) y las secciones del grupo debajo, como pestañas subrayadas */
+.claro-nav {
+  margin-bottom: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-bg);
+  box-shadow: 0 6px 20px -16px rgba(15, 23, 42, 0.45);
+  overflow: hidden;
+}
+
+.claro-nav__groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--red-500) 4%, var(--color-bg));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.claro-nav__group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.claro-nav__group:hover {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+}
+
+.claro-nav__group-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--red-500) 10%, transparent);
+  color: var(--red-600);
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.claro-nav__group-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.claro-nav__group-text strong {
+  font-size: 15px;
+}
+
+.claro-nav__group-text small {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.claro-nav__group--active {
+  background: linear-gradient(120deg, var(--red-700), var(--red-500));
+  color: #fff;
+  box-shadow: 0 10px 22px -14px rgba(176, 18, 39, 0.9);
+}
+
+.claro-nav__group--active:hover {
+  background: linear-gradient(120deg, var(--red-700), var(--red-500));
+  border-color: transparent;
+}
+
+.claro-nav__group--active .claro-nav__group-icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.claro-nav__group--active .claro-nav__group-text small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.claro-nav__items {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.claro-nav__item {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.claro-nav__item-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.claro-nav__item::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.claro-nav__item:hover {
+  color: var(--color-text);
+}
+
+.claro-nav__item--active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.claro-nav__item--active::after {
+  transform: scaleX(1);
+}
+
+/* En el celular los grupos se ven como iconos con su nombre, sin la explicación */
+@media (max-width: 720px) {
+  .claro-nav__groups {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .claro-nav__group {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  .claro-nav__group-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .claro-nav__group-text strong {
+    font-size: 13px;
+  }
+
+  .claro-nav__group-text small {
+    display: none;
+  }
+}
+
+.claro-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.claro-intro {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.claro-toolbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: end;
+}
+
+.claro-toolbar--end {
+  margin-bottom: 0;
+}
+
+.claro-loading {
+  opacity: 0.55;
+  transition: opacity 150ms ease;
+}
+
+.claro-cell {
+  display: grid;
+  gap: 2px;
+}
+
+.claro-cell small {
+  color: var(--color-text-muted);
+}
+
+.claro-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.claro-badge--ok {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.claro-badge--off {
+  background: var(--gray-100);
+  color: var(--color-text-muted);
+}
+
+/* Paneles de tablas */
+.claro-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--color-bg);
+}
+
+.claro-panel__header {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.claro-panel__title {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.claro-panel__text,
+.claro-panel__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.claro-panel__meta {
+  margin: 4px 0 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.claro-panel__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.claro-panel__empty {
+  margin: 8px 0 0;
+  color: var(--warning-text);
+}
+
+.claro-panel__history {
+  margin-top: 12px;
+}
+
+.claro-panel__history summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.claro-panel__past {
+  margin-top: 12px;
+}
+
+.claro-link {
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.claro-rates {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.claro-rates th,
+.claro-rates td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.claro-rates th {
+  color: var(--color-text-muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.claro-rates tbody tr:nth-child(even) {
+  background: var(--color-bg-alt);
+}
+
+.claro-rates__num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Formularios */
+.claro-form {
+  display: grid;
+  gap: 16px;
+}
+
+.claro-form__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.claro-form__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.claro-form__error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.claro-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.claro-rows {
+  display: grid;
+  gap: 10px;
+}
+
+.claro-rows__head {
+  display: none;
+}
+
+.claro-rows__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+/* Vista previa y calculadora */
+.claro-preview {
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--red-200);
+}
+
+.claro-preview__title {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.claro-preview__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 0;
+}
+
+.claro-preview__grid dt {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.claro-preview__grid dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-preview__grid small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.claro-preview__hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--warning-text);
+}
+
+.claro-preview__gain {
+  color: var(--success-text);
+}
+
+.claro-preview__loss {
+  color: var(--danger);
+}
+
+.claro-calculator {
+  display: grid;
+  gap: 16px;
+}
+
+.claro-result {
+  border-radius: 16px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-alt);
+}
+
+.claro-result__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 24px 0;
+}
+
+.claro-result__label {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.claro-result__total {
+  margin: 2px 0 14px;
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-result__lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.claro-result__lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.claro-result__lines dt {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.claro-result__lines dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.claro-result__profit dd {
+  font-size: 18px;
+}
+
+.claro-result__note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* Inventario Claro (C2): existencias, entradas, traslados, devoluciones y bajas */
+.claro-subtitle {
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.claro-badge--info {
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+  color: var(--info-text);
+}
+
+.claro-badge--warn {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.claro-badge--loss {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.claro-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.claro-kpis > div {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.claro-kpis dt {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.claro-kpis dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-print {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.claro-entry {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.claro-entry legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.claro-form__actions--start {
+  justify-content: flex-start;
+}
+
+.claro-scanner {
+  display: grid;
+  gap: 10px;
+}
+
+.claro-scanner__input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+
+/* Alineado con la caja del campo (debajo de su etiqueta), aunque salga un aviso debajo */
+.claro-scanner__input > .btn {
+  margin-top: 26px;
+}
+
+.claro-unit-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.claro-unit-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+}
+
+.claro-unit-list small {
+  overflow-wrap: anywhere;
+}
+
+.claro-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warning-soft);
+  color: var(--warning-strong);
+  font-weight: 500;
+}
+
+.claro-done {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.claro-done__badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success-text);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.claro-done__title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.claro-done__lines {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.claro-done .claro-form__actions {
+  justify-self: stretch;
+}
+
+.claro-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.claro-facts dt {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.claro-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.claro-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+  border-left: 2px solid var(--color-border);
+}
+
+.claro-timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 14px 6px;
+}
+
+.claro-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.claro-timeline small {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .claro-toolbar {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  }
+
+  .claro-toolbar--end {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .claro-toolbar__add {
+    justify-self: end;
+  }
+
+  .claro-panel__header {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+
+  .claro-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .claro-form__wide {
+    grid-column: 1 / -1;
+  }
+
+  .claro-rows__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  .claro-rows__row--wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  }
+
+  .claro-preview__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .claro-settings {
+    max-width: 760px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .claro-calculator {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .claro-preview__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-nav__group,
+  .claro-nav__item,
+  .claro-nav__item::after,
+  .claro-nav__items .claro-nav__item,
+  .claro-loading {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Producto nuevo con sus unidades: una entrada por sucursal, cada una con su comprobante */
+.claro-done__receipts {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claro-done__receipts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+/* ---------- Animaciones Claro (entrada de la página, pestañas, visto bueno) ---------- */
+.claro-page__hero {
+  position: relative;
+  overflow: hidden;
+  animation: claro-hero-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Brillo que cruza el banner de vez en cuando */
+.claro-page__hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: claro-hero-shine 6s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+
+/* Ondas de señal detrás del sello del banner */
+.claro-page__brand {
+  position: relative;
+}
+
+.claro-page__brand::before,
+.claro-page__brand::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  animation: claro-brand-wave 2.6s ease-out infinite;
+}
+
+.claro-page__brand::after {
+  animation-delay: 1.3s;
+}
+
+.claro-nav__items .claro-nav__item {
+  animation: claro-tab-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-nav__items .claro-nav__item:nth-child(2) { animation-delay: 30ms; }
+.claro-nav__items .claro-nav__item:nth-child(3) { animation-delay: 60ms; }
+.claro-nav__items .claro-nav__item:nth-child(4) { animation-delay: 90ms; }
+.claro-nav__items .claro-nav__item:nth-child(5) { animation-delay: 120ms; }
+.claro-nav__items .claro-nav__item:nth-child(n + 6) { animation-delay: 150ms; }
+
+/* El contenido de cada pestaña entra suave (la key de la sección lo reinicia al cambiar) */
+.claro-page__panel {
+  animation: claro-panel-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-kpis > div {
+  animation: claro-panel-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-kpis > div:nth-child(2) { animation-delay: 70ms; }
+.claro-kpis > div:nth-child(3) { animation-delay: 140ms; }
+
+.claro-unit-list li {
+  animation: claro-row-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Visto bueno: se dibuja el círculo y luego el chulo */
+.claro-check {
+  width: 52px;
+  height: 52px;
+}
+
+.claro-check__circle {
+  fill: var(--success-soft);
+  stroke: var(--success-text);
+  stroke-width: 2.5;
+  stroke-dasharray: 145;
+  stroke-dashoffset: 145;
+  animation: claro-check-draw 520ms ease-out forwards;
+}
+
+.claro-check__mark {
+  fill: none;
+  stroke: var(--success-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: claro-check-draw 320ms 420ms ease-out forwards;
+}
+
+.claro-done {
+  animation: claro-panel-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-done__receipts li {
+  animation: claro-row-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-done__receipts li:nth-child(2) { animation-delay: 90ms; }
+.claro-done__receipts li:nth-child(n + 3) { animation-delay: 180ms; }
+
+@keyframes claro-hero-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes claro-hero-shine {
+  0%, 80% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+@keyframes claro-brand-wave {
+  0% { opacity: 0.8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+@keyframes claro-tab-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes claro-panel-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes claro-row-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes claro-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+:root[data-motion="reduced"] .claro-page *,
+:root[data-motion="reduced"] .claro-page *::before,
+:root[data-motion="reduced"] .claro-page *::after,
+:root[data-motion="reduced"] .claro-page,
+:root[data-motion="reduced"] .claro-done,
+:root[data-motion="reduced"] .claro-done * {
+  animation: none !important;
+}
+
+:root[data-motion="reduced"] .claro-check__circle,
+:root[data-motion="reduced"] .claro-check__mark {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-page *,
+  .claro-page *::before,
+  .claro-page *::after,
+  .claro-done,
+  .claro-done * {
+    animation: none !important;
+  }
+
+  .claro-check__circle,
+  .claro-check__mark {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- C4: metas, cierre del mes y comisiones de los asesores ---------- */
+
+.claro-stack--tight {
+  gap: 10px;
+}
+
+.claro-goals,
+.claro-sellers,
+.claro-payouts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claro-goals {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.claro-goal,
+.claro-seller {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg);
+  animation: claro-panel-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-goal:nth-child(2),
+.claro-seller:nth-child(2) { animation-delay: 60ms; }
+.claro-goal:nth-child(3),
+.claro-seller:nth-child(3) { animation-delay: 120ms; }
+.claro-goal:nth-child(n + 4),
+.claro-seller:nth-child(n + 4) { animation-delay: 180ms; }
+
+.claro-goal__head,
+.claro-seller__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.claro-goal__numbers {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.claro-goal__numbers strong {
+  color: var(--color-text);
+  font-size: 18px;
+}
+
+.claro-progress {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.claro-progress__bar {
+  display: block;
+  width: var(--claro-progress, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d6182e, #ff4d5e);
+  transform-origin: left center;
+  animation: claro-progress-fill 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-progress__bar.is-done {
+  background: linear-gradient(90deg, var(--success, #16a34a), color-mix(in srgb, var(--success, #16a34a) 70%, white));
+}
+
+.claro-closing {
+  display: grid;
+  gap: 12px;
+  border-color: color-mix(in srgb, #d6182e 35%, var(--color-border));
+  animation: claro-panel-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-closing.is-closed {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 45%, var(--color-border));
+}
+
+.claro-kpis__pair small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.claro-close-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px);
+  align-items: center;
+  gap: 12px;
+}
+
+.claro-seller-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.claro-seller-rule {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--white, #fff);
+}
+
+.claro-seller__money {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.claro-seller__money strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-seller__lines {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claro-seller__lines li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--white, #fff);
+  animation: claro-row-in 260ms ease both;
+}
+
+.claro-seller__lines li.is-paid {
+  opacity: 0.7;
+}
+
+.claro-seller__lines input {
+  width: 18px;
+  height: 18px;
+  accent-color: #d6182e;
+}
+
+.claro-seller__dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.claro-cell--end {
+  text-align: right;
+}
+
+.claro-payouts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.claro-source {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.claro-source__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  color: inherit;
+  background: var(--white, #fff);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.claro-source__option small {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.claro-source__option.is-on {
+  border-color: #d6182e;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #d6182e 18%, transparent);
+}
+
+@keyframes claro-progress-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (max-width: 640px) {
+  .claro-close-row,
+  .claro-source,
+  .claro-payouts li {
+    grid-template-columns: 1fr;
+  }
+
+  .claro-seller__lines li {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .claro-seller__lines li > .claro-cell--end {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+:root[data-motion="reduced"] .claro-source__option {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-progress__bar,
+  .claro-goal,
+  .claro-seller,
+  .claro-seller__lines li {
+    animation: none !important;
+  }
+}
+
+.claro-struck {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+/* ---------- C5: liquidación del distribuidor y Resumen (ganancia Claro) ---------- */
+
+.claro-negative {
+  color: var(--danger, #dc2626) !important;
+}
+
+.claro-positive {
+  color: var(--success, #16a34a);
+}
+
+.claro-kpis--compact dd {
+  font-size: 18px;
+}
+
+.claro-kpis__unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.claro-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px dashed color-mix(in srgb, #d6182e 45%, var(--color-border));
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.claro-file:hover,
+.claro-file:focus-within {
+  background: color-mix(in srgb, #d6182e 6%, transparent);
+  border-color: #d6182e;
+}
+
+.claro-file input {
+  max-width: 100%;
+  font: inherit;
+  font-weight: 400;
+}
+
+.claro-file span {
+  display: none;
+}
+
+.claro-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.claro-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.claro-mini-table th,
+.claro-mini-table td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.claro-mini-table th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+
+.claro-mini-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.claro-mini-table--numbers td:not(:first-child),
+.claro-mini-table--numbers th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.claro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.claro-chip {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.84rem;
+  color: inherit;
+  background: var(--white, #fff);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.claro-chip.is-on {
+  color: #fff;
+  background: #d6182e;
+  border-color: #d6182e;
+}
+
+.claro-settlement {
+  display: grid;
+  gap: 12px;
+  animation: claro-panel-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-settlement.is-confirmed {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 45%, var(--color-border));
+}
+
+.claro-settlement .claro-panel__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.claro-settlement__tools {
+  flex-wrap: wrap;
+}
+
+.claro-settlement__lines {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.claro-settlement__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 130px 110px minmax(150px, 190px) 28px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-left: 3px solid transparent;
+  border-top: 1px solid var(--color-border);
+  animation: claro-row-in 300ms ease both;
+}
+
+.claro-settlement__line:first-child {
+  border-top: 0;
+}
+
+.claro-settlement__line.is-short {
+  border-left-color: var(--danger, #dc2626);
+  background: color-mix(in srgb, var(--danger, #dc2626) 4%, transparent);
+}
+
+.claro-settlement__line.is-over {
+  border-left-color: var(--success, #16a34a);
+}
+
+.claro-settlement__line.is-empty {
+  border-left-color: color-mix(in srgb, #d6182e 40%, transparent);
+}
+
+.claro-settlement__paid {
+  display: grid;
+  gap: 2px;
+}
+
+.claro-settlement__paid small,
+.claro-settlement__line .claro-cell--end small {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.claro-settlement__paid input {
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: inherit;
+  background: var(--white, #fff);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.claro-settlement__paid input:focus {
+  outline: none;
+  border-color: #d6182e;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #d6182e 18%, transparent);
+}
+
+.claro-settlement__paid input[aria-invalid] {
+  border-color: var(--danger, #dc2626);
+}
+
+.claro-settlement__line.is-short .claro-settlement__diff strong {
+  color: var(--danger, #dc2626);
+}
+
+.claro-settlement__reason {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.claro-settlement__reason select {
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.84rem;
+  color: inherit;
+  background: var(--white, #fff);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.claro-settlement__note {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.claro-icon-button {
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.claro-icon-button:hover:not(:disabled) {
+  color: var(--danger, #dc2626);
+  background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
+}
+
+.claro-settlement__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--color-surface, #fff) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 6%);
+}
+
+.claro-settlement__bar-spacer {
+  flex: 1;
+}
+
+.claro-settlements .claro-cell strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Resumen */
+.claro-profit-hero {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, #b5102a, #e3262e 55%, #f2545b);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px color-mix(in srgb, #d6182e 28%, transparent);
+  animation: claro-panel-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-profit-hero.is-loss {
+  background: linear-gradient(135deg, #3f3f46, #52525b 60%, #71717a);
+}
+
+.claro-profit-hero__eyebrow {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.claro-profit-hero__value {
+  margin: 4px 0;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-profit-hero__text {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.92;
+}
+
+.claro-profit-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.claro-profit-hero .claro-badge {
+  color: #fff;
+  background: rgb(255 255 255 / 20%);
+}
+
+.claro-waterfall,
+.claro-trend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claro-waterfall {
+  display: grid;
+  gap: 2px;
+}
+
+.claro-waterfall li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(80px, 1fr) 130px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border);
+  animation: claro-row-in 340ms ease both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.claro-waterfall li:first-child {
+  border-top: 0;
+}
+
+.claro-waterfall__total {
+  margin-top: 4px;
+  border-top: 2px solid var(--color-text) !important;
+}
+
+.claro-waterfall__track {
+  height: 10px;
+  background: var(--color-bg);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.claro-waterfall__bar {
+  display: block;
+  width: var(--size, 0%);
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  animation: claro-progress-fill 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.claro-waterfall__bar.is-plus {
+  background: #16a34a;
+}
+
+.claro-waterfall__bar.is-soft {
+  background: repeating-linear-gradient(135deg, #86efac 0 6px, #bbf7d0 6px 12px);
+}
+
+.claro-waterfall__bar.is-minus {
+  background: #dc2626;
+}
+
+.claro-waterfall__bar.is-total {
+  background: linear-gradient(90deg, #15803d, #22c55e);
+}
+
+.claro-waterfall__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.claro-trend {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  min-height: 190px;
+  padding-top: 8px;
+}
+
+.claro-trend li {
+  display: grid;
+  grid-template-rows: auto 130px auto;
+  justify-items: center;
+  gap: 6px;
+  animation: claro-panel-in 380ms ease both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.claro-trend__value {
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.claro-trend__track {
+  display: flex;
+  align-items: flex-end;
+  width: min(44px, 100%);
+  height: 130px;
+  background: var(--color-bg);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.claro-trend__bar {
+  display: block;
+  width: 100%;
+  height: var(--size, 0%);
+  background: color-mix(in srgb, #d6182e 55%, #f2545b);
+  border-radius: 10px 10px 0 0;
+  transform-origin: bottom;
+  animation: claro-trend-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.claro-trend__bar.is-minus {
+  background: #71717a;
+}
+
+.claro-trend li.is-current .claro-trend__bar {
+  background: #d6182e;
+}
+
+.claro-trend li.is-current .claro-trend__label {
+  font-weight: 700;
+  color: #d6182e;
+}
+
+.claro-trend__label {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+@keyframes claro-trend-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@media (max-width: 900px) {
+  .claro-settlement__line {
+    grid-template-columns: minmax(0, 1fr) 1fr 1fr;
+  }
+
+  .claro-settlement__line > .claro-cell:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .claro-settlement__reason {
+    grid-column: 1 / -2;
+  }
+}
+
+@media (max-width: 640px) {
+  .claro-waterfall li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .claro-waterfall__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .claro-search-row {
+    grid-template-columns: 1fr;
+  }
+
+  .claro-trend {
+    gap: 4px;
+  }
+
+  .claro-trend__value {
+    font-size: 0.64rem;
+  }
+}
+
+:root[data-motion="reduced"] .claro-chip,
+:root[data-motion="reduced"] .claro-settlement__paid input {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-settlement,
+  .claro-settlement__line,
+  .claro-profit-hero,
+  .claro-waterfall li,
+  .claro-waterfall__bar,
+  .claro-trend li,
+  .claro-trend__bar {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .claro-payouts li > .claro-cell--end,
+  .claro-settlement__line > .claro-cell--end {
+    text-align: left;
+  }
+}
+
+/* ---------- C6: informes y tablas de un mes nuevo ---------- */
+.claro-report-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.6rem;
+}
+
+.claro-report-picker__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.claro-report-picker__item small {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.78rem;
+}
+
+.claro-report-picker__item:hover {
+  border-color: #f2a3ad;
+  transform: translateY(-1px);
+}
+
+.claro-report-picker__item.is-on {
+  border-color: #d6182e;
+  box-shadow: 0 0 0 3px rgba(214, 24, 46, 0.14);
+}
+
+.claro-report-picker__item.is-on strong {
+  color: #d6182e;
+}
+
+.claro-report-picker__item:focus-visible {
+  outline: 2px solid #d6182e;
+  outline-offset: 2px;
+}
+
+.claro-report-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+  align-self: flex-end;
+}
+
+.claro-report-code {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.claro-report .reports-kpis {
+  margin-top: 0.25rem;
+}
+
+.claro-import {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.claro-import__item {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  padding: 0.55rem 0.8rem;
+}
+
+.claro-import__item > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.claro-import__item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.claro-import__item[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.claro-import__meta {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.85rem;
+  flex: 1;
+}
+
+.claro-import__changed {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.claro-import__changed small {
+  display: block;
+  color: var(--text-muted, #6b7280);
+  font-weight: 400;
+}
+
+.claro-import__problems {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: #b45309;
+  font-size: 0.85rem;
+}
+
+.claro-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .claro-report-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .claro-report-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+  .claro-report-actions > * {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-report-picker__item {
+    transition: none;
+  }
+  .claro-report-picker__item:hover {
+    transform: none;
+  }
+}
+
+.claro-import__item > summary .claro-pick {
+  white-space: nowrap;
+}
+
+/* Botones de la barra (Importar productos + Nuevo producto) */
+.claro-toolbar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

@@ -47,6 +47,8 @@ const BalancePage = lazy(() => import("./features/sales/BalancePage/BalancePage"
 const ExpensesPage = lazy(() => import("./features/expenses/ExpensesPage/ExpensesPage"));
 const ReportCatalogPage = lazy(() => import("./features/reports/center/ReportCatalogPage"));
 const ReportPage = lazy(() => import("./features/reports/center/ReportPage"));
+const AccountingPage = lazy(() => import("./features/accounting/AccountingPage"));
+const ClaroPage = lazy(() => import("./features/claro/ClaroPage"));
 const WarrantiesPage = lazy(() => import("./features/sales/WarrantiesPage/WarrantiesPage"));
 const ReturnsPage = lazy(() => import("./features/sales/ReturnsPage/ReturnsPage"));
 const ChatsPage = lazy(() => import("./features/chats/ChatsPage/ChatsPage"));
@@ -143,6 +145,16 @@ function App() {
           <Route element={<PermissionRoute permission={REPORT_PERMISSIONS} />}>
             <Route path="/informes" element={<ReportCatalogPage />} />
             <Route path="/informes/:type" element={<ReportPage />} />
+          </Route>
+          {/* Contabilidad PUC (Fase 66): una página con pestañas; cada acción revisa su permiso en el servidor */}
+          <Route element={<PermissionRoute permission="accounting.read" />}>
+            <Route path="/contabilidad" element={<Navigate to="/contabilidad/resumen" replace />} />
+            <Route path="/contabilidad/:section" element={<AccountingPage />} />
+          </Route>
+          {/* Fase 68: Inventarios Claro, aparte del inventario normal */}
+          <Route element={<PermissionRoute permission="claro.read" />}>
+            <Route path="/claro" element={<Navigate to="/claro/resumen" replace />} />
+            <Route path="/claro/:section" element={<ClaroPage />} />
           </Route>
           {/* Las pantallas de Informes de la Fase 14 pasaron al centro: sus direcciones llevan a las nuevas */}
           <Route path="/informes/inventario" element={<Navigate to="/informes/inventory" replace />} />

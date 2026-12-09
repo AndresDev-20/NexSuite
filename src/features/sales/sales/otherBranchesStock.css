@@ -1,0 +1,130 @@
+/* Vender: lo que hay en otras sucursales, con «Pedir» */
+.other-stock {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--red-500) 28%, var(--color-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--red-500) 3%, var(--color-bg));
+  animation: other-stock-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.other-stock__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--red-600);
+}
+
+.other-stock__head .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.other-stock__head span {
+  display: grid;
+}
+
+.other-stock__head strong {
+  font-size: 14px;
+}
+
+.other-stock__head small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.other-stock__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.other-stock__item {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+  animation: other-stock-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+.other-stock__product {
+  display: grid;
+  gap: 1px;
+}
+
+.other-stock__product small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.other-stock__branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.other-stock__branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.other-stock__branch-name {
+  font-weight: 600;
+}
+
+.other-stock__qty {
+  color: var(--green-700, #15803d);
+  font-weight: 700;
+}
+
+.other-stock__ask {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--on-accent, #fff);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+.other-stock__ask:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.other-stock__ask:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@keyframes other-stock-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .other-stock,
+  .other-stock__item {
+    animation: none;
+  }
+}

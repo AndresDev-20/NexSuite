@@ -13,6 +13,7 @@ import { sanitizeDecimal } from "../../utils/validators";
 import { formatDay } from "../purchases/orders/orderOptions";
 import { EXPENSE_METHODS, monthLabel } from "./useExpenses";
 import "./expenses.css";
+import FundSourceSelect, { PaidFromName } from "../sales/sales/FundSourceSelect";
 
 const GENERAL = "general";
 const ELECTRONIC = ["transferencia", "nequi", "daviplata", "tarjeta"];
@@ -38,6 +39,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
           description: `${fixed.name} · ${monthLabel(fixed.period)}`,
           method: fixed.method ?? "transferencia",
           idsession: "",
+          paidfrom: "",
           reference: "",
           // El tercero del gasto fijo, si sigue activo (uno inactivo ya no se elige)
           idthirdparty: fixed.thirdPartyId && thirdParties.some((item) => item.id === fixed.thirdPartyId) ? String(fixed.thirdPartyId) : "",
@@ -53,6 +55,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
           description: "",
           method: "transferencia",
           idsession: "",
+          paidfrom: "",
           reference: "",
           idthirdparty: "",
           payee: "",
@@ -65,6 +68,8 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
   const set = (name, value) => setValues((current) => ({ ...current, [name]: value }));
 
   const fromRegister = values.method === "efectivo_caja";
+  // Fase 67 (B.1): una transferencia o la tarjeta del negocio dice de qué cuenta salió
+  const withAccount = ["transferencia", "tarjeta"].includes(values.method);
   useEffect(() => {
     if (fromRegister) getRegisters();
   }, [fromRegister, getRegisters]);
@@ -95,6 +100,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
     if (!values.idbranch) next.idbranch = "Elige la sucursal.";
     if (values.description.trim().length < 3) next.description = "Describe el gasto (mínimo 3 letras).";
     if (fromRegister && !chosenSession) next.idsession = "Elige la caja de donde sale el efectivo.";
+    if (withAccount && !values.paidfrom) next.paidfrom = "Elige de qué cuenta salió.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -110,6 +116,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
         description: values.description.trim(),
         method: values.method,
         ...(fromRegister && { idsession: Number(chosenSession) }),
+        ...(withAccount && { paidfrom: values.paidfrom }),
         ...(ELECTRONIC.includes(values.method) && optional("reference")),
         ...(values.idthirdparty ? { idthirdparty: Number(values.idthirdparty) } : optional("payee")),
         ...optional("invoicenumber"),
@@ -238,6 +245,18 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
                 />
               ))}
 
+            {withAccount && (
+              <FundSourceSelect
+                withGeneral={false}
+                label="¿De qué cuenta salió?"
+                placeholder="Elige el banco o la billetera"
+                required
+                value={values.paidfrom}
+                error={errors.paidfrom}
+                onChange={(event) => set("paidfrom", event.target.value)}
+              />
+            )}
+
             {ELECTRONIC.includes(values.method) && (
               <Field label="Referencia del pago" maxLength={100} placeholder="Opcional: número de la transferencia o voucher" value={values.reference} onChange={(event) => set("reference", event.target.value)} />
             )}
@@ -285,6 +304,14 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
               <dt>Pago</dt>
               <dd>{methodLabel}</dd>
             </div>
+            {withAccount && values.paidfrom && (
+              <div>
+                <dt>Sale de</dt>
+                <dd>
+                  <PaidFromName code={values.paidfrom} />
+                </dd>
+              </div>
+            )}
             {sessionLabel && (
               <div>
                 <dt>Sale de</dt>

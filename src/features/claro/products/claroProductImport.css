@@ -1,0 +1,220 @@
+/* Importar productos Claro desde Excel */
+.claro-pimport {
+  display: grid;
+  gap: 16px;
+}
+
+.claro-pimport__steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claro-pimport__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg);
+}
+
+.claro-pimport__step > :last-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.claro-pimport__step strong {
+  display: block;
+  font-size: 15px;
+}
+
+.claro-pimport__step p {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.claro-pimport__num {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(120deg, var(--red-700), var(--red-500));
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 6px 14px -8px rgba(176, 18, 39, 0.9);
+}
+
+@media (min-width: 640px) {
+  .claro-pimport__step {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .claro-pimport__step > :last-child {
+    grid-column: auto;
+    justify-self: end;
+  }
+}
+
+/* Botón para elegir el archivo */
+.claro-pimport__file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 9px 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--red-500) 55%, var(--color-border));
+  border-radius: 10px;
+  color: var(--red-600);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.claro-pimport__file:hover,
+.claro-pimport__file:focus-within {
+  background: color-mix(in srgb, var(--red-500) 7%, transparent);
+  border-color: var(--red-500);
+}
+
+.claro-pimport__file.is-chosen {
+  border-style: solid;
+}
+
+.claro-pimport__file span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.claro-pimport__file .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.claro-pimport__file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.claro-pimport__reading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.claro-pimport__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid color-mix(in srgb, var(--red-500) 25%, transparent);
+  border-top-color: var(--red-500);
+  border-radius: 50%;
+  animation: claro-pimport-spin 800ms linear infinite;
+}
+
+@keyframes claro-pimport-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Resultado de la revisión */
+.claro-pimport__result {
+  display: grid;
+  gap: 12px;
+  animation: claro-panel-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.claro-pimport__totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.claro-pimport__totals > div {
+  --tone: var(--color-text-muted);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--tone);
+  border-radius: 12px;
+}
+
+.claro-pimport__totals dt {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.claro-pimport__totals dd {
+  margin: 2px 0 0;
+  color: var(--tone);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.claro-pimport__totals .is-new {
+  --tone: var(--blue-600, #2563eb);
+}
+
+.claro-pimport__totals .is-update {
+  --tone: var(--amber-600, #d97706);
+}
+
+.claro-pimport__totals .is-same {
+  --tone: var(--green-600, #16a34a);
+}
+
+.claro-pimport__totals .is-error {
+  --tone: var(--red-600);
+}
+
+.claro-pimport__box {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.claro-pimport__box summary {
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.claro-pimport__box .claro-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.claro-pimport__box--error {
+  border-color: color-mix(in srgb, var(--red-500) 45%, var(--color-border));
+}
+
+.claro-pimport__box--error summary {
+  color: var(--red-600);
+  background: color-mix(in srgb, var(--red-500) 6%, transparent);
+}
+
+.claro-pimport__box small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-pimport__result,
+  .claro-pimport__spinner {
+    animation: none;
+  }
+}

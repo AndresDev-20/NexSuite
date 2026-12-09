@@ -45,7 +45,12 @@ const MenuGroup = ({
     >
       <div className="menu__submenu-inner">
         <ul className="menu__sublist">
-          {item.children.map((child) => (
+          {item.children.map((child) =>
+            child.heading ? (
+              <li key={`heading-${child.heading}`} className="menu__subheading">
+                {child.heading}
+              </li>
+            ) : (
             <li key={child.to}>
               <NavLink
                 to={child.to}
@@ -56,12 +61,17 @@ const MenuGroup = ({
                 {child.label}
               </NavLink>
             </li>
-          ))}
+            ),
+          )}
         </ul>
       </div>
     </div>
   </li>
 );
+
+/** Quita los títulos de grupo que se quedaron sin opciones debajo (por permisos). */
+const withoutEmptyHeadings = (children) =>
+  children.filter((child, index) => !child.heading || (children[index + 1] && !children[index + 1].heading));
 
 const Menu = ({ onNavigate }) => {
   const { pathname } = useLocation();
@@ -80,17 +90,19 @@ const Menu = ({ onNavigate }) => {
         item.children
           ? {
               ...item,
-              children: item.children.filter((child) => can(child.permission) && (!child.feature || (child.feature === "warehouse" && warehouseEnabled === true))),
+              children: withoutEmptyHeadings(
+                item.children.filter((child) => child.heading || (can(child.permission) && (!child.feature || (child.feature === "warehouse" && warehouseEnabled === true)))),
+              ),
             }
           : item,
       ).filter((item) =>
-        item.children ? item.children.length > 0 : can(item.permission),
+        item.children ? item.children.some((child) => !child.heading) : can(item.permission),
       ),
     [can, warehouseEnabled],
   );
 
   const isGroupActive = (item) =>
-    item.children.some((child) => pathname.startsWith(child.to));
+    item.children.some((child) => child.to && pathname.startsWith(child.to));
   const activeGroup = items.find((item) => item.children && isGroupActive(item))?.label ?? null;
   const openLabel = manual.pathname === pathname ? manual.label : activeGroup;
   const isGroupOpen = (item) => openLabel === item.label;

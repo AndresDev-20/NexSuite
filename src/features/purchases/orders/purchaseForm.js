@@ -72,6 +72,7 @@ export const initialState = (order) => ({
     invoicenumber: order?.invoiceNumber ?? "",
     paymentterm: order?.paymentTerm ?? "contado",
     creditdays: order?.creditDays ? String(order.creditDays) : "",
+    paidfrom: order?.paidFrom ?? "",
     notes: order?.notes ?? "",
   },
   products: (order?.items ?? []).map((item) => {
@@ -163,6 +164,7 @@ export const toPayload = ({ header, products }) => ({
   invoicenumber: header.invoicenumber.trim() || null,
   paymentterm: header.paymentterm,
   ...(header.paymentterm === "credito" && { creditdays: Number(header.creditdays) }),
+  ...(header.paymentterm === "contado" && header.paidfrom && { paidfrom: header.paidfrom }),
   notes: header.notes.trim() || null,
   items: products.map((line) => ({
     idproduct: line.productId,

@@ -79,6 +79,8 @@ export const normalizeOrder = (order) => ({
   invoiceNumber: order.invoicenumber ?? "",
   paymentTerm: order.paymentterm,
   creditDays: order.creditdays ?? null,
+  // Fase 67 (B.1): de dónde salió la plata de una compra de contado
+  paidFrom: order.paidfrom ?? null,
   total: toNumber(order.total),
   paidAmount: toNumber(order.paidamount),
   balance: toNumber(order.balance),

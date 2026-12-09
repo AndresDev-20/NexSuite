@@ -1,0 +1,281 @@
+/* Inventarios Claro · C3 (Fase 68): Claro en el punto de venta. Usa los tokens del tema (claro / noche). */
+
+/* Botón «Claro» junto a la búsqueda */
+.claro-pos-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 8px 14px 8px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--red-700), var(--red-500));
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -12px rgba(176, 18, 39, 0.9);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.claro-pos-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -12px rgba(176, 18, 39, 0.95);
+}
+.claro-pos-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--red-500) 45%, transparent);
+  outline-offset: 2px;
+}
+.claro-pos-button__seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--red-600);
+  font: 700 15px/1 var(--font-brand);
+}
+.claro-pos-button__seal::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  animation: claro-pos-ping 2.2s ease-out infinite;
+}
+
+.claro-pos__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Líneas Claro en el carrito */
+.claro-cart {
+  margin-top: 8px;
+}
+.claro-cart__line {
+  border-left: 4px solid var(--red-500);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--red-500) 6%, var(--color-surface)), var(--color-surface) 60%);
+  animation: claro-pos-rise 0.3s ease both;
+}
+.claro-cart__index {
+  background: var(--red-600);
+  color: #fff;
+}
+.claro-cart__badge {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--red-600);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  vertical-align: 1px;
+}
+.claro-cart__codes {
+  margin: 4px 0 6px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  word-break: break-all;
+}
+
+@media (max-width: 560px) {
+  .claro-pos__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes claro-pos-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes claro-pos-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-pos-button__seal::after,
+  .claro-cart__line {
+    animation: none;
+  }
+}
+
+/* ---------- Modo Claro en el buscador del punto de venta ---------- */
+.claro-pos-button--on {
+  background: #fff;
+  color: var(--red-600);
+  box-shadow: inset 0 0 0 2px var(--red-500), 0 8px 20px -12px rgba(176, 18, 39, 0.9);
+}
+.claro-pos-button--on .claro-pos-button__seal {
+  background: var(--red-600);
+  color: #fff;
+}
+.claro-pos-button--on .claro-pos-button__seal::after {
+  border-color: color-mix(in srgb, var(--red-500) 55%, transparent);
+}
+.pos__search-box--claro .pos__search-input {
+  border-color: var(--red-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red-500) 18%, transparent);
+}
+.pos__search-box--claro .pos__search-icon {
+  color: var(--red-600);
+}
+.claro-search {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  animation: claro-pos-rise 0.22s ease both;
+}
+.claro-search__services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.claro-search__service {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px dashed color-mix(in srgb, var(--red-500) 45%, var(--color-border));
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.claro-search__service:hover,
+.claro-search__service:focus-visible {
+  border-color: var(--red-500);
+  background: color-mix(in srgb, var(--red-500) 6%, transparent);
+}
+.claro-search__service svg {
+  width: 22px;
+  height: 22px;
+  color: var(--red-600);
+  flex: none;
+}
+.claro-search__service span {
+  display: grid;
+}
+.claro-search__service small {
+  color: var(--color-text-muted, var(--gray-500));
+}
+.claro-search__avatar,
+.claro-search__art {
+  background: linear-gradient(120deg, var(--red-700), var(--red-500));
+  color: #fff;
+  font: 700 18px/1 var(--font-brand);
+}
+.claro-search__art {
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+}
+.claro-service {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--red-500) 35%, var(--color-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--red-500) 4%, var(--color-surface));
+}
+.claro-service__title {
+  color: var(--red-600);
+}
+.claro-service__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .claro-search__services {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .claro-search {
+    animation: none;
+  }
+}
+
+/* ---------- C8: venta Claro aparte, en la Caja Claro ---------- */
+.claro-pos-button {
+  position: relative;
+}
+.claro-pos-button__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--gray-900, #18181b);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--color-surface, #fff);
+  animation: claro-badge-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes claro-badge-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+.pos__context--claro {
+  border: 1.5px solid color-mix(in srgb, var(--red-500) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--red-500) 4%, var(--color-surface));
+}
+.claro-pos-missing__seal {
+  font: 700 20px/1 var(--font-brand);
+  color: #fff;
+}
+.pos__context--claro-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border: 1.5px dashed var(--red-500);
+  background: color-mix(in srgb, var(--red-500) 6%, var(--color-surface));
+}
+.pos__context--claro-missing .pos__context-icon {
+  display: grid;
+  margin-top: 0;
+}
+.claro-pos-missing {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 2px;
+}
+.claro-pos-missing strong {
+  color: var(--red-600);
+}
+@media (prefers-reduced-motion: reduce) {
+  .claro-pos-button__badge {
+    animation: none;
+  }
+}

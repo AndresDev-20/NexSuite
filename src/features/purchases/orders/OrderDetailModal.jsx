@@ -10,6 +10,7 @@ import usePermissions from "../../auth/usePermissions";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 import { formatDay, paymentLabel } from "./orderOptions";
 import { dueLabel, getMethodLabel } from "./paymentOptions";
+import { PaidFromName } from "../../sales/sales/FundSourceSelect";
 import "./orderDetailModal.css";
 
 const EMPTY = "—";
@@ -87,7 +88,13 @@ export const Payments = ({ order, canPay, canCancelPayment, onPay, onCancelPayme
         <h3 className="order-detail__section-title" id="order-detail-payments">
           Pagos
         </h3>
-        <p className="order-payments__note">De contado: quedó pagada al confirmar la compra.</p>
+        <p className="order-payments__note">De contado: quedó pagada al confirmar la compra{order.paidFrom && (
+            <>
+              , con <PaidFromName code={order.paidFrom} />
+            </>
+          )}
+          .
+        </p>
       </section>
     );
   }
@@ -236,6 +243,9 @@ const OrderDetailModal = ({
           <Item label="Fecha de la compra">{formatDay(order.orderDate)}</Item>
           <Item label="Factura del proveedor">{order.invoiceNumber}</Item>
           <Item label="Forma de pago">{paymentLabel(order.paymentTerm, order.creditDays)}</Item>
+          {order.paidFrom && <Item label="Salió de">
+              <PaidFromName code={order.paidFrom} />
+            </Item>}
           <Item label="Registrada por">{order.createdBy}</Item>
           {order.confirmedAt && <Item label="Confirmada">{formatDateTime(order.confirmedAt)}</Item>}
           {order.notes && (

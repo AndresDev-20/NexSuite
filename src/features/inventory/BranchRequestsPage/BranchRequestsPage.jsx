@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
@@ -42,7 +42,14 @@ const BranchRequestsPage = () => {
   const tab = searchParams.get("bandeja") ?? (canDispatch ? "incoming" : "mine");
   const status = searchParams.get("estado") ?? "abiertos";
   const [data, setData] = useState({ items: [], loading: true, error: "" });
-  const [creating, setCreating] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Desde Vender → «Pedir» llega el pedido ya lleno (sucursal, a quién y el producto): se abre de una vez
+  const [prefill, setPrefill] = useState(() => location.state?.request ?? null);
+  const [creating, setCreating] = useState(() => Boolean(location.state?.request) && can("branch-requests.create"));
+  useEffect(() => {
+    if (location.state?.request) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [location.state, location.pathname, location.search, navigate]);
   const [openId, setOpenId] = useState(null);
 
   const load = useCallback(async () => {
@@ -85,7 +92,13 @@ const BranchRequestsPage = () => {
           <p className="list-page__subtitle">Pide a otra sucursal lo que no tienes; lo enviado va «en camino» hasta que lo recibes.</p>
         </div>
         {canCreate && (
-          <Button icon="plus" onClick={() => setCreating(true)}>
+          <Button
+            icon="plus"
+            onClick={() => {
+              setPrefill(null);
+              setCreating(true);
+            }}
+          >
             Nuevo pedido
           </Button>
         )}
@@ -165,6 +178,7 @@ const BranchRequestsPage = () => {
         open={creating}
         branches={branches}
         defaultBranchId={activeBranchId}
+        initial={prefill}
         onClose={() => setCreating(false)}
         onCreated={(request, message) => {
           setCreating(false);

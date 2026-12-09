@@ -1,0 +1,112 @@
+/* Aviso «Muy pronto» del botón Claro en Vender */
+.claro-soon {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+  animation: claro-soon-fade 0.2s ease both;
+}
+
+.claro-soon__card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(380px, 100%);
+  padding: 28px 26px 22px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  text-align: center;
+  animation: claro-soon-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.claro-soon__seal {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #e3001b, #a30014);
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(227, 0, 27, 0.3);
+}
+
+.claro-soon__title {
+  color: #c40018;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.claro-soon__text {
+  margin: 0;
+  color: var(--text, #1e293b);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.claro-soon__close {
+  margin-top: 6px;
+  padding: 8px 20px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text, #1e293b);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.claro-soon__close:hover {
+  border-color: #e3001b;
+  color: #c40018;
+}
+
+/* Barra que se vacía en los 5 segundos */
+.claro-soon__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, #e3001b, #ff4d63);
+  transform-origin: left;
+  animation: claro-soon-bar var(--seconds, 5s) linear both;
+}
+
+@keyframes claro-soon-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes claro-soon-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes claro-soon-bar {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-soon,
+  .claro-soon__card {
+    animation: none;
+  }
+}

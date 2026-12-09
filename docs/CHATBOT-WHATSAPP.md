@@ -91,6 +91,15 @@ Luego: `chmod 600 .env` y `pm2 reload deploy/ecosystem.config.js --update-env` (
    falla, revisa el token y que `https://api.tudominio.com/health` responda.
 5. En **Campos del webhook** (*Webhook fields*), **suscríbete a `messages`**. Sin esto Meta no envía los
    mensajes.
+6. **Publica la app** (menú **Publicar**). Sin publicar, Meta solo entrega los mensajes de prueba que se
+   envían desde el panel, no los de un celular. Para publicarla pide, en **Configuración de la app → Básica**,
+   la URL de la política de privacidad (`https://<frontend>/privacidad-whatsapp.html`), la de eliminación
+   de datos (la misma terminada en `#eliminar`), un correo de contacto y una categoría.
+7. **Conecta la cuenta de WhatsApp a la app.** Con el número de prueba, Meta puede dejar la cuenta
+   conectada solo a su app interna («WA DevX Webhook Events 1P App»); así el webhook queda verificado,
+   pero los mensajes nunca llegan. Se arregla con `POST https://graph.facebook.com/v23.0/<WABA_ID>/subscribed_apps`
+   y el token de la app (desde el VPS, sin mostrar el token). Se comprueba con un `GET` a la misma ruta:
+   debe aparecer el nombre de la app.
 
 ## 6. Probar
 
@@ -165,7 +174,8 @@ abierto tu equipo queda expuesto a internet.
 |---|---|
 | Meta dice que no pudo verificar el webhook | `WHATSAPP_VERIFY_TOKEN` igual en el `.env` y en Meta; `pm2 reload deploy/ecosystem.config.js --update-env` (desde la carpeta BackEnd) después de cambiarlo; que `https://api.tudominio.com/health` responda |
 | Llegan avisos pero `pm2 logs` dice «Aviso rechazado: firma inválida» | `WHATSAPP_APP_SECRET` es la **clave secreta de la app** correcta (no el token) |
-| No llega nada a NexSuite | Suscripción al campo **`messages`** (paso 5.5); el número del cliente está entre los destinatarios de prueba (solo con el número de prueba) |
+| Llega a NexSuite, pero al cliente no le llega nada («No se pudo enviar»; en `pm2 logs` sale `(131031) Business account has been locked`) | Meta bloqueó la cuenta. Se ve la causa con `GET /<PHONE_NUMBER_ID>?fields=health_status` (desde el VPS, con el token). Las causas comunes son tres: el perfil del negocio está incompleto (nombre legal, país y sitio web, en Meta Business Suite → Configuración → Información del negocio); falta un método de pago en el Administrador de WhatsApp; o falta la verificación del negocio |
+| No llega nada a NexSuite | App publicada (paso 5.6); cuenta de WhatsApp conectada a la app (paso 5.7); suscripción al campo **`messages`** (paso 5.5); el número del cliente está entre los destinatarios de prueba (solo con el número de prueba) |
 | El mensaje llega a la bandeja pero el asistente no contesta | `CHATBOT_ENABLED=true`; `ANTHROPIC_API_KEY` válida y con saldo; `pm2 logs` con `[chatbot]` |
 | El cliente recibe siempre «en un momento te atiende un asesor» | El asistente está fallando: `[chatbot] … el asistente falló (…)` en los registros (llave inválida, sin saldo o límite de gasto alcanzado) |
 | Los mensajes de la bandeja salen marcados «No se pudo enviar» | `WHATSAPP_TOKEN` vencido (el temporal dura 24 h: usa el permanente) o `WHATSAPP_PHONE_NUMBER_ID` equivocado |

@@ -9,6 +9,7 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { todayInColombia } from "../../../utils/dates";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
+import FundSourceSelect from "../../sales/sales/FundSourceSelect";
 import { PAYMENT_METHODS } from "./paymentOptions";
 import "./paymentModals.css";
 
@@ -21,11 +22,15 @@ const PaymentForm = ({ order, busy, onCancel, onSubmit }) => {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm({
     // Por defecto se paga todo el saldo, hoy, en efectivo
-    defaultValues: { amount: String(order.balance), paidat: today, method: "efectivo", reference: "", notes: "" },
+    defaultValues: { amount: String(order.balance), paidat: today, method: "efectivo", paidfrom: "", reference: "", notes: "" },
   });
+  // Fase 67 (B.1): una transferencia o tarjeta dice de qué cuenta salió
+  const method = watch("method");
+  const withAccount = ["transferencia", "tarjeta"].includes(method);
 
   const submit = handleSubmit(async (values) => {
     setServerError("");
@@ -34,6 +39,7 @@ const PaymentForm = ({ order, busy, onCancel, onSubmit }) => {
         amount: Number(values.amount),
         paidat: values.paidat,
         method: values.method,
+        ...(withAccount && { paidfrom: values.paidfrom }),
         reference: values.reference.trim() || null,
         notes: values.notes.trim() || null,
       });
@@ -100,9 +106,20 @@ const PaymentForm = ({ order, busy, onCancel, onSubmit }) => {
       </div>
 
       <div className="form-layout__row">
-        <Select label="Método de pago" required options={PAYMENT_METHODS} {...register("method")} />
+        <Select label="Método de pago" required options={PAYMENT_METHODS} hint={method === "efectivo" ? "Sale de la caja general." : undefined} {...register("method")} />
         <Field label="Referencia" maxLength={100} placeholder="Ej: número de transferencia" {...register("reference")} />
       </div>
+
+      {withAccount && (
+        <FundSourceSelect
+          withGeneral={false}
+          label="¿De qué cuenta salió?"
+          placeholder="Elige el banco o la billetera"
+          required
+          error={errors.paidfrom?.message}
+          {...register("paidfrom", { validate: (value) => !withAccount || Boolean(value) || "Elige de qué cuenta salió." })}
+        />
+      )}
 
       <Field label="Notas" multiline maxLength={255} placeholder="Opcional" {...register("notes")} />
 

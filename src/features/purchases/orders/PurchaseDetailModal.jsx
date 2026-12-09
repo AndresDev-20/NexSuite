@@ -10,6 +10,7 @@ import OrderStatusBadge from "./OrderStatusBadge";
 import { formatDay, paymentLabel } from "./orderOptions";
 import "./orderDetailModal.css";
 import "./purchaseDetail.css";
+import { PaidFromName } from "../../sales/sales/FundSourceSelect";
 
 const unitsText = (count) => `${count} ${count === 1 ? "unidad" : "unidades"}`;
 
@@ -62,6 +63,12 @@ const SupplierPart = ({ part, index, draft, confirmed, canEdit, canPay, canCance
           <span className="purchase-detail__muted">
             {part.number}
             {!draft && ` · ${paymentLabel(part.paymentTerm, part.creditDays)}`}
+            {!draft && part.paidFrom && (
+              <>
+                {" · "}
+                <PaidFromName code={part.paidFrom} />
+              </>
+            )}
             {part.invoiceNumber && ` · factura ${part.invoiceNumber}`}
           </span>
         </div>

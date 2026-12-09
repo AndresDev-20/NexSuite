@@ -1,0 +1,141 @@
+/* Pantalla de carga Claro (Fase 68): sello rojo, ondas de señal y barras de cobertura. */
+
+.claro-loader {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 36px 16px;
+  animation: claro-loader-in 260ms ease both;
+}
+
+.claro-loader--compact {
+  padding: 18px 12px;
+  gap: 10px;
+}
+
+.claro-loader--overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  align-content: center;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(3px);
+  border-radius: inherit;
+}
+
+.claro-loader__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+}
+
+.claro-loader--compact .claro-loader__mark {
+  width: 56px;
+  height: 56px;
+}
+
+.claro-loader__seal {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #ff5a5f, #da291c 55%, #a3121a);
+  color: #fff;
+  font: 800 1.6rem/1 var(--font-brand, system-ui);
+  box-shadow: 0 8px 22px -8px rgba(218, 41, 28, 0.75), inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+  animation: claro-seal 1.6s ease-in-out infinite;
+}
+
+.claro-loader--compact .claro-loader__seal {
+  font-size: 1.1rem;
+}
+
+.claro-loader__wave {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 2px solid #da291c;
+  opacity: 0;
+  animation: claro-wave 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.claro-loader__wave--2 {
+  animation-delay: 0.6s;
+}
+
+.claro-loader__wave--3 {
+  animation-delay: 1.2s;
+}
+
+.claro-loader__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 18px;
+}
+
+.claro-loader__bars span {
+  width: 6px;
+  border-radius: 2px;
+  background: var(--gray-200);
+  animation: claro-bar 1.4s ease-in-out infinite;
+}
+
+.claro-loader__bars span:nth-child(1) { height: 25%; animation-delay: 0s; }
+.claro-loader__bars span:nth-child(2) { height: 50%; animation-delay: 0.15s; }
+.claro-loader__bars span:nth-child(3) { height: 75%; animation-delay: 0.3s; }
+.claro-loader__bars span:nth-child(4) { height: 100%; animation-delay: 0.45s; }
+
+.claro-loader__text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.01em;
+}
+
+@keyframes claro-loader-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes claro-seal {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+@keyframes claro-wave {
+  0% { opacity: 0.75; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+@keyframes claro-bar {
+  0%, 15% { background: var(--gray-200); }
+  35%, 70% { background: #da291c; }
+  100% { background: var(--gray-200); }
+}
+
+:root[data-motion="reduced"] .claro-loader,
+:root[data-motion="reduced"] .claro-loader * {
+  animation: none !important;
+}
+
+:root[data-motion="reduced"] .claro-loader__bars span {
+  background: #da291c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-loader,
+  .claro-loader * {
+    animation: none !important;
+  }
+
+  .claro-loader__bars span {
+    background: #da291c;
+  }
+}

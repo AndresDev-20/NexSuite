@@ -17,13 +17,19 @@ const SEARCH_DELAY_MS = 350;
  * Nuevo pedido (Fase 52): se busca el producto y se ve cuántas hay en cada sucursal; se toca la sucursal que lo
  * tiene para pedírselo. Un pedido va a una sola sucursal (si hace falta de otra, se hace otro pedido).
  * branches: las sucursales del usuario (desde cuál pide) · defaultBranchId: la activa.
+ * initial: pedido ya lleno desde Vender ({ idbranch, source: { id, name }, product: { id, name, sku, hasSerial, available } }).
  */
-const RequestForm = ({ branches, defaultBranchId, onClose, onCreated }) => {
-  const [branchId, setBranchId] = useState(String(defaultBranchId ?? branches[0]?.id ?? ""));
+const RequestForm = ({ branches, defaultBranchId, initial = null, onClose, onCreated }) => {
+  const [branchId, setBranchId] = useState(String(initial?.idbranch ?? defaultBranchId ?? branches[0]?.id ?? ""));
   const [query, setQuery] = useState("");
   const [found, setFound] = useState({ key: "", products: [], branches: [] });
-  const [lines, setLines] = useState([]); // [{ productId, name, sku, quantity, available }]
-  const [source, setSource] = useState(null); // { id, name }
+  // [{ productId, name, sku, quantity, available }]
+  const [lines, setLines] = useState(() =>
+    initial?.product
+      ? [{ productId: initial.product.id, name: initial.product.name, sku: initial.product.sku, hasSerial: initial.product.hasSerial, quantity: "1", available: initial.product.available ?? 0 }]
+      : []
+  );
+  const [source, setSource] = useState(initial?.source ?? null); // { id, name }
   const [notes, setNotes] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");

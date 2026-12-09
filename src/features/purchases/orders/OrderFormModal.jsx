@@ -14,6 +14,7 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { dayInColombia, todayInColombia } from "../../../utils/dates";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal, stripNonDigits } from "../../../utils/validators";
+import FundSourceSelect from "../../sales/sales/FundSourceSelect";
 import { PAYMENT_TERMS, SERIAL_TYPES, itemsTotal } from "./orderOptions";
 import {
   allocationsOf,
@@ -511,6 +512,11 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
     event.preventDefault();
     setServerError("");
     const result = validate(state);
+    // Fase 67 (B.1): una compra de contado dice de dónde salió la plata (en una compra con varios proveedores se elige al confirmar)
+    if (!partMode && state.header.paymentterm === "contado" && !state.header.paidfrom) {
+      result.errors.header.paidfrom = "Elige de dónde salió la plata.";
+      result.valid = false;
+    }
     setErrors(result.errors);
     if (!result.valid) return;
 
@@ -695,6 +701,9 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
                   </button>
                 ))}
               </div>
+              {header.paymentterm === "contado" && (
+                <FundSourceSelect required value={header.paidfrom} error={errors.header.paidfrom} onChange={(event) => setHeader({ paidfrom: event.target.value })} />
+              )}
               {header.paymentterm === "credito" && (
                 <Field
                   label="Días de crédito"

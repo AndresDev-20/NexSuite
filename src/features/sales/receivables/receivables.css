@@ -107,3 +107,30 @@
   font-weight: 600;
   color: var(--danger);
 }
+
+/* C8 Claro: lo fiado de Claro se abona aparte (su efectivo entra a la Caja Claro) */
+.receivables-scope {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.receivables-scope__option {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.receivables-scope__option small {
+  color: var(--color-text-muted, var(--gray-500));
+}
+.receivables-scope__option.is-on {
+  border-color: var(--red-500);
+  background: color-mix(in srgb, var(--red-500) 6%, var(--color-surface));
+}

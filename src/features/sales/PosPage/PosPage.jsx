@@ -8,6 +8,7 @@ import Select from "../../../components/forms/Select/Select";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
 import usePermissions from "../../auth/usePermissions";
+import OtherBranchesStock from "../sales/OtherBranchesStock";
 import useActiveBranch from "../../branches/useActiveBranch";
 import { normalizeProduct } from "../../inventory/products/useProducts";
 import useCustomers from "../customers/useCustomers";
@@ -34,6 +35,11 @@ import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../offers/ca
 import { giftLinesOf, useCartOffers } from "../offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../sales/imeiCustomer";
 import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
+import ClaroSearch from "../../claro/pos/ClaroSearch";
+import ClaroCartLines from "../../claro/pos/ClaroCartLines";
+import ClaroSoon, { CLARO_SALES_READY } from "../../claro/pos/ClaroSoon";
+import { claroPayload, claroProblems, claroTotalCents, unitLine } from "../../claro/pos/claroCart";
+import { claroApi } from "../../claro/claroApi";
 import "../../../styles/listPage.css";
 import "./pos.css";
 
@@ -53,6 +59,8 @@ const PosPage = () => {
   const toast = useToast();
   // Caja compartida: se vende en cualquier caja abierta de la sucursal y se elige el vendedor
   const { sessions, sellers, me, loading: sessionLoading, error: sessionError, getRegisters } = useOpenRegisters();
+  // C8 Claro: las Cajas Claro abiertas, aparte (lo de Claro se cobra allí, en su propia venta)
+  const { sessions: claroSessions, sellers: claroSellers, getRegisters: getClaroRegisters } = useOpenRegisters();
   const { activeBranchId } = useActiveBranch();
   const { customers, getAllCustomers } = useCustomers();
   const { createSale } = useSales();
@@ -61,10 +69,18 @@ const PosPage = () => {
   // Fase 48: «Ganancia / Pierdes» por línea solo con «Ver ganancias»; el precio de compra, con «Ver precio de costo»
   const showProfit = can("profits.read");
   const canReadCustomers = can("customers.read");
+  // Inventarios Claro · C3 (Fase 68): lo de Claro va en la misma venta, aparte del inventario normal
+  const canClaro = can("claro.sell");
 
   const [products, setProducts] = useState({ items: [], loading: true, error: "" });
   const [query, setQuery] = useState("");
   const [lines, setLines] = useState([]);
+  const [claroLines, setClaroLines] = useState([]);
+  // Modo Claro: el mismo buscador busca equipos, SIM y kits de Claro (y deja agregar líneas y recargas)
+  const [claroMode, setClaroMode] = useState(false);
+  // Mientras se activa la venta Claro, el botón muestra el aviso «Muy pronto» (5 segundos)
+  const [claroSoon, setClaroSoon] = useState(0);
+  const claroResults = useRef([]);
   const [picking, setPicking] = useState(null); // línea con serial a la que se le eligen IMEI
   const [customerId, setCustomerId] = useState("");
   // Fase 16.7: la solicitud de apartado del chat llega a llenar el carrito y el cliente; se aparta con «Apartar»
@@ -91,16 +107,24 @@ const PosPage = () => {
   const searchRef = useRef(null);
 
   const [chosenSession, setChosenSession] = useState(null);
+  const [chosenClaroSession, setChosenClaroSession] = useState(null);
   const [chosenSeller, setChosenSeller] = useState("");
 
   const refreshRegisters = useCallback(() => getRegisters({ idbranch: activeBranchId }), [getRegisters, activeBranchId]);
   useEffect(() => {
     refreshRegisters();
   }, [refreshRegisters]);
+  const refreshClaroRegisters = useCallback(() => (canClaro ? getClaroRegisters({ idbranch: activeBranchId, claro: true }) : undefined), [canClaro, getClaroRegisters, activeBranchId]);
+  useEffect(() => {
+    refreshClaroRegisters();
+  }, [refreshClaroRegisters]);
 
   // La caja elegida; si no, la recordada en el equipo, el turno propio o la única abierta
-  const session = sessions.find((item) => item.id === chosenSession) ?? pickSession(sessions, me);
-  const branchSellers = useMemo(() => (session ? sellers[session.branchId] ?? [] : []), [session, sellers]);
+  const normalSession = sessions.find((item) => item.id === chosenSession) ?? pickSession(sessions, me);
+  const claroSession = claroSessions.find((item) => item.id === chosenClaroSession) ?? pickSession(claroSessions, me, true);
+  // En modo Claro se cobra en la Caja Claro (puede no haber ninguna abierta: se avisa y no deja cobrar)
+  const session = claroMode ? claroSession : normalSession;
+  const branchSellers = useMemo(() => (session ? (claroMode ? claroSellers : sellers)[session.branchId] ?? [] : []), [session, sellers, claroSellers, claroMode]);
   // El vendedor elegido; por defecto quien inició sesión (si puede vender en esa sucursal)
   const sellerId = branchSellers.some((seller) => String(seller.id) === chosenSeller)
     ? chosenSeller
@@ -113,7 +137,9 @@ const PosPage = () => {
   }, [canReadCustomers, getAllCustomers]);
 
   // Productos de la sucursal del turno, con su cantidad allí (los de otras sucursales no se venden aquí)
-  const branchId = session?.branchId;
+  const branchId = normalSession?.branchId;
+  // Lo de Claro se busca en la sucursal de la Caja Claro (si no hay, en la de la caja normal)
+  const claroBranchId = claroSession?.branchId ?? branchId;
   const loadProducts = useCallback(async () => {
     if (!branchId) return;
     try {
@@ -131,6 +157,14 @@ const PosPage = () => {
   // Lo apartado en pedidos a caja (Fase 18) no se vende aquí: se resta de lo disponible
   const { reserved, reloadReserved } = useReservedQuantities(branchId);
   const freeOf = (product) => Math.max((product.branchQuantity ?? 0) - (reserved[product.id] ?? 0), 0);
+  // Lo disponible aquí de un producto (undefined si no está en esta sucursal): para «En otras sucursales»
+  const localStock = useCallback(
+    (productId) => {
+      const product = products.items.find((item) => item.id === productId);
+      return product ? Math.max((product.branchQuantity ?? 0) - (reserved[product.id] ?? 0), 0) : undefined;
+    },
+    [products.items, reserved]
+  );
 
   /* ---------- Buscar y agregar ---------- */
   const results = useMemo(() => {
@@ -175,6 +209,7 @@ const PosPage = () => {
     event.preventDefault();
     const text = query.trim();
     if (!text) return;
+    if (claroMode) return claroEnter(text);
     const exact = products.items.find((product) => [product.barcode, product.sku].some((code) => code && code.toUpperCase() === text.toUpperCase()));
     if (exact) return addProduct(exact);
     if (results.length === 1) return addProduct(results[0]);
@@ -192,7 +227,93 @@ const PosPage = () => {
     } catch {
       // Sin permiso de consultar unidades: se queda la búsqueda por nombre
     }
+    // Fase 68 · C3: ¿un IMEI o ICCID de Claro? Entra como línea Claro
+    const code = text.replace(/\s+/g, "");
+    if (canClaro && /^\d{14,22}$/.test(code)) {
+      if (claroInCart(code)) {
+        setError(`${code} ya está en la venta.`);
+        return;
+      }
+      try {
+        await claroApi.lookup(code, claroBranchId);
+        // C8: lo de Claro es una venta aparte, en la Caja Claro
+        if (!CLARO_SALES_READY) setClaroSoon(Date.now());
+        else setError(`${code} es de Claro: toca «Claro» para venderlo aparte, en la Caja Claro.`);
+        return;
+      } catch (err) {
+        if (err?.response?.status !== 404) {
+          setError(getErrorMessage(err, `No se pudo agregar "${text}".`));
+          return;
+        }
+      }
+    }
     setError(`No se encontró "${text}" en esta sucursal.`);
+  };
+
+  /* ---------- Claro (Fase 68 · C3) ---------- */
+  /** Enter en modo Claro: un IMEI o ICCID completo se busca directo; si no, entra la única unidad que coincide. */
+  const claroEnter = async (text) => {
+    const code = text.replace(/\s+/g, "");
+    if (/^\d{14,22}$/.test(code)) {
+      if (claroInCart(code)) return setError(`${code} ya está en la venta.`);
+      try {
+        const unit = await claroApi.lookup(code, claroBranchId);
+        addClaroLine(unitLine(unit));
+        setQuery("");
+      } catch (err) {
+        setError(getErrorMessage(err, `No se pudo agregar "${text}".`));
+      }
+      return undefined;
+    }
+    const free = claroResults.current.filter((unit) => !claroUnitInCart(unit));
+    if (free.length === 1) return addClaroUnit(free[0]);
+    return setError(free.length > 1 ? "Hay varias unidades: toca la que vas a vender." : `No hay nada de Claro disponible con "${text}".`);
+  };
+  const claroUnitInCart = (unit) => claroLines.some((line) => line.unit?.id === unit.id);
+  const addClaroUnit = (unit) => {
+    addClaroLine(unitLine(unit));
+    setQuery("");
+    searchRef.current?.focus();
+  };
+  /**
+   * C8: la venta normal y la venta Claro van aparte. Al cambiar de modo, la venta en curso queda en espera y vuelve la
+   * otra (o una nueva). El cliente pasa a la otra venta si esa no tenía.
+   */
+  const [parked, setParked] = useState(null);
+  const toggleClaro = () => {
+    if (!CLARO_SALES_READY) {
+      setClaroSoon(Date.now());
+      return;
+    }
+    setParked({ lines, claroLines, customerId, discount, payments, notes, plan, down, giftChoices, saleKey });
+    setLines(parked?.lines ?? []);
+    setClaroLines(parked?.claroLines ?? []);
+    setCustomerId(parked?.customerId || customerId);
+    setDiscount(parked?.discount ?? "");
+    setPayments(parked?.payments ?? [emptyPayment()]);
+    setNotes(parked?.notes ?? "");
+    setPlan(parked?.plan ?? emptyPlan());
+    setDown(parked?.down ?? emptyDown());
+    setGiftChoices(parked?.giftChoices ?? {});
+    setSaleKey(parked?.saleKey ?? newSaleKey());
+    setClaroMode((on) => !on);
+    setQuery("");
+    setError("");
+    claroResults.current = [];
+    searchRef.current?.focus();
+  };
+  const claroInCart = (code) => claroLines.some((line) => line.unit && [line.unit.imei, line.unit.imei2, line.unit.iccid].includes(code));
+  const addClaroLine = (line) => {
+    setError("");
+    setClaroLines((current) => (line.unit && current.some((item) => item.unit?.id === line.unit.id) ? current : [...current, line]));
+  };
+  const updateClaroLine = (key, changes) => setClaroLines((current) => current.map((line) => (line.key === key ? { ...line, ...changes } : line)));
+  const removeClaroLine = (key) => {
+    setLeaving((current) => [...current, key]);
+    setTimeout(() => {
+      setClaroLines((current) => current.filter((line) => line.key !== key));
+      setLeaving((current) => current.filter((id) => id !== key));
+    }, 200);
   };
 
   const updateLine = (productId, changes) =>
@@ -222,7 +343,10 @@ const PosPage = () => {
   /* ---------- Totales ---------- */
   const subtotal = lines.reduce((sum, line) => sum + lineGross(line), 0);
   const lineDiscounts = lines.reduce((sum, line) => sum + Math.min(cents(line.discount), lineGross(line)), 0);
-  const total = Math.max(subtotal - lineDiscounts - offers.savings - cents(discount), 0);
+  // Lo de Claro se suma aparte: no lleva descuentos ni ofertas
+  const claroTotal = claroTotalCents(claroLines);
+  const total = Math.max(subtotal - lineDiscounts - offers.savings - cents(discount), 0) + claroTotal;
+  const cartEmpty = lines.length === 0 && claroLines.length === 0;
   // Con un solo pago, su valor es el total (se calcula al mostrar, no se guarda aparte); si es fiado,
   // la cuota inicial va primero y lo fiado es el resto
   const singlePayment = payments.length === 1;
@@ -258,11 +382,15 @@ const PosPage = () => {
   /* ---------- Revisión antes de cobrar (el servidor vuelve a revisar todo) ---------- */
   // Celulares (2026-11-24): con un IMEI en la venta (también un regalo de oferta), el cliente es obligatorio
   const phones = countPhones([...lines.flatMap((line) => line.units), ...Object.values(giftChoices).flatMap((choice) => choice?.units ?? [])]);
-  const needsCustomer = phones > 0 && !customer;
+  const claroNeedsCustomer = claroLines.some((line) => line.concept !== "recarga");
+  const needsCustomer = (phones > 0 || claroNeedsCustomer) && !customer;
 
+  const parkedCount = parked ? parked.lines.length + parked.claroLines.length : 0;
   const problems = [];
-  if (lines.length === 0) problems.push("Agrega al menos un producto.");
-  if (needsCustomer) problems.push(IMEI_NEEDS_CUSTOMER);
+  if (!session) problems.push("No hay Caja Claro abierta: abre su turno en Claro → Caja para cobrar lo de Claro.");
+  if (cartEmpty) problems.push("Agrega al menos un producto.");
+  if (phones > 0 && !customer) problems.push(IMEI_NEEDS_CUSTOMER);
+  problems.push(...claroProblems(claroLines, { customer, canDiscount }));
   lines.forEach((line) => {
     const quantity = lineQuantity(line);
     if (quantity < 1) problems.push(`${line.name}: ${line.hasSerial ? "elige los IMEI" : "escribe la cantidad"}.`);
@@ -312,6 +440,7 @@ const PosPage = () => {
 
   const resetSale = () => {
     setLines([]);
+    setClaroLines([]);
     setCustomerId("");
     setDiscount("");
     setPayments([emptyPayment()]);
@@ -347,6 +476,7 @@ const PosPage = () => {
           ...gifts.items,
         ],
         ...(canDiscount && cents(discount) > 0 && { discount: Number(discount) }),
+        ...(claroLines.length > 0 && { claroItems: claroPayload(claroLines) }),
         payments: effectivePayments
           .filter((payment) => cents(payment.amount) > 0)
           .map((payment) => ({
@@ -362,11 +492,12 @@ const PosPage = () => {
       });
       toast.success(message ?? `Venta ${sale.number} registrada.`);
       setDone({ sale, change: change > 0 ? pesos(change) : 0 });
-      rememberSession(session.id);
+      rememberSession(session.id, claroMode);
       resetSale();
       loadProducts();
       reloadReserved();
       refreshRegisters();
+      refreshClaroRegisters();
     } catch (err) {
       setError(getErrorMessage(err, "No se pudo registrar la venta. Inténtalo de nuevo."));
     } finally {
@@ -384,6 +515,10 @@ const PosPage = () => {
     ...(line.hasSerial && { unitIds: line.units.map((unit) => unit.id), serials: line.units.map((unit) => unit.serial).join(", ") }),
   }));
   const openLayaway = () => {
+    if (claroLines.length > 0) {
+      setError("Lo de Claro no se aparta: quítalo de la venta para apartar lo demás.");
+      return;
+    }
     const itemProblem = problems.find((problem) => /elige los IMEI|escribe la cantidad|solo hay|Agrega al menos/.test(problem));
     if (itemProblem) {
       setError(itemProblem);
@@ -420,7 +555,7 @@ const PosPage = () => {
       </section>
     );
   }
-  if (sessionError || !session) {
+  if (sessionError || !normalSession) {
     return (
       <section className="list-page">
         <header className="list-page__header">
@@ -473,48 +608,64 @@ const PosPage = () => {
         <div>
           <h1 className="list-page__title">Vender</h1>
           <p className="list-page__subtitle">
-            {session.branchName} · {session.registerName} · {session.userName ? `turno de ${session.userName}` : "abrió sola"}
+            {session ? `${session.branchName} · ${session.registerName} · ${session.userName ? `turno de ${session.userName}` : "abrió sola"}` : "Sin Caja Claro abierta"}
           </p>
         </div>
       </header>
 
-      <div className="list-page__card pos__context">
-        <span className="pos__context-icon" aria-hidden="true">
-          <Icon name="wallet" />
-        </span>
-        <Select
-          label="Caja"
-          options={sessionOptions(sessions)}
-          value={String(session.id)}
-          hint="El efectivo entra a esta caja."
-          onChange={(event) => {
-            const next = sessions.find((item) => String(item.id) === event.target.value);
-            // Otra sucursal: los productos y existencias cambian, el carrito empieza de nuevo
-            if (next && next.branchId !== session.branchId && lines.length > 0) {
-              resetSale();
-              toast.success("Cambiaste de sucursal: la venta empezó de nuevo.");
-            }
-            setChosenSession(next?.id ?? null);
-            if (next) rememberSession(next.id);
-          }}
-        />
-        <Select
-          label="Vendedor"
-          required
-          placeholder="Elige quién vendió"
-          options={branchSellers.map((seller) => ({ value: String(seller.id), label: seller.id === me ? `${seller.name} (tú)` : seller.name }))}
-          value={sellerId}
-          hint={branchSellers.length === 0 ? "Nadie con permiso «Vender» o «Enviar pedidos a caja» está asignado a esta sucursal." : "La venta queda a su nombre."}
-          onChange={(event) => setChosenSeller(event.target.value)}
-        />
-      </div>
+      {claroMode && !session ? (
+        <div className="list-page__card pos__context pos__context--claro-missing" role="status">
+          <span className="pos__context-icon claro-pos-missing__seal" aria-hidden="true">
+            C
+          </span>
+          <div className="claro-pos-missing">
+            <strong>No hay Caja Claro abierta{activeBranchId ? " en esta sucursal" : ""}</strong>
+            <span>Lo de Claro se cobra en su propia caja, aparte de la tienda. Puedes armar la venta y cobrarla cuando abran la Caja Claro.</span>
+          </div>
+          <Link className="pos__link-button" to="/claro/caja">
+            Abrir la Caja Claro
+          </Link>
+        </div>
+      ) : (
+        <div className={`list-page__card pos__context ${claroMode ? "pos__context--claro" : ""}`.trim()}>
+          <span className={`pos__context-icon ${claroMode ? "claro-pos-missing__seal" : ""}`.trim()} aria-hidden="true">
+            {claroMode ? "C" : <Icon name="wallet" />}
+          </span>
+          <Select
+            label={claroMode ? "Caja Claro" : "Caja"}
+            options={sessionOptions(claroMode ? claroSessions : sessions)}
+            value={String(session.id)}
+            hint={claroMode ? "Lo de Claro entra a esta caja, aparte de la tienda." : "El efectivo entra a esta caja."}
+            onChange={(event) => {
+              const next = (claroMode ? claroSessions : sessions).find((item) => String(item.id) === event.target.value);
+              // Otra sucursal: los productos y existencias cambian, el carrito empieza de nuevo
+              if (next && next.branchId !== session.branchId && !cartEmpty) {
+                resetSale();
+                toast.success("Cambiaste de sucursal: la venta empezó de nuevo.");
+              }
+              if (claroMode) setChosenClaroSession(next?.id ?? null);
+              else setChosenSession(next?.id ?? null);
+              if (next) rememberSession(next.id, claroMode);
+            }}
+          />
+          <Select
+            label="Vendedor"
+            required
+            placeholder="Elige quién vendió"
+            options={branchSellers.map((seller) => ({ value: String(seller.id), label: seller.id === me ? `${seller.name} (tú)` : seller.name }))}
+            value={sellerId}
+            hint={branchSellers.length === 0 ? "Nadie con permiso «Vender» o «Enviar pedidos a caja» está asignado a esta sucursal." : "La venta queda a su nombre."}
+            onChange={(event) => setChosenSeller(event.target.value)}
+          />
+        </div>
+      )}
 
       <ChatRequestBanner
         request={handoff.request}
         notes={handoffNotes}
         extra={
           <>
-            {handoff.request?.branch && handoff.request.branch.id !== branchId && <strong>Ojo: esta caja es de {session.branchName} y la pidió en {handoff.request.branch.name}.</strong>}
+            {handoff.request?.branch && handoff.request.branch.id !== branchId && <strong>Ojo: esta caja es de {normalSession.branchName} y la pidió en {handoff.request.branch.name}.</strong>}
             {handoff.request && !handoff.request.customer && handoff.request.given && (
               <strong>
                 No está registrado: crea el cliente {handoff.request.given.name} (CC {handoff.request.given.document}) con «Nuevo cliente».
@@ -535,12 +686,32 @@ const PosPage = () => {
             </span>
             <span className="pos__panel-text">
               <label className="pos__panel-title" htmlFor="pos-search">
-                Buscar o escanear
+                {claroMode ? "Buscar en Claro" : "Buscar o escanear"}
               </label>
-              <span className="pos__panel-subtitle">Nombre, SKU, código de barras o IMEI.</span>
+              <span className="pos__panel-subtitle">{claroMode ? "Equipos, SIM y kits Claro de esta sucursal; también líneas y recargas." : "Nombre, SKU, código de barras o IMEI."}</span>
             </span>
+            {canClaro && (
+              <button
+                type="button"
+                className={`claro-pos-button ${claroMode ? "claro-pos-button--on" : ""}`.trim()}
+                aria-pressed={claroMode}
+                onClick={toggleClaro}
+                title={claroMode ? "Volver a los productos normales" : "Buscar equipos, SIM y kits de Claro, líneas y recargas"}
+              >
+                <span className="claro-pos-button__seal" aria-hidden="true">
+                  C
+                </span>
+                Claro
+                {/* La otra venta en espera (C8: van aparte) */}
+                {parkedCount > 0 && (
+                  <span className="claro-pos-button__badge" title={claroMode ? "Venta normal en espera" : "Venta Claro en espera"}>
+                    {parkedCount}
+                  </span>
+                )}
+              </button>
+            )}
           </header>
-          <div className="pos__search-box">
+          <div className={`pos__search-box ${claroMode ? "pos__search-box--claro" : ""}`.trim()}>
             <span className="pos__scanline" aria-hidden="true" />
             <Icon name="barcode" className="pos__search-icon" />
             <input
@@ -549,7 +720,7 @@ const PosPage = () => {
               className="pos__search-input"
               autoComplete="off"
               autoFocus
-              placeholder="Nombre, SKU, código de barras o IMEI y Enter"
+              placeholder={claroMode ? "Nombre, referencia, IMEI o ICCID de Claro" : "Nombre, SKU, código de barras o IMEI y Enter"}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -559,63 +730,84 @@ const PosPage = () => {
             />
           </div>
 
-          {products.loading && <p className="pos__hint">Cargando productos…</p>}
-          {products.error && <p className="pos__error">{products.error}</p>}
-          {query.trim() && !products.loading && results.length === 0 && imeiMatches.length === 0 && (
-            <p className="pos__hint">{imeiSearching ? "Buscando el IMEI…" : "Ningún producto ni IMEI coincide."}</p>
-          )}
-          <ImeiMatches
-            matches={imeiMatches}
-            productOf={(id) => products.items.find((item) => item.id === id)}
-            inCart={(unitId) => lines.some((line) => line.units.some((unit) => unit.id === unitId))}
-            onPick={(unit, product) => addProduct(product, [unitForCart(unit)])}
-          />
+          {claroMode ? (
+            <ClaroSearch
+              query={query}
+              branchId={claroBranchId}
+              inCart={claroUnitInCart}
+              onAddUnit={addClaroUnit}
+              onAddService={(line) => {
+                addClaroLine(line);
+                searchRef.current?.focus();
+              }}
+              onResults={(items) => {
+                claroResults.current = items;
+              }}
+            />
+          ) : (
+            <>
+            {products.loading && <p className="pos__hint">Cargando productos…</p>}
+            {products.error && <p className="pos__error">{products.error}</p>}
+            {query.trim() && !products.loading && results.length === 0 && imeiMatches.length === 0 && (
+              <p className="pos__hint">{imeiSearching ? "Buscando el IMEI…" : "Ningún producto ni IMEI coincide en esta sucursal."}</p>
+            )}
+            <ImeiMatches
+              matches={imeiMatches}
+              productOf={(id) => products.items.find((item) => item.id === id)}
+              inCart={(unitId) => lines.some((line) => line.units.some((unit) => unit.id === unitId))}
+              onPick={(unit, product) => addProduct(product, [unitForCart(unit)])}
+            />
 
-          {results.length > 0 && (
-            <ul className="pos__results">
-              {results.map((product) => {
-                const stock = freeOf(product);
-                const held = reserved[product.id] ?? 0;
-                const tone = stock <= 0 ? "out" : stock <= 3 ? "low" : "ok";
-                return (
-                  <li key={product.id} style={{ "--i": Math.min(results.indexOf(product), 8) }}>
-                    <button type="button" className="pos__result" disabled={stock <= 0} onClick={() => addProduct(product)}>
-                      <span className={`pos__result-avatar ${product.hasSerial ? "pos__result-avatar--serial" : ""}`.trim()} aria-hidden="true">
-                        {product.name.trim().charAt(0).toUpperCase()}
-                      </span>
-                      <span className="pos__result-main">
-                        <span className="pos__result-name">{product.name}</span>
-                        <span className="pos__hint">
-                          {product.sku}
-                          {product.hasSerial && " · con serial"}
-                          {held > 0 && ` · ${held} ${held === 1 ? "apartada" : "apartadas"} en pedidos`}
+            {results.length > 0 && (
+              <ul className="pos__results">
+                {results.map((product) => {
+                  const stock = freeOf(product);
+                  const held = reserved[product.id] ?? 0;
+                  const tone = stock <= 0 ? "out" : stock <= 3 ? "low" : "ok";
+                  return (
+                    <li key={product.id} style={{ "--i": Math.min(results.indexOf(product), 8) }}>
+                      <button type="button" className="pos__result" disabled={stock <= 0} onClick={() => addProduct(product)}>
+                        <span className={`pos__result-avatar ${product.hasSerial ? "pos__result-avatar--serial" : ""}`.trim()} aria-hidden="true">
+                          {product.name.trim().charAt(0).toUpperCase()}
                         </span>
-                      </span>
-                      <span className="pos__result-side">
-                        <strong>{formatCurrency(product.salePrice)}</strong>
-                        {/* Precio de compra: el servidor solo lo manda con «Ver precio de costo» */}
-                        {product.costPrice !== null && <span className="pos__cost">Compra {formatCurrency(product.costPrice)}</span>}
-                        <span className={`pos__stock pos__stock--${tone}`}>{stock > 0 ? `${stock} disp.` : "Agotado"}</span>
-                      </span>
-                      <span className="pos__result-add" aria-hidden="true">
-                        <Icon name="plus" />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                        <span className="pos__result-main">
+                          <span className="pos__result-name">{product.name}</span>
+                          <span className="pos__hint">
+                            {product.sku}
+                            {product.hasSerial && " · con serial"}
+                            {held > 0 && ` · ${held} ${held === 1 ? "apartada" : "apartadas"} en pedidos`}
+                          </span>
+                        </span>
+                        <span className="pos__result-side">
+                          <strong>{formatCurrency(product.salePrice)}</strong>
+                          {/* Precio de compra: el servidor solo lo manda con «Ver precio de costo» */}
+                          {product.costPrice !== null && <span className="pos__cost">Compra {formatCurrency(product.costPrice)}</span>}
+                          <span className={`pos__stock pos__stock--${tone}`}>{stock > 0 ? `${stock} disp.` : "Agotado"}</span>
+                        </span>
+                        <span className="pos__result-add" aria-hidden="true">
+                          <Icon name="plus" />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {/* Lo que no hay aquí pero sí en otras sucursales, con «Pedir» (Pedir a otra sucursal) */}
+            {can("branch-requests.create") && branchId && <OtherBranchesStock query={query} branchId={branchId} localStock={localStock} />}
+            {!query.trim() && (
+              <div className="pos__scan-empty">
+                <span className="pos__scan-art" aria-hidden="true">
+                  <Icon name="barcode" />
+                </span>
+                <strong>Listo para vender</strong>
+                <span>Escribe para buscar o escanea el código de barras o el IMEI con el lector.</span>
+              </div>
+            )}
+        
+            </>
           )}
-          {!query.trim() && (
-            <div className="pos__scan-empty">
-              <span className="pos__scan-art" aria-hidden="true">
-                <Icon name="barcode" />
-              </span>
-              <strong>Listo para vender</strong>
-              <span>Escribe para buscar o escanea el código de barras o el IMEI con el lector.</span>
-            </div>
-          )}
-        </div>
+</div>
 
         {/* ---------- Venta ---------- */}
         <div className="list-page__card pos__sale">
@@ -625,14 +817,14 @@ const PosPage = () => {
             </span>
             <span className="pos__panel-text">
               <h2 className="pos__panel-title">Venta</h2>
-              <span className="pos__panel-subtitle">{lines.length === 0 ? "Aún no hay productos." : "Revisa cantidades y descuentos."}</span>
+              <span className="pos__panel-subtitle">{cartEmpty ? "Aún no hay productos." : "Revisa cantidades y descuentos."}</span>
             </span>
-            <span className="pos__count" key={lines.length}>
-              {lines.length}
+            <span className="pos__count" key={lines.length + claroLines.length}>
+              {lines.length + claroLines.length}
             </span>
           </header>
 
-          {lines.length === 0 ? (
+          {cartEmpty ? (
             <div className="pos__cart-empty">
               <span className="pos__cart-art" aria-hidden="true">
                 <Icon name="cart" />
@@ -716,6 +908,7 @@ const PosPage = () => {
               ))}
             </ul>
           )}
+          <ClaroCartLines lines={claroLines} startIndex={lines.length} leaving={leaving} onChange={updateClaroLine} onRemove={removeClaroLine} />
 
           {/* Regalos de las ofertas: entran solos; se cambian o se quitan */}
           <GiftLines
@@ -731,15 +924,15 @@ const PosPage = () => {
               <p className="pos__customer-alert" role="alert">
                 <Icon name="alert" />
                 <span>
-                  {phones === 1 ? "Hay un celular en la venta" : `Hay ${phones} celulares en la venta`}: elige el cliente o créalo con «Nuevo cliente».
+                  {phones === 0 ? "Lo de Claro va a nombre de un cliente" : phones === 1 ? "Hay un celular en la venta" : `Hay ${phones} celulares en la venta`}: elige el cliente o créalo con «Nuevo cliente».
                 </span>
               </p>
             )}
             {canReadCustomers ? (
               <Select
                 label="Cliente"
-                placeholder={phones > 0 ? "Elige el cliente" : "Consumidor final"}
-                required={phones > 0}
+                placeholder={phones > 0 || claroNeedsCustomer ? "Elige el cliente" : "Consumidor final"}
+                required={phones > 0 || claroNeedsCustomer}
                 options={customers.filter((item) => item.isActive).map((item) => ({ value: String(item.id), label: `${item.name}${item.document ? ` · ${item.document}` : ""}` }))}
                 value={customerId}
                 hint={customer && customer.creditLimit > 0 ? `Cupo de crédito ${formatCurrency(customer.creditLimit)} a ${customer.creditDays} días` : undefined}
@@ -922,7 +1115,7 @@ const PosPage = () => {
           )}
 
           <div className="pos__charge">
-            <Button variant="outline" onClick={resetSale} disabled={busy || lines.length === 0}>
+            <Button variant="outline" onClick={resetSale} disabled={busy || cartEmpty}>
               Cancelar venta
             </Button>
             {canLayaway && (
@@ -932,16 +1125,16 @@ const PosPage = () => {
                 className="pos__layaway-button"
                 title="El cliente abona y se le aparta: no es venta todavía y nadie más lo puede vender"
                 onClick={openLayaway}
-                disabled={busy || lines.length === 0}
+                disabled={busy || cartEmpty}
               >
                 Apartar
               </Button>
             )}
             <Button
               icon="check"
-              className={`pos__charge-button ${lines.length > 0 && !busy && pending <= 0 ? "pos__charge-button--ready" : ""}`.trim()}
+              className={`pos__charge-button ${!cartEmpty && !busy && pending <= 0 ? "pos__charge-button--ready" : ""}`.trim()}
               onClick={charge}
-              disabled={busy || lines.length === 0}
+              disabled={busy || cartEmpty}
             >
               {busy ? "Registrando…" : `Cobrar ${formatCurrency(pesos(total + surchargeTotal))}`}
             </Button>
@@ -968,6 +1161,7 @@ const PosPage = () => {
 
       <SaleDoneModal result={done} onClose={() => setDone(null)} />
 
+
       <LayawayCreateModal
         open={layawayOpen}
         cart={layawayCart}
@@ -979,6 +1173,7 @@ const PosPage = () => {
         onCreated={handleLayawayCreated}
       />
       <LayawayDetailModal layawayId={createdLayaway} onClose={() => setCreatedLayaway(null)} />
+      {claroSoon > 0 && <ClaroSoon key={claroSoon} onDone={() => setClaroSoon(0)} />}
     </section>
   );
 };

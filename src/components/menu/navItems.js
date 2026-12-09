@@ -158,6 +158,47 @@ const NAV_ITEMS = [
       { label: "Comparativo", to: "/informes/comparison?periodo=12-meses&agrupar=month", permission: "reports.comparison" },
     ],
   },
+  {
+    // Fase 66: Contabilidad PUC (Decreto 2650): una página con pestañas; todo pide «Consultar la contabilidad»
+    label: "Contabilidad",
+    icon: "ticket",
+    children: [
+      { label: "Resumen", to: "/contabilidad/resumen", permission: "accounting.read" },
+      { label: "Informes", to: "/contabilidad/libros", permission: "accounting.read" },
+      { label: "Comprobantes", to: "/contabilidad/comprobantes", permission: "accounting.read" },
+      // Fase 67: lo técnico (plan de cuentas, terceros, reglas…) queda en «Avanzado» dentro de la página
+      { label: "Ajustes avanzados", to: "/contabilidad/avanzado", permission: "accounting.configure" },
+    ],
+  },
+  {
+    // Fase 68: Inventarios Claro (equipos y SIM de Claro), aparte del inventario normal
+    label: "Claro",
+    icon: "phone",
+    children: [
+      // En tres grupos, como el menú de la página de Claro (un título solo sale si queda alguna opción debajo)
+      { heading: "Día a día" },
+      { label: "Caja Claro", to: "/claro/caja", permission: "claro.read" },
+      { label: "Ventas Claro", to: "/claro/ventas", permission: "claro.read" },
+      { label: "Inventario Claro", to: "/claro/inventario", permission: "claro.read" },
+      { label: "Entradas", to: "/claro/entradas", permission: "claro.read" },
+      { label: "Traslados", to: "/claro/traslados", permission: "claro.read" },
+      { label: "Pedidos entre sucursales", to: "/claro/pedidos", permission: "claro.read" },
+      { label: "Devoluciones y bajas", to: "/claro/devoluciones", permission: "claro.read" },
+      { heading: "Resultados" },
+      { label: "Resumen y ganancia", to: "/claro/resumen", permission: "claro.reports" },
+      { label: "Informes Claro", to: "/claro/informes", permission: "claro.reports" },
+      { label: "Metas y cierre del mes", to: "/claro/metas", permission: ["claro.reports", "claro.settle"] },
+      { label: "Comisiones de asesores", to: "/claro/asesores", permission: ["claro.reports", "claro.settle"] },
+      { label: "Liquidaciones del distribuidor", to: "/claro/liquidaciones", permission: "claro.settle" },
+      { heading: "Configuración" },
+      { label: "Productos Claro", to: "/claro/productos", permission: "claro.read" },
+      { label: "Comisiones Claro", to: "/claro/comisiones", permission: ["claro.reports", "claro.products-manage"] },
+      { label: "Incentivos de marca", to: "/claro/incentivos", permission: ["claro.reports", "claro.products-manage"] },
+      { label: "Prepago y pospago", to: "/claro/lineas", permission: ["claro.reports", "claro.products-manage"] },
+      { label: "Calculadora", to: "/claro/calculadora", permission: ["claro.reports", "claro.products-manage"] },
+      { label: "Ajustes", to: "/claro/ajustes", permission: ["claro.reports", "claro.products-manage"] },
+    ],
+  },
   // Al final y para todos: tema (claro / noche), animaciones y tamaño del texto de este equipo
   // Fase 24: NexStore, la tienda que ven los clientes (pública), a la mano de quien la administra
   { label: "NexStore", to: "/tienda", icon: "store", newTab: true, permission: ["products.update", "settings.manage"] },
