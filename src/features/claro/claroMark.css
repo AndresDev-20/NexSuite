@@ -56,3 +56,15 @@
   height: 84%;
   object-fit: contain;
 }
+
+/* El logo oficial es ancho (la palabra con sus rayos): en los tamaños grandes la ficha se ensancha */
+.claro-mark--logo.claro-mark--md,
+.claro-mark--logo.claro-mark--lg {
+  width: calc(var(--claro-mark-size) * 2.3);
+  padding: 0 calc(var(--claro-mark-size) * 0.18);
+}
+
+.claro-mark--logo.claro-mark--md img,
+.claro-mark--logo.claro-mark--lg img {
+  width: 100%;
+}

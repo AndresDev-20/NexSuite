@@ -7,8 +7,8 @@ import Modal from "../../../components/feadback/Modal/Modal";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
 import DataTable from "../../../components/tables/DataTable/DataTable";
+import { RowAction, RowActions } from "../../../components/tables/RowActions/RowActions";
 import Pagination from "../../../components/tables/Pagination/Pagination";
-import { RowAction } from "../../../components/tables/RowActions/RowActions";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency, toNumber } from "../../../utils/money";
 import { todayInColombia } from "../../../utils/dates";
@@ -264,7 +264,11 @@ const ReceiptsSection = ({ canStock, canSeeCosts }) => {
     }
     return (
       <div className={loading ? "claro-loading" : undefined} aria-busy={loading}>
-        <DataTable caption="Entradas Claro" columns={columns} rows={data.items} getRowKey={(row) => row.id} renderActions={(row) => <PrintButtons kind="receipts" id={row.id} />} />
+        <DataTable caption="Entradas Claro" columns={columns} rows={data.items} getRowKey={(row) => row.id} renderActions={(row) => (
+          <RowActions>
+            <PrintButtons compact kind="receipts" id={row.id} />
+          </RowActions>
+        )} />
         <Pagination page={data.page} pages={data.pages} total={data.total} label="entradas" disabled={loading} onChange={setPage} />
       </div>
     );

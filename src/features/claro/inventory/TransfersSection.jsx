@@ -7,6 +7,7 @@ import Modal from "../../../components/feadback/Modal/Modal";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
 import DataTable from "../../../components/tables/DataTable/DataTable";
+import { RowActions } from "../../../components/tables/RowActions/RowActions";
 import Pagination from "../../../components/tables/Pagination/Pagination";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { todayInColombia } from "../../../utils/dates";
@@ -148,7 +149,11 @@ const TransfersSection = ({ canStock }) => {
     }
     return (
       <div className={loading ? "claro-loading" : undefined} aria-busy={loading}>
-        <DataTable caption="Traslados Claro" columns={columns} rows={data.items} getRowKey={(row) => row.id} renderActions={(row) => <PrintButtons kind="transfers" id={row.id} />} />
+        <DataTable caption="Traslados Claro" columns={columns} rows={data.items} getRowKey={(row) => row.id} renderActions={(row) => (
+          <RowActions>
+            <PrintButtons compact kind="transfers" id={row.id} />
+          </RowActions>
+        )} />
         <Pagination page={data.page} pages={data.pages} total={data.total} label="traslados" disabled={loading} onChange={setPage} />
       </div>
     );

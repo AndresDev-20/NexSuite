@@ -10,7 +10,7 @@ import { claroApi, documentPath } from "../claroApi";
 import { unitCodes } from "./format";
 
 /** Imprimir el comprobante de un documento Claro en tirilla (80 mm) o en carta. kind: receipts | transfers | returns. */
-export const PrintButtons = ({ kind, id }) => {
+export const PrintButtons = ({ kind, id, compact = false }) => {
   const toast = useToast();
   const [busy, setBusy] = useState("");
   const print = async (format) => {
@@ -23,6 +23,15 @@ export const PrintButtons = ({ kind, id }) => {
       setBusy("");
     }
   };
+  // En una tabla: botones de fila pequeños, como en el resto del sistema
+  if (compact) {
+    return (
+      <>
+        <RowAction icon="printer" text={busy === "tirilla" ? "…" : "Tirilla"} label="Imprimir tirilla" disabled={Boolean(busy)} onClick={() => print("tirilla")} />
+        <RowAction icon="printer" text={busy === "carta" ? "…" : "Carta"} label="Imprimir en carta" disabled={Boolean(busy)} onClick={() => print("carta")} />
+      </>
+    );
+  }
   return (
     <div className="claro-print">
       <Button variant="outline" icon="printer" disabled={Boolean(busy)} onClick={() => print("tirilla")}>

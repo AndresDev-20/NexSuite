@@ -7,6 +7,7 @@ import Modal from "../../../components/feadback/Modal/Modal";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
 import DataTable from "../../../components/tables/DataTable/DataTable";
+import { RowActions } from "../../../components/tables/RowActions/RowActions";
 import Pagination from "../../../components/tables/Pagination/Pagination";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
@@ -159,7 +160,11 @@ const ReturnsSection = ({ canStock, canSeeCosts }) => {
     }
     return (
       <div className={loading ? "claro-loading" : undefined} aria-busy={loading}>
-        <DataTable caption="Devoluciones y bajas Claro" columns={columns} rows={data.items} getRowKey={(row) => row.id} renderActions={(row) => <PrintButtons kind="returns" id={row.id} />} />
+        <DataTable caption="Devoluciones y bajas Claro" columns={columns} rows={data.items} getRowKey={(row) => row.id} renderActions={(row) => (
+          <RowActions>
+            <PrintButtons compact kind="returns" id={row.id} />
+          </RowActions>
+        )} />
         <Pagination page={data.page} pages={data.pages} total={data.total} label="documentos" disabled={loading} onChange={setPage} />
       </div>
     );

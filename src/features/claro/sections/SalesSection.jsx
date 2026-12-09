@@ -9,6 +9,7 @@ import StateMessage from "../../../components/feadback/StateMessage/StateMessage
 import useToast from "../../../components/feadback/Toast/useToast";
 import DataTable from "../../../components/tables/DataTable/DataTable";
 import Pagination from "../../../components/tables/Pagination/Pagination";
+import { RowAction, RowActions } from "../../../components/tables/RowActions/RowActions";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import useActiveBranch from "../../branches/useActiveBranch";
@@ -298,16 +299,16 @@ const SalesSection = () => {
           getRowKey={(row) => row.id}
           renderActions={(row) =>
             canSell && row.status === "vendida" ? (
-              <div className="claro-panel__actions">
-                <Button variant="outline" icon="edit" onClick={() => setEditing(row)}>
-                  {row.legalization === "pendiente" && row.concept !== "recarga" ? "Legalizar" : "Editar"}
-                </Button>
-                {canReturn && row.unit && (
-                  <Button variant="outline" icon="arrowLeft" onClick={() => setReturning(row)}>
-                    Devolución
-                  </Button>
-                )}
-              </div>
+              <RowActions>
+                <RowAction
+                  icon="edit"
+                  tone="primary"
+                  text={row.legalization === "pendiente" && row.concept !== "recarga" ? "Legalizar" : "Editar"}
+                  label={row.legalization === "pendiente" && row.concept !== "recarga" ? `Legalizar ${row.sale?.number ?? ""}` : `Editar ${row.sale?.number ?? ""}`}
+                  onClick={() => setEditing(row)}
+                />
+                {canReturn && row.unit && <RowAction icon="undo" text="Devolver" label={`Devolución de ${row.sale?.number ?? "esta venta"}`} onClick={() => setReturning(row)} />}
+              </RowActions>
             ) : null
           }
         />

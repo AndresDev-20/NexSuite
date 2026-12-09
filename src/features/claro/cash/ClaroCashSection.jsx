@@ -5,6 +5,7 @@ import Field from "../../../components/forms/Field/Field";
 import Switch from "../../../components/forms/Switch/Switch";
 import Modal from "../../../components/feadback/Modal/Modal";
 import DataTable from "../../../components/tables/DataTable/DataTable";
+import { RowAction, RowActions } from "../../../components/tables/RowActions/RowActions";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
 import CashMovementModal from "../../cash/sessions/CashMovementModal";
@@ -495,14 +496,12 @@ const ClaroCashSection = () => {
             rows={history.data.items}
             getRowKey={(row) => row.id}
             renderActions={(row) => (
-              <div className="claro-panel__actions">
+              <RowActions>
                 {canSettle && row.status !== "cerrada" && row.id !== session?.id && (
-                  <Button variant="outline" icon="lock" onClick={() => setClosing(forModal(row))}>
-                    Cerrar
-                  </Button>
+                  <RowAction icon="lock" tone="primary" text="Cerrar" label="Cerrar este turno" onClick={() => setClosing(forModal(row))} />
                 )}
-                <PrintButtons kind={KIND} id={row.id} />
-              </div>
+                <PrintButtons compact kind={KIND} id={row.id} />
+              </RowActions>
             )}
           />
         )}
