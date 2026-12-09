@@ -201,3 +201,21 @@
     animation-duration: 1ms;
   }
 }
+/* Portátil pequeño: los botones de la fila quedan solo con su ícono (el nombre sale al pasar el mouse)
+   para que la tabla no se desborde ni aparezca la barra de desplazamiento */
+@container data-table (min-width: 880px) and (max-width: 1179px) {
+  .data-table__cell--actions .row-actions {
+    gap: 6px;
+  }
+
+  .data-table__cell--actions .row-actions__button--text {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .data-table__cell--actions .row-actions__text {
+    display: none;
+  }
+}
