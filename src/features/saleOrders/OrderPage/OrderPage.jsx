@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../../api/client";
 import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
@@ -28,11 +29,10 @@ import normalizeText from "../../../utils/normalizeText";
 import "../../../styles/listPage.css";
 import "../../sales/PosPage/pos.css";
 import "../saleOrders.css";
-import ClaroMark from "../../claro/ClaroMark";
-import ClaroSoon, { CLARO_SALES_READY } from "../../claro/pos/ClaroSoon";
-import { useClaroEnabled } from "../../claro/module/claroModule";
+import ClaroSoon from "../../claro/pos/ClaroSoon";
+import ClaroSellButton from "../../claro/pos/ClaroSellButton";
+import { useClaroEnabled, useClaroSalesEnabled } from "../../claro/module/claroModule";
 import { claroApi } from "../../claro/claroApi";
-import "../../claro/pos/claroPos.css";
 
 const MAX_RESULTS = 8;
 const REFRESH_MS = 20000;
@@ -107,6 +107,11 @@ const OrderPage = () => {
   const canDiscount = can("sales.discount");
   // Fase 68: Claro también en el pedido a caja (mientras la venta Claro no esté lista, sale el aviso «Muy pronto»)
   const claroEnabled = useClaroEnabled();
+  // «Acceso para vender» (Claro → Ajustes): cerrado, al tocar Claro sale el aviso «Muy pronto»
+  const claroSalesOpen = useClaroSalesEnabled() === true;
+  const navigate = useNavigate();
+  // Lo de Claro se cobra aparte, en la Caja Claro: con el acceso activo, el botón lleva a Vender con Claro abierto
+  const openClaro = () => (claroSalesOpen ? navigate("/ventas/vender", { state: { claro: true } }) : setClaroSoon(Date.now()));
   const canClaro = can("claro.sell") && claroEnabled === true;
   const [claroSoon, setClaroSoon] = useState(0);
 
@@ -241,7 +246,7 @@ const OrderPage = () => {
     if (canClaro && /^\d{14,22}$/.test(code)) {
       try {
         await claroApi.lookup(code, branchId);
-        if (!CLARO_SALES_READY) setClaroSoon(Date.now());
+        if (!claroSalesOpen) setClaroSoon(Date.now());
         else setError(`${code} es de Claro: se vende aparte, en la Caja Claro.`);
         return;
       } catch {
@@ -391,15 +396,12 @@ const OrderPage = () => {
               Buscar producto
             </label>
             {canClaro && (
-              <button
-                type="button"
-                className="claro-pos-button"
-                title="Pedir equipos, SIM y kits de Claro, líneas y recargas"
-                aria-label="Pedir productos Claro"
-                onClick={() => setClaroSoon(Date.now())}
-              >
-                <ClaroMark size="sm" tone="red" />
-              </button>
+              <ClaroSellButton
+                soon={!claroSalesOpen}
+                onClick={openClaro}
+                title={claroSalesOpen ? "Lo de Claro se cobra aparte, en la Caja Claro: abre Vender con Claro" : "Pedir equipos, SIM y kits de Claro, líneas y recargas"}
+                label="Venta por Claro"
+              />
             )}
           </div>
           <div className="pos__search-box">

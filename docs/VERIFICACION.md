@@ -1341,6 +1341,12 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Una venta Claro (aunque se pague con una financiera) no genera comisión por las reglas de Ventas → Comisiones.
 - [ ] El módulo Claro usa el rojo de Claro, letra limpia y botones redondeados; sale el logo oficial de Claro (bajado de claro.com.co: `public/marca/claro-logo-rojo.svg` y `claro-logo-blanco.svg`) en el encabezado, la caja, los pedidos, el buscador, el aviso «Muy pronto» y el botón Claro de Vender (rojo con el logo blanco; prendido, blanco con el logo rojo). En el celular el logo va arriba del título.
 
+### 14.87 «Venta por Claro», aviso «Muy pronto» y «Acceso para vender» (pedido 2026-12-09)
+
+- [ ] Vender y Pedido a caja: el botón dice **«Venta por [logo de Claro]»**, rojo; en la tarjeta angosta (celular) baja a su propia fila a lo ancho. Mientras la venta está cerrada lleva la etiqueta **«Pronto»**.
+- [ ] Al tocarlo con la venta cerrada sale el aviso nuevo: una persona programando `claro-ventas.js` (el código se va escribiendo), con «Inventario Claro · Listo», «Caja Claro · Listo» y «Venta por Claro · Programando…». Se cierra solo a los 5 segundos o con «Entendido».
+- [ ] Claro → Configuración → Ajustes → **«Acceso para vender»** (arriba, se guarda al tocarlo; solo quien maneja los productos Claro). Activo: en Vender, «Venta por Claro» abre la venta Claro; en Pedido a caja lleva a Vender con Claro abierto. Cerrado: vuelve el aviso, y el servidor rechaza cualquier venta Claro. Empieza cerrado.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

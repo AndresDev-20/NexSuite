@@ -8,6 +8,8 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { claroApi } from "../claroApi";
 import useLoad from "../useLoad";
 import SectionState from "./SectionState";
+import Icon from "../../../components/ui/Icon/Icon";
+import { setClaroSalesEnabled } from "../module/claroModule";
 
 /** Ajustes que Claro o el distribuidor aún no confirman (plan, sección 14): editables, nunca fijos en el código. */
 const SettingsSection = ({ canManage }) => {
@@ -38,8 +40,42 @@ const SettingsSection = ({ canManage }) => {
     }
   };
 
+  // «Acceso para vender»: se guarda apenas se toca, aparte del resto de ajustes
+  const salesOn = data.find((row) => row.key === "sales_enabled")?.value === "true";
+  const toggleSales = async (checked) => {
+    setBusy(true);
+    try {
+      await claroApi.updateSettings({ sales_enabled: checked ? "true" : "false" });
+      setClaroSalesEnabled(checked);
+      toast.success(checked ? "Listo: ya se puede vender Claro en Vender y en Pedido a caja." : "Venta Claro cerrada: al tocar Claro sale el aviso «Muy pronto».");
+      await reload({ silent: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err, "No se pudo cambiar el acceso para vender."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <form className="claro-form claro-settings" onSubmit={submit}>
+      <section className={`claro-access ${salesOn ? "claro-access--on" : ""}`.trim()} aria-label="Acceso para vender">
+        <span className="claro-access__icon" aria-hidden="true">
+          <Icon name={salesOn ? "check" : "lock"} />
+        </span>
+        <div className="claro-access__switch">
+          <Switch
+            label="Acceso para vender"
+            description={
+              salesOn
+                ? "Activo: en Vender y en Pedido a caja, «Venta por Claro» abre la venta Claro."
+                : "Cerrado: en Vender y en Pedido a caja, al tocar «Venta por Claro» sale el aviso «Muy pronto»."
+            }
+            checked={salesOn}
+            disabled={!canManage || busy}
+            onChange={toggleSales}
+          />
+        </div>
+      </section>
       <p className="claro-intro">Lo que el distribuidor o Claro todavía no han confirmado queda aquí, para cambiarlo sin tocar el sistema.</p>
       <fieldset className="claro-form__grid" disabled={!canManage || busy}>
         <Field className="claro-form__wide" label="Distribuidor de Claro" value={values.distributor_name ?? ""} onChange={set("distributor_name")} hint="Quien entrega la mercancía y liquida las comisiones." />

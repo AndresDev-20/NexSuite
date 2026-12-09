@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import api from "../../../api/client";
 import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
@@ -37,8 +37,9 @@ import { IMEI_NEEDS_CUSTOMER, countPhones } from "../sales/imeiCustomer";
 import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
 import ClaroSearch from "../../claro/pos/ClaroSearch";
 import ClaroCartLines from "../../claro/pos/ClaroCartLines";
-import ClaroSoon, { CLARO_SALES_READY } from "../../claro/pos/ClaroSoon";
-import { useClaroEnabled } from "../../claro/module/claroModule";
+import ClaroSoon from "../../claro/pos/ClaroSoon";
+import ClaroSellButton from "../../claro/pos/ClaroSellButton";
+import { useClaroEnabled, useClaroSalesEnabled } from "../../claro/module/claroModule";
 import { claroPayload, claroProblems, claroTotalCents, unitLine } from "../../claro/pos/claroCart";
 import { claroApi } from "../../claro/claroApi";
 import "../../../styles/listPage.css";
@@ -74,6 +75,8 @@ const PosPage = () => {
   // Inventarios Claro · C3 (Fase 68): lo de Claro va en la misma venta, aparte del inventario normal
   // Fase 68: solo con el módulo Claro prendido (Configuración → Datos del negocio)
   const claroEnabled = useClaroEnabled();
+  // «Acceso para vender» (Claro → Ajustes): cerrado, al tocar Claro sale el aviso «Muy pronto»
+  const claroSalesOpen = useClaroSalesEnabled() === true;
   const canClaro = can("claro.sell") && claroEnabled === true;
 
   const [products, setProducts] = useState({ items: [], loading: true, error: "" });
@@ -81,7 +84,9 @@ const PosPage = () => {
   const [lines, setLines] = useState([]);
   const [claroLines, setClaroLines] = useState([]);
   // Modo Claro: el mismo buscador busca equipos, SIM y kits de Claro (y deja agregar líneas y recargas)
-  const [claroMode, setClaroMode] = useState(false);
+  // Desde Pedido a caja («Venta por Claro» con el acceso activo) llega con la venta Claro abierta
+  const location = useLocation();
+  const [claroMode, setClaroMode] = useState(() => Boolean(location.state?.claro));
   // Mientras se activa la venta Claro, el botón muestra el aviso «Muy pronto» (5 segundos)
   const [claroSoon, setClaroSoon] = useState(0);
   const claroResults = useRef([]);
@@ -241,7 +246,7 @@ const PosPage = () => {
       try {
         await claroApi.lookup(code, claroBranchId);
         // C8: lo de Claro es una venta aparte, en la Caja Claro
-        if (!CLARO_SALES_READY) setClaroSoon(Date.now());
+        if (!claroSalesOpen) setClaroSoon(Date.now());
         else setError(`${code} es de Claro: toca «Claro» para venderlo aparte, en la Caja Claro.`);
         return;
       } catch (err) {
@@ -285,7 +290,7 @@ const PosPage = () => {
    */
   const [parked, setParked] = useState(null);
   const toggleClaro = () => {
-    if (!CLARO_SALES_READY) {
+    if (!claroSalesOpen) {
       setClaroSoon(Date.now());
       return;
     }
@@ -693,22 +698,15 @@ const PosPage = () => {
               <span className="pos__panel-subtitle">{claroMode ? "Equipos, SIM y kits Claro de esta sucursal; también líneas y recargas." : "Nombre, SKU, código de barras o IMEI."}</span>
             </span>
             {canClaro && (
-              <button
-                type="button"
-                className={`claro-pos-button ${claroMode ? "claro-pos-button--on" : ""}`.trim()}
-                aria-pressed={claroMode}
+              <ClaroSellButton
+                on={claroMode}
+                soon={!claroSalesOpen}
+                waiting={parkedCount}
+                waitingTitle={claroMode ? "Venta normal en espera" : "Venta Claro en espera"}
                 onClick={toggleClaro}
                 title={claroMode ? "Volver a los productos normales" : "Buscar equipos, SIM y kits de Claro, líneas y recargas"}
-                aria-label={claroMode ? "Claro: volver a los productos normales" : "Vender productos Claro"}
-              >
-                <ClaroMark size="sm" tone={claroMode ? "white" : "red"} />
-                {/* La otra venta en espera (C8: van aparte) */}
-                {parkedCount > 0 && (
-                  <span className="claro-pos-button__badge" title={claroMode ? "Venta normal en espera" : "Venta Claro en espera"}>
-                    {parkedCount}
-                  </span>
-                )}
-              </button>
+                label={claroMode ? "Venta por Claro: volver a los productos normales" : "Venta por Claro"}
+              />
             )}
           </header>
           <div className={`pos__search-box ${claroMode ? "pos__search-box--claro" : ""}`.trim()}>

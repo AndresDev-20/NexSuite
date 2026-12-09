@@ -1,4 +1,4 @@
-/* Aviso «Muy pronto» del botón Claro en Vender */
+/* Aviso «Muy pronto» de «Venta por Claro»: una persona programando el módulo, con el código escribiéndose */
 .claro-soon {
   position: fixed;
   inset: 0;
@@ -6,8 +6,8 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(3px);
   animation: claro-soon-fade 0.2s ease both;
 }
 
@@ -16,38 +16,260 @@
   display: grid;
   justify-items: center;
   gap: 10px;
-  width: min(380px, 100%);
-  padding: 28px 26px 22px;
-  overflow: hidden;
-  border-radius: 18px;
+  width: min(420px, 100%);
+  max-height: calc(100dvh - 40px);
+  padding: 14px 14px 22px;
+  overflow: hidden auto;
+  border-radius: 22px;
   background: var(--surface, #fff);
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 30px 70px -20px rgba(15, 23, 42, 0.45);
   text-align: center;
-  animation: claro-soon-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: claro-soon-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 
-.claro-soon__seal {
+/* ---------- Escena ---------- */
+.claro-soon__stage {
+  width: 100%;
+  padding: 10px 6px 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 80% 0%, color-mix(in srgb, var(--claro-red, #da291c) 14%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--claro-red-soft, #fdecea), color-mix(in srgb, var(--claro-red-soft, #fdecea) 30%, var(--surface, #fff)));
+}
+
+.claro-soon__scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cs-chip {
+  fill: #fff;
+  filter: drop-shadow(0 4px 6px rgba(143, 24, 15, 0.18));
+}
+
+.cs-chip__code {
+  fill: var(--claro-red, #da291c);
+  font: 800 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.claro-soon__float {
+  animation: cs-float 3s ease-in-out infinite;
+}
+
+.claro-soon__float--b {
+  animation-delay: -1.4s;
+}
+
+.cs-desk {
+  fill: #e7dedc;
+}
+
+.cs-floor {
+  fill: rgba(143, 24, 15, 0.1);
+}
+
+.cs-monitor {
+  fill: #1f1f22;
+}
+
+.cs-editor {
+  fill: #2a2a30;
+}
+
+.cs-tab {
+  fill: #a7a7b0;
+  font: 600 6px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.cs-stand,
+.cs-keyboard {
+  fill: #cdc4c2;
+}
+
+/* Cada línea se escribe una tras otra */
+.cs-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: cs-type 0.45s steps(6, end) both;
+  animation-delay: calc(0.35s + var(--row) * 0.5s);
+}
+
+.cs-tok--kw {
+  fill: #ff6b5e;
+}
+
+.cs-tok--fn {
+  fill: #8ab4f8;
+}
+
+.cs-tok--st {
+  fill: #a5d6a7;
+}
+
+.cs-tok--nu {
+  fill: #f6c177;
+}
+
+.cs-tok--tx {
+  fill: #6f6f7a;
+}
+
+.cs-cursor {
+  fill: #fff;
+  animation: cs-blink 0.9s steps(1, end) infinite 3.4s, cs-appear 0.01s linear 3.4s both;
+}
+
+.cs-mug__body {
+  fill: var(--claro-red, #da291c);
+}
+
+.cs-mug__handle {
+  fill: none;
+  stroke: var(--claro-red, #da291c);
+  stroke-width: 2.5;
+}
+
+.cs-steam {
+  fill: none;
+  stroke: rgba(143, 24, 15, 0.25);
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: cs-steam 2.4s ease-in-out infinite;
+}
+
+.cs-steam--late {
+  animation-delay: -1.2s;
+}
+
+.cs-chair {
+  fill: #d8cfcd;
+}
+
+.cs-pants {
+  fill: #2f2f38;
+}
+
+.cs-shoe {
+  fill: #18181c;
+}
+
+.cs-shirt {
+  fill: var(--claro-red, #da291c);
+}
+
+.cs-sleeve {
+  fill: none;
+  stroke: var(--claro-red-dark, #b71f14);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cs-skin {
+  fill: #e6b08a;
+}
+
+.cs-ear {
+  fill: #d49a74;
+}
+
+.cs-hair {
+  fill: #2b1d16;
+}
+
+.cs-glasses {
+  fill: rgba(255, 255, 255, 0.35);
+  stroke: #1f1f22;
+  stroke-width: 1.6;
+}
+
+/* Tecleando */
+.cs-arm {
+  animation: cs-typing 0.32s ease-in-out infinite alternate;
+}
+
+/* ---------- Lo listo y lo que falta ---------- */
+.claro-soon__steps {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 4px 0 2px;
+  padding: 0 6px;
+  list-style: none;
+}
+
+.claro-soon__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--gray-50, #f8fafc);
+  color: var(--text, #1e293b);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  animation: cs-step-in 0.35s ease both;
+  animation-delay: calc(0.25s + var(--i) * 0.45s);
+}
+
+.claro-soon__step-icon {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--claro-red), var(--claro-red-deep));
-  color: #fff;
-  font-size: 1.6rem;
-  font-weight: 800;
-  box-shadow: 0 8px 20px rgba(227, 0, 27, 0.3);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--claro-red, #da291c) 25%, transparent);
+  border-top-color: var(--claro-red, #da291c);
+  animation: cs-spin 0.8s linear infinite;
 }
 
+.claro-soon__step--done .claro-soon__step-icon {
+  border: 0;
+  background: var(--claro-red, #da291c);
+  animation: none;
+}
+
+.claro-soon__step--done .claro-soon__step-icon::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg);
+}
+
+.claro-soon__step-state {
+  margin-left: auto;
+  color: var(--text-muted, #64748b);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.claro-soon__step:not(.claro-soon__step--done) {
+  background: var(--claro-red-soft, #fdecea);
+}
+
+.claro-soon__step:not(.claro-soon__step--done) .claro-soon__step-state {
+  color: var(--claro-red-dark, #b71f14);
+}
+
+/* ---------- Texto ---------- */
 .claro-soon__title {
-  color: var(--claro-red-dark);
+  margin-top: 4px;
+  color: var(--claro-red-dark, #b71f14);
   font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .claro-soon__text {
+  max-width: 330px;
   margin: 0;
   color: var(--text, #1e293b);
   font-size: 1rem;
@@ -56,21 +278,28 @@
 }
 
 .claro-soon__close {
-  margin-top: 6px;
-  padding: 8px 20px;
-  border: 1px solid var(--border, #e2e8f0);
+  margin-top: 4px;
+  padding: 9px 24px;
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--text, #1e293b);
+  background: var(--claro-red, #da291c);
+  color: #fff;
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.88rem;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 10px 20px -12px rgba(218, 41, 28, 0.9);
+  transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .claro-soon__close:hover {
-  border-color: var(--claro-red);
-  color: var(--claro-red-dark);
+  background: var(--claro-red-dark, #b71f14);
+  transform: translateY(-1px);
+}
+
+.claro-soon__close:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--claro-red, #da291c) 45%, transparent);
+  outline-offset: 3px;
 }
 
 /* Barra que se vacía en los 5 segundos */
@@ -80,7 +309,7 @@
   bottom: 0;
   width: 100%;
   height: 4px;
-  background: linear-gradient(90deg, var(--claro-red), var(--claro-red-light));
+  background: linear-gradient(90deg, var(--claro-red, #da291c), var(--claro-red-light, #ef5a4d));
   transform-origin: left;
   animation: claro-soon-bar var(--seconds, 5s) linear both;
 }
@@ -94,7 +323,7 @@
 @keyframes claro-soon-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(14px) scale(0.96);
   }
 }
 
@@ -104,9 +333,83 @@
   }
 }
 
+@keyframes cs-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes cs-type {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cs-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes cs-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cs-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes cs-typing {
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes cs-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes cs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .claro-soon,
-  .claro-soon__card {
+  .claro-soon__card,
+  .claro-soon__float,
+  .cs-line,
+  .cs-cursor,
+  .cs-steam,
+  .cs-arm,
+  .claro-soon__step,
+  .claro-soon__step-icon {
     animation: none;
+  }
+
+  .claro-soon__bar {
+    animation-timing-function: linear;
   }
 }

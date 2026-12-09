@@ -1,0 +1,150 @@
+/* «Venta por Claro»: píldora roja de Claro con el logo blanco; prendida, blanca con el logo rojo */
+.claro-sell {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 4px 14px 4px 16px;
+  border: 0;
+  border-radius: 999px;
+  overflow: visible;
+  isolation: isolate;
+  color: #fff;
+  background: linear-gradient(135deg, var(--claro-red-light, #ef5a4d) -40%, var(--claro-red, #da291c) 45%, var(--claro-red-dark, #b71f14));
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -14px rgba(218, 41, 28, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.claro-sell:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -14px rgba(218, 41, 28, 1), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.claro-sell:active {
+  transform: translateY(0);
+}
+
+.claro-sell:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--claro-red, #da291c) 45%, transparent);
+  outline-offset: 3px;
+}
+
+/* Brillo que cruza al pasar el mouse (recortado dentro de la píldora) */
+.claro-sell__shine {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.claro-sell__shine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.6s ease;
+}
+
+.claro-sell:hover .claro-sell__shine::before {
+  left: 120%;
+}
+
+.claro-sell__text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0.95;
+}
+
+/* El logo va sin ficha: directo sobre la píldora */
+.claro-sell .claro-sell__logo {
+  --claro-mark-size: 34px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Prendida (modo Claro): blanca con borde y logo rojos */
+.claro-sell--on {
+  color: var(--claro-red, #da291c);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--claro-red, #da291c), 0 10px 22px -16px rgba(218, 41, 28, 0.9);
+}
+
+.claro-sell--on .claro-sell__shine::before {
+  background: linear-gradient(100deg, transparent, rgba(218, 41, 28, 0.1), transparent);
+}
+
+/* «Pronto»: mientras el acceso para vender está cerrado */
+.claro-sell__soon {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--claro-red, #da291c);
+  background: #fff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px color-mix(in srgb, var(--claro-red, #da291c) 30%, transparent);
+}
+
+/* La otra venta en espera */
+.claro-sell__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--gray-900, #1f1f1f);
+  font-size: 0.72rem;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claro-sell,
+  .claro-sell__shine::before {
+    transition: none;
+  }
+}
+
+/* Tarjeta angosta (celular o columna estrecha): el botón baja a su propia fila, a lo ancho, sin apretar el título */
+.pos__search,
+.order-page__search-card {
+  container: claro-sell-host / inline-size;
+}
+
+@container claro-sell-host (max-width: 420px) {
+  .pos__panel-head:has(.claro-sell),
+  .order-page__search-head:has(.claro-sell) {
+    flex-wrap: wrap;
+  }
+
+  .pos__panel-head .claro-sell,
+  .order-page__search-head .claro-sell {
+    order: 10;
+    justify-content: center;
+    width: 100%;
+    margin-left: 0;
+    padding-block: 5px;
+  }
+}

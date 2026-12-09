@@ -2002,3 +2002,76 @@
     --claro-mark-size: 44px;
   }
 }
+
+/* ========== Ajustes: «Acceso para vender» ========== */
+.claro-access {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface, #fff);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.claro-access--on {
+  border-color: color-mix(in srgb, var(--claro-red) 35%, transparent);
+  background: linear-gradient(120deg, var(--claro-red-soft), transparent 70%);
+}
+
+.claro-access__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--color-text-muted);
+  background: var(--gray-100);
+}
+
+.claro-access--on .claro-access__icon {
+  color: #fff;
+  background: var(--claro-red);
+  box-shadow: 0 8px 18px -10px rgba(218, 41, 28, 0.8);
+}
+
+.claro-access__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.claro-access__switch {
+  flex: 1;
+  min-width: 0;
+}
+
+.claro-access__switch .switch__text {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* El interruptor va directo en la tarjeta, sin su propio recuadro */
+.claro-access .switch,
+.claro-access .switch:hover,
+.claro-access .switch:has(.switch__input:checked) {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .claro-access {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .claro-access__icon {
+    width: 38px;
+    height: 38px;
+  }
+}
