@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import "./claroSoon.css";
+import ClaroMark from "../ClaroMark";
 
 /** Cambiar a true cuando la venta Claro quede activa en el punto de venta. */
 export const CLARO_SALES_READY = false;
@@ -21,9 +22,7 @@ const ClaroSoon = ({ onDone }) => {
   return (
     <div className="claro-soon" role="status" aria-live="polite" onClick={onDone}>
       <div className="claro-soon__card" onClick={(event) => event.stopPropagation()}>
-        <span className="claro-soon__seal" aria-hidden="true">
-          C
-        </span>
+        <ClaroMark size="lg" tone="red" />
         <strong className="claro-soon__title">Muy pronto</strong>
         <p className="claro-soon__text">Muy pronto estará activado el módulo de Claro para las ventas. Por favor, espera.</p>
         <span className="claro-soon__bar" style={{ "--seconds": `${SECONDS}s` }} aria-hidden="true" />

@@ -1,4 +1,5 @@
 import "./claroLoader.css";
+import ClaroMark from "./ClaroMark";
 
 /**
  * Pantalla de carga del módulo Claro: el sello rojo con ondas de señal que se expanden y tres barras de
@@ -10,7 +11,7 @@ const ClaroLoader = ({ text = "Cargando Claro…", overlay = false, compact = fa
       <span className="claro-loader__wave" />
       <span className="claro-loader__wave claro-loader__wave--2" />
       <span className="claro-loader__wave claro-loader__wave--3" />
-      <span className="claro-loader__seal">C</span>
+      <ClaroMark size="lg" />
     </div>
     <div className="claro-loader__bars" aria-hidden="true">
       <span />

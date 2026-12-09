@@ -70,7 +70,8 @@ export const claroApi = {
 
   // C8: Caja Claro (una por sucursal, con su turno)
   cashRegisters: (params) => get("/cash/registers", params),
-  createCashRegister: (idbranch) => post("/cash/registers", { idbranch }),
+  createCashRegister: (body) => post("/cash/registers", body),
+  updateCashRegister: (id, body) => put(`/cash/registers/${id}`, body),
   cashToday: () => get("/cash/today"),
   myCash: () => get("/cash/mine"),
   cashSessions: (params) => get("/cash/sessions", params),

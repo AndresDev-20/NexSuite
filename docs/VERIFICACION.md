@@ -1333,6 +1333,14 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Esas pantallas las ve quien tiene «Ver informes y ganancia Claro», «Liquidar y conciliar Claro» (metas y asesores) o «Configurar productos y comisiones Claro» (tablas y ajustes).
 - [ ] Los permisos Claro solo los tienen Administrador y Developer: asígnalos a los roles de la tienda de Carlos en Configuración → Roles.
 
+### 14.86 Módulo Claro: interruptor, horario de la Caja Claro, comisiones y colores de Claro (pedido 2026-12-08)
+
+- [ ] Configuración → Datos del negocio → **«Usar el módulo Claro»** (debajo de «Usar la bodega»). Apagado: no sale «Claro» en el menú, ni el botón Claro en Vender, ni sus permisos en los roles; entrar a /claro dice que está apagado. Al prenderlo vuelve todo con lo ya registrado. **Empieza apagado: en Carlos hay que prenderlo.**
+- [ ] Claro → Caja → «Crear la Caja Claro de …» abre un formulario: **abre a las, cierra a las, arranca con (base), Abrir sola, Se puede volver a abrir**. En cada caja, «Configurar» cambia lo mismo.
+- [ ] Con «Abrir sola», la Caja Claro abre sola a su hora con la base y a la hora de cierre deja de vender (queda por contar). Si la cierran antes y tiene «Se puede volver a abrir», quien vende la abre otra vez ese día con su base.
+- [ ] Una venta Claro (aunque se pague con una financiera) no genera comisión por las reglas de Ventas → Comisiones.
+- [ ] El módulo Claro usa el rojo de Claro, letra limpia y botones redondeados; la marca dice «Claro». Para el logo oficial: pon el archivo en `FrontEnd/public/marca/claro-logo.png` (fondo transparente) y sale solo en todo el módulo y en Vender.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

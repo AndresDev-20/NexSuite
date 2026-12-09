@@ -15,6 +15,7 @@ import SectionState from "../sections/SectionState";
 import { DoneCheck, PrintButtons } from "../inventory/shared";
 import { formatDateTime, unitCodes } from "../inventory/format";
 import "./claroRequests.css";
+import ClaroMark from "../ClaroMark";
 
 const STATUS = {
   pendiente: ["Pendiente", "claro-badge--warn"],
@@ -77,9 +78,7 @@ const NewRequestForm = ({ initial, branchName, onClose, onCreated }) => {
         </span>
       </div>
       <div className="claro-req__product">
-        <span className="claro-req__seal" aria-hidden="true">
-          C
-        </span>
+        <ClaroMark size="sm" tone="red" />
         <span className="claro-cell">
           <strong>{initial.product.name}</strong>
           <small>
@@ -255,9 +254,7 @@ const ClaroRequestsSection = ({ canStock }) => {
           return (
             <li key={request.id} className={`claro-req__card claro-req__card--${request.status}`} style={{ "--i": Math.min(index, 8) }}>
               <div className="claro-req__card-main">
-                <span className="claro-req__seal" aria-hidden="true">
-                  C
-                </span>
+                <ClaroMark size="sm" tone="red" />
                 <span className="claro-cell">
                   <strong>
                     {request.number} · {request.product?.name}

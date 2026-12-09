@@ -7,6 +7,7 @@ import { unitCodes } from "./claroCart";
 import ClaroServiceForm from "./ClaroServiceForm";
 import ClaroElsewhere from "./ClaroElsewhere";
 import usePermissions from "../../auth/usePermissions";
+import ClaroMark from "../ClaroMark";
 
 const KIND_LABELS = { equipo: "Equipo", sim: "SIM", kit: "Kit" };
 
@@ -64,9 +65,7 @@ const ClaroSearch = ({ query, branchId, inCart, onAddUnit, onAddService, onResul
             return (
               <li key={unit.id} style={{ "--i": Math.min(index, 8) }}>
                 <button type="button" className="pos__result claro-search__result" disabled={added} onClick={() => onAddUnit(unit)}>
-                  <span className="pos__result-avatar claro-search__avatar" aria-hidden="true">
-                    C
-                  </span>
+                  <ClaroMark size="sm" tone="red" />
                   <span className="pos__result-main">
                     <span className="pos__result-name">{unit.product.name}</span>
                     <span className="pos__hint">
@@ -92,9 +91,7 @@ const ClaroSearch = ({ query, branchId, inCart, onAddUnit, onAddService, onResul
 
       {!text && !service && (
         <div className="pos__scan-empty claro-search__empty">
-          <span className="pos__scan-art claro-search__art" aria-hidden="true">
-            C
-          </span>
+          <ClaroMark size="lg" tone="red" />
           <strong>Vendiendo Claro</strong>
           <span>Escribe el nombre o la referencia, o escanea el IMEI o el ICCID. Va en la misma venta y se cobra con el medio de pago que elijas.</span>
         </div>

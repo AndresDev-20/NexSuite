@@ -1066,7 +1066,7 @@
   width: var(--claro-progress, 0%);
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #d6182e, #ff4d5e);
+  background: linear-gradient(90deg, var(--claro-red), var(--claro-red-light));
   transform-origin: left center;
   animation: claro-progress-fill 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -1078,7 +1078,7 @@
 .claro-closing {
   display: grid;
   gap: 12px;
-  border-color: color-mix(in srgb, #d6182e 35%, var(--color-border));
+  border-color: color-mix(in srgb, var(--claro-red) 35%, var(--color-border));
   animation: claro-panel-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -1156,7 +1156,7 @@
 .claro-seller__lines input {
   width: 18px;
   height: 18px;
-  accent-color: #d6182e;
+  accent-color: var(--claro-red);
 }
 
 .claro-seller__dot {
@@ -1206,8 +1206,8 @@
 }
 
 .claro-source__option.is-on {
-  border-color: #d6182e;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #d6182e 18%, transparent);
+  border-color: var(--claro-red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--claro-red) 18%, transparent);
 }
 
 @keyframes claro-progress-fill {
@@ -1275,7 +1275,7 @@
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  border: 1.5px dashed color-mix(in srgb, #d6182e 45%, var(--color-border));
+  border: 1.5px dashed color-mix(in srgb, var(--claro-red) 45%, var(--color-border));
   border-radius: 12px;
   cursor: pointer;
   font-weight: 600;
@@ -1284,8 +1284,8 @@
 
 .claro-file:hover,
 .claro-file:focus-within {
-  background: color-mix(in srgb, #d6182e 6%, transparent);
-  border-color: #d6182e;
+  background: color-mix(in srgb, var(--claro-red) 6%, transparent);
+  border-color: var(--claro-red);
 }
 
 .claro-file input {
@@ -1361,8 +1361,8 @@
 
 .claro-chip.is-on {
   color: #fff;
-  background: #d6182e;
-  border-color: #d6182e;
+  background: var(--claro-red);
+  border-color: var(--claro-red);
 }
 
 .claro-settlement {
@@ -1422,7 +1422,7 @@
 }
 
 .claro-settlement__line.is-empty {
-  border-left-color: color-mix(in srgb, #d6182e 40%, transparent);
+  border-left-color: color-mix(in srgb, var(--claro-red) 40%, transparent);
 }
 
 .claro-settlement__paid {
@@ -1451,8 +1451,8 @@
 
 .claro-settlement__paid input:focus {
   outline: none;
-  border-color: #d6182e;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #d6182e 18%, transparent);
+  border-color: var(--claro-red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--claro-red) 18%, transparent);
 }
 
 .claro-settlement__paid input[aria-invalid] {
@@ -1540,9 +1540,9 @@
   padding: 20px 22px;
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(135deg, #b5102a, #e3262e 55%, #f2545b);
+  background: linear-gradient(135deg, #b5102a, #e3262e 55%, var(--claro-red-light));
   border-radius: 18px;
-  box-shadow: 0 14px 30px color-mix(in srgb, #d6182e 28%, transparent);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--claro-red) 28%, transparent);
   animation: claro-panel-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -1691,7 +1691,7 @@
   display: block;
   width: 100%;
   height: var(--size, 0%);
-  background: color-mix(in srgb, #d6182e 55%, #f2545b);
+  background: color-mix(in srgb, var(--claro-red) 55%, var(--claro-red-light));
   border-radius: 10px 10px 0 0;
   transform-origin: bottom;
   animation: claro-trend-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -1703,12 +1703,12 @@
 }
 
 .claro-trend li.is-current .claro-trend__bar {
-  background: #d6182e;
+  background: var(--claro-red);
 }
 
 .claro-trend li.is-current .claro-trend__label {
   font-weight: 700;
-  color: #d6182e;
+  color: var(--claro-red);
 }
 
 .claro-trend__label {
@@ -1814,16 +1814,16 @@
 }
 
 .claro-report-picker__item.is-on {
-  border-color: #d6182e;
+  border-color: var(--claro-red);
   box-shadow: 0 0 0 3px rgba(214, 24, 46, 0.14);
 }
 
 .claro-report-picker__item.is-on strong {
-  color: #d6182e;
+  color: var(--claro-red);
 }
 
 .claro-report-picker__item:focus-visible {
-  outline: 2px solid #d6182e;
+  outline: 2px solid var(--claro-red);
   outline-offset: 2px;
 }
 
@@ -1936,4 +1936,62 @@
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
+}
+
+/* ========== Diseño Claro (colores de la marca, letra limpia, tarjetas blancas) ========== */
+.claro-page__hero {
+  gap: 20px;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 92% -20%, rgba(255, 255, 255, 0.22), transparent 42%),
+    radial-gradient(circle at 70% 140%, rgba(0, 0, 0, 0.18), transparent 50%),
+    var(--claro-red);
+  box-shadow: 0 18px 40px -24px rgba(218, 41, 28, 0.9);
+}
+
+.claro-page__eyebrow {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.85;
+}
+
+.claro-page__title {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.claro-page__subtitle {
+  opacity: 0.92;
+}
+
+/* Tarjetas del módulo: blancas, borde fino y el rojo solo para lo importante */
+.claro-page .claro-panel,
+.claro-page .claro-req__card,
+.claro-page .claro-nav {
+  border-radius: 16px;
+}
+
+.claro-page .claro-panel__title,
+.claro-page .list-page__title:not(.claro-page__title) {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Botones redondeados, como en la página de Claro */
+.claro-page .btn,
+.claro-search .btn,
+.claro-soon .btn {
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .claro-page__hero {
+    padding: 18px;
+    gap: 14px;
+  }
 }

@@ -36,15 +36,15 @@
 
 .claro-req__tabs button.is-active,
 .claro-req__filters button.is-active {
-  background: color-mix(in srgb, #e3001b 10%, transparent);
-  color: #c40018;
+  background: color-mix(in srgb, var(--claro-red) 10%, transparent);
+  color: var(--claro-red-dark);
 }
 
 .claro-req__count {
   min-width: 20px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: #e3001b;
+  background: var(--claro-red);
   color: #fff;
   font-size: 0.72rem;
   text-align: center;
@@ -74,7 +74,7 @@
 }
 
 .claro-req__card--pendiente {
-  border-left-color: #e3001b;
+  border-left-color: var(--claro-red);
 }
 
 .claro-req__card--enviado {
@@ -109,7 +109,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #e3001b, #a30014);
+  background: linear-gradient(135deg, var(--claro-red), var(--claro-red-deep));
   color: #fff;
   font-weight: 800;
 }
@@ -152,7 +152,7 @@
 }
 
 .claro-req__arrow {
-  color: #e3001b;
+  color: var(--claro-red);
   font-size: 1.3rem;
   font-weight: 800;
 }
@@ -189,8 +189,8 @@
 }
 
 .claro-req__unit.is-chosen {
-  border-color: #e3001b;
-  background: color-mix(in srgb, #e3001b 7%, transparent);
+  border-color: var(--claro-red);
+  background: color-mix(in srgb, var(--claro-red) 7%, transparent);
 }
 
 @keyframes claro-req-in {

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import Button from "../../../components/ui/Button/Button";
+import Icon from "../../../components/ui/Icon/Icon";
 import Field from "../../../components/forms/Field/Field";
+import Switch from "../../../components/forms/Switch/Switch";
+import Modal from "../../../components/feadback/Modal/Modal";
 import DataTable from "../../../components/tables/DataTable/DataTable";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
@@ -16,6 +19,7 @@ import SectionState from "../sections/SectionState";
 import { DoneView, PrintButtons } from "../inventory/shared";
 import { formatDateTime, personName, useMyBranches } from "../inventory/format";
 import "./claroCash.css";
+import ClaroMark from "../ClaroMark";
 
 /**
  * Inventarios Claro · C8 (Fase 68): la Caja Claro. Una por sucursal, con su turno: lo de Claro se cobra aquí, aparte de
@@ -62,6 +66,70 @@ const OpenForm = ({ register, onOpen }) => {
     </form>
   );
 };
+
+/** Horario de la Caja Claro: a qué hora abre y cierra, con cuánto arranca, si abre sola y si se puede volver a abrir. */
+const ScheduleForm = ({ register, onSave, onCancel }) => {
+  const [values, setValues] = useState(() => ({
+    autoopen: register?.autoopen ?? true,
+    opentime: register?.opentime ?? "08:00",
+    closetime: register?.closetime ?? "19:00",
+    openingbase: register ? String(Number(register.openingbase ?? 0)) : "0",
+    reopenable: register?.reopenable ?? true,
+  }));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (key) => (value) => setValues((current) => ({ ...current, [key]: value }));
+  const submit = async (event) => {
+    event.preventDefault();
+    if (values.opentime >= values.closetime) return setError("La hora de cierre debe ser después de la de apertura.");
+    if (values.openingbase === "" || !Number.isFinite(Number(values.openingbase))) return setError("Escribe la base con la que arranca (puede ser 0).");
+    setBusy(true);
+    setError("");
+    try {
+      await onSave({ ...values, openingbase: Number(values.openingbase) });
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudo guardar la Caja Claro."));
+      setBusy(false);
+    }
+    return undefined;
+  };
+  return (
+    <form className="claro-form claro-cash__schedule" onSubmit={submit}>
+      <div className="claro-form__grid">
+        <Field label="Abre a las" type="time" required value={values.opentime} onChange={(event) => set("opentime")(event.target.value)} />
+        <Field label="Cierra a las" type="time" required value={values.closetime} onChange={(event) => set("closetime")(event.target.value)} />
+        <Field label="Arranca con (base)" inputMode="decimal" value={values.openingbase} onInput={sanitizeDecimal} onChange={(event) => set("openingbase")(event.target.value)} placeholder="0" />
+      </div>
+      <Switch
+        label="Abrir sola"
+        description="Cada día a la hora de apertura se abre sola con la base, y a la hora de cierre deja de vender y queda para contar."
+        checked={values.autoopen}
+        onChange={set("autoopen")}
+      />
+      <Switch
+        label="Se puede volver a abrir"
+        description="Si la cierran antes de la hora, quien vende la puede abrir otra vez el mismo día con su base."
+        checked={values.reopenable}
+        disabled={!values.autoopen}
+        onChange={set("reopenable")}
+      />
+      {error && <p className="claro-form__error">{error}</p>}
+      <div className="claro-form__actions">
+        <Button variant="outline" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" icon="check" disabled={busy}>
+          {busy ? "Guardando…" : register ? "Guardar" : "Crear Caja Claro"}
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+const scheduleText = (register) =>
+  register.autoopen
+    ? `Abre sola de ${register.opentime} a ${register.closetime} con ${formatCurrency(register.openingbase)}${register.reopenable ? " · se puede volver a abrir" : ""}`
+    : `Se abre a mano · cierra a las ${register.closetime}`;
 
 /** Lo recibido en el turno por medio de pago (efectivo, Nequi, Addi, Sistecrédito, fiado…): ventas y abonos del fiado Claro */
 const MethodBreakdown = ({ rows }) => {
@@ -252,6 +320,8 @@ const ClaroCashSection = () => {
   const [closing, setClosing] = useState(null);
   const [closed, setClosed] = useState(null);
   const [creating, setCreating] = useState("");
+  // Formulario del horario: { idbranch, label } para crear o { register } para editar
+  const [scheduling, setScheduling] = useState(null);
 
   const reloadAll = () => {
     registers.reload({ silent: true });
@@ -267,17 +337,21 @@ const ClaroCashSection = () => {
   // Sin turno el servidor responde vacío
   const session = mine.data?.id ? mine.data : null;
 
-  const create = async (idbranch) => {
-    setCreating(idbranch);
-    try {
-      await claroApi.createCashRegister(Number(idbranch));
+  const saveSchedule = async (values) => {
+    if (scheduling.register) {
+      await claroApi.updateCashRegister(scheduling.register.id, values);
+      toast.success("Caja Claro guardada.");
+    } else {
+      setCreating(scheduling.idbranch);
+      try {
+        await claroApi.createCashRegister({ idbranch: Number(scheduling.idbranch), ...values });
+      } finally {
+        setCreating("");
+      }
       toast.success("Caja Claro creada.");
-      reloadAll();
-    } catch (err) {
-      toast.error(getErrorMessage(err, "No se pudo crear la Caja Claro."));
-    } finally {
-      setCreating("");
     }
+    setScheduling(null);
+    reloadAll();
   };
   const open = async (body) => {
     await claroApi.openCash(body);
@@ -366,7 +440,7 @@ const ClaroCashSection = () => {
       {canSettle && withoutRegister.length > 0 && (
         <div className="claro-cash__create">
           {withoutRegister.map((option) => (
-            <Button key={option.value} variant="outline" icon="plus" disabled={Boolean(creating)} onClick={() => create(option.value)}>
+            <Button key={option.value} variant="outline" icon="plus" disabled={Boolean(creating)} onClick={() => setScheduling({ idbranch: option.value, label: option.label })}>
               {creating === option.value ? "Creando…" : `Crear la Caja Claro de ${option.label}`}
             </Button>
           ))}
@@ -381,12 +455,18 @@ const ClaroCashSection = () => {
         <div className="claro-cash__registers">
           {list.map((register) => (
             <article key={register.id} className="claro-panel claro-cash__register">
-              <span className="claro-cash__seal" aria-hidden="true">
-                C
-              </span>
+              <ClaroMark size="sm" tone="red" />
               <div className="claro-cash__register-body">
                 <strong>{register.name}</strong>
                 <small>{register.branch?.nameBranch}</small>
+                <span className="claro-cash__hours">
+                  <Icon name="clock" /> {scheduleText(register)}
+                  {canSettle && (
+                    <button type="button" className="claro-cash__hours-edit" onClick={() => setScheduling({ register })}>
+                      Configurar
+                    </button>
+                  )}
+                </span>
                 {register.openSession ? (
                   <p className="claro-form__note">
                     Turno abierto por {personName(register.openSession.user) || "otra persona"} desde {formatDateTime(register.openSession.openedat)}: ya se puede vender Claro en esta sucursal.
@@ -430,6 +510,15 @@ const ClaroCashSection = () => {
 
       <CashMovementModal type={moving || null} expected={session?.totals?.expected ?? null} onClose={() => setMoving("")} onSubmit={move} />
       <CloseSessionModal session={closing} onClose={() => setClosing(null)} onSubmit={close} />
+      <Modal
+        open={Boolean(scheduling)}
+        title={scheduling?.register ? `Configurar ${scheduling.register.name}` : "Crear Caja Claro"}
+        subtitle={scheduling?.register ? scheduling.register.branch?.nameBranch : scheduling?.label}
+        icon="clock"
+        onClose={() => setScheduling(null)}
+      >
+        {scheduling && <ScheduleForm register={scheduling.register ?? null} onSave={saveSchedule} onCancel={() => setScheduling(null)} />}
+      </Modal>
     </div>
   );
 };

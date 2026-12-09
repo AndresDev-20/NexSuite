@@ -1,0 +1,36 @@
+/*
+ * Colores de la marca Claro para todo el módulo (Fase 68). Un solo lugar: si cambian, se cambian aquí.
+ * Rojo Claro, blanco y gris oscuro, como su página.
+ */
+:root {
+  --claro-red: #da291c;
+  --claro-red-dark: #b71f14;
+  --claro-red-deep: #8f180f;
+  --claro-red-light: #ef5a4d;
+  --claro-red-soft: #fdecea;
+  --claro-ink: #1f1f1f;
+}
+
+:root[data-theme="dark"] {
+  --claro-red: #ef3b2d;
+  --claro-red-dark: #ff6b5e;
+  --claro-red-deep: #c62a1e;
+  --claro-red-light: #ff8a80;
+  --claro-red-soft: rgba(239, 59, 45, 0.14);
+  --claro-ink: #f3f3f3;
+}
+
+/* Dentro del módulo, los botones y acentos del sistema toman el rojo de Claro */
+:root:not([data-theme="dark"]) .claro-page,
+:root:not([data-theme="dark"]) .claro-search,
+:root:not([data-theme="dark"]) .claro-soon {
+  --red-50: #fdf0ee;
+  --red-100: #fbdcd8;
+  --red-200: #f5b8b1;
+  --red-300: #ee8f85;
+  --red-400: #e5604f;
+  --red-500: #e0392b;
+  --red-600: #da291c;
+  --red-700: #b71f14;
+  --red-800: #8f180f;
+}

@@ -44,7 +44,7 @@
   width: 56%;
   height: 56%;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, #ff5a5f, #da291c 55%, #a3121a);
+  background: radial-gradient(circle at 30% 25%, var(--claro-red-light), var(--claro-red) 55%, var(--claro-red-deep));
   color: #fff;
   font: 800 1.6rem/1 var(--font-brand, system-ui);
   box-shadow: 0 8px 22px -8px rgba(218, 41, 28, 0.75), inset 0 -3px 0 rgba(0, 0, 0, 0.15);
@@ -59,7 +59,7 @@
   position: absolute;
   inset: 22%;
   border-radius: 50%;
-  border: 2px solid #da291c;
+  border: 2px solid var(--claro-red);
   opacity: 0;
   animation: claro-wave 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
@@ -116,7 +116,7 @@
 
 @keyframes claro-bar {
   0%, 15% { background: var(--gray-200); }
-  35%, 70% { background: #da291c; }
+  35%, 70% { background: var(--claro-red); }
   100% { background: var(--gray-200); }
 }
 
@@ -126,7 +126,7 @@
 }
 
 :root[data-motion="reduced"] .claro-loader__bars span {
-  background: #da291c;
+  background: var(--claro-red);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -136,6 +136,6 @@
   }
 
   .claro-loader__bars span {
-    background: #da291c;
+    background: var(--claro-red);
   }
 }

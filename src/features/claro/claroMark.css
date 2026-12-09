@@ -1,0 +1,58 @@
+/* Marca de Claro (logo oficial cuando esté en public/marca/claro-logo.png; si no, la palabra con sus colores) */
+.claro-mark {
+  --claro-mark-size: 36px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--claro-mark-size);
+  height: var(--claro-mark-size);
+  border-radius: calc(var(--claro-mark-size) * 0.28);
+  overflow: hidden;
+  font-family: var(--font-sans, inherit);
+  line-height: 1;
+}
+
+.claro-mark--xs {
+  --claro-mark-size: 22px;
+}
+
+.claro-mark--sm {
+  --claro-mark-size: 36px;
+}
+
+.claro-mark--md {
+  --claro-mark-size: 48px;
+}
+
+.claro-mark--lg {
+  --claro-mark-size: 64px;
+}
+
+.claro-mark--red {
+  background: #da291c;
+  color: #fff;
+  box-shadow: 0 6px 16px -8px rgba(218, 41, 28, 0.7);
+}
+
+.claro-mark--white {
+  background: #fff;
+  color: #da291c;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35);
+}
+
+.claro-mark__word {
+  font-size: calc(var(--claro-mark-size) * 0.3);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Con el logo: fondo blanco para que se vea su rojo */
+.claro-mark--logo {
+  background: #fff;
+}
+
+.claro-mark--logo img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+}

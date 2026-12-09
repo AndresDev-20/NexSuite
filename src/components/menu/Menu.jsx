@@ -4,6 +4,7 @@ import usePermissions from "../../features/auth/usePermissions";
 import Icon from "../ui/Icon/Icon";
 import NAV_ITEMS from "./navItems";
 import { useWarehouseEnabled } from "../../features/inventory/warehouse/warehouseApi";
+import { useClaroEnabled } from "../../features/claro/module/claroModule";
 import "./menu.css";
 
 
@@ -78,6 +79,7 @@ const Menu = ({ onNavigate }) => {
   const { can } = usePermissions();
   // Opciones que dependen de algo que el negocio prende o apaga (la bodega, Fase 47)
   const warehouseEnabled = useWarehouseEnabled();
+  const claroEnabled = useClaroEnabled();
   const baseId = useId(); // el Menu se monta en el sidebar y en el drawer: los ids no pueden repetirse
   // Un solo grupo abierto (acordeón). Lo que abre o cierra el usuario vale mientras siga en la misma
   // página; al navegar queda abierto solo el grupo de la página actual y los demás se cierran
@@ -86,7 +88,7 @@ const Menu = ({ onNavigate }) => {
   // Deja solo lo que el usuario puede ver; un grupo sin opciones desaparece
   const items = useMemo(
     () =>
-      NAV_ITEMS.map((item) =>
+      NAV_ITEMS.filter((item) => item.feature !== "claro" || claroEnabled === true).map((item) =>
         item.children
           ? {
               ...item,
@@ -98,7 +100,7 @@ const Menu = ({ onNavigate }) => {
       ).filter((item) =>
         item.children ? item.children.some((child) => !child.heading) : can(item.permission),
       ),
-    [can, warehouseEnabled],
+    [can, warehouseEnabled, claroEnabled],
   );
 
   const isGroupActive = (item) =>

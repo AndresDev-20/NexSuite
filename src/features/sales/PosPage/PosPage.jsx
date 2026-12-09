@@ -38,10 +38,12 @@ import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, f
 import ClaroSearch from "../../claro/pos/ClaroSearch";
 import ClaroCartLines from "../../claro/pos/ClaroCartLines";
 import ClaroSoon, { CLARO_SALES_READY } from "../../claro/pos/ClaroSoon";
+import { useClaroEnabled } from "../../claro/module/claroModule";
 import { claroPayload, claroProblems, claroTotalCents, unitLine } from "../../claro/pos/claroCart";
 import { claroApi } from "../../claro/claroApi";
 import "../../../styles/listPage.css";
 import "./pos.css";
+import ClaroMark from "../../claro/ClaroMark";
 
 const MAX_RESULTS = 8;
 // Pesos con 2 decimales exactos: se calcula en centavos
@@ -70,7 +72,9 @@ const PosPage = () => {
   const showProfit = can("profits.read");
   const canReadCustomers = can("customers.read");
   // Inventarios Claro · C3 (Fase 68): lo de Claro va en la misma venta, aparte del inventario normal
-  const canClaro = can("claro.sell");
+  // Fase 68: solo con el módulo Claro prendido (Configuración → Datos del negocio)
+  const claroEnabled = useClaroEnabled();
+  const canClaro = can("claro.sell") && claroEnabled === true;
 
   const [products, setProducts] = useState({ items: [], loading: true, error: "" });
   const [query, setQuery] = useState("");
@@ -615,9 +619,7 @@ const PosPage = () => {
 
       {claroMode && !session ? (
         <div className="list-page__card pos__context pos__context--claro-missing" role="status">
-          <span className="pos__context-icon claro-pos-missing__seal" aria-hidden="true">
-            C
-          </span>
+          <ClaroMark size="sm" tone="red" />
           <div className="claro-pos-missing">
             <strong>No hay Caja Claro abierta{activeBranchId ? " en esta sucursal" : ""}</strong>
             <span>Lo de Claro se cobra en su propia caja, aparte de la tienda. Puedes armar la venta y cobrarla cuando abran la Caja Claro.</span>
@@ -629,7 +631,7 @@ const PosPage = () => {
       ) : (
         <div className={`list-page__card pos__context ${claroMode ? "pos__context--claro" : ""}`.trim()}>
           <span className={`pos__context-icon ${claroMode ? "claro-pos-missing__seal" : ""}`.trim()} aria-hidden="true">
-            {claroMode ? "C" : <Icon name="wallet" />}
+            {claroMode ? <ClaroMark size="sm" /> : <Icon name="wallet" />}
           </span>
           <Select
             label={claroMode ? "Caja Claro" : "Caja"}
@@ -698,9 +700,7 @@ const PosPage = () => {
                 onClick={toggleClaro}
                 title={claroMode ? "Volver a los productos normales" : "Buscar equipos, SIM y kits de Claro, líneas y recargas"}
               >
-                <span className="claro-pos-button__seal" aria-hidden="true">
-                  C
-                </span>
+                <ClaroMark size="xs" tone="white" />
                 Claro
                 {/* La otra venta en espera (C8: van aparte) */}
                 {parkedCount > 0 && (

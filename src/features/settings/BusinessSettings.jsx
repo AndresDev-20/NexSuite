@@ -12,6 +12,7 @@ import getErrorMessage from "../../utils/getErrorMessage";
 import { SIGNATURE, useBrand } from "../brand/brandContext";
 import LogoSettings from "./LogoSettings";
 import WarehouseSetting from "../inventory/warehouse/WarehouseSetting";
+import ClaroSetting from "../claro/module/ClaroSetting";
 
 const FIELDS = ["name", "tagline", "layawaymaxdays", "returndays", "nit", "phone", "email", "address", "city", "receiptfooter", "shopwhatsapp"];
 // WhatsApp de la tienda (Fase 24): el servidor guarda solo los dígitos, con el indicativo del país
@@ -237,6 +238,7 @@ const BusinessSettings = () => {
       </FormLayout>
       {/* Bodega (Fase 47): opcional, se guarda al tocar el interruptor (no con el formulario) */}
       <WarehouseSetting />
+      <ClaroSetting />
     </div>
   );
 };

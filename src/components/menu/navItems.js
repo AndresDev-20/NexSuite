@@ -174,6 +174,8 @@ const NAV_ITEMS = [
     // Fase 68: Inventarios Claro (equipos y SIM de Claro), aparte del inventario normal
     label: "Claro",
     icon: "phone",
+    // Solo con el módulo prendido (Configuración → Datos del negocio)
+    feature: "claro",
     children: [
       // En tres grupos, como el menú de la página de Claro (un título solo sale si queda alguna opción debajo)
       { heading: "Día a día" },

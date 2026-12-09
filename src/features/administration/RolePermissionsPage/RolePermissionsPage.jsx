@@ -10,6 +10,7 @@ import PermissionGroups from "../../../features/administration/roles/PermissionG
 import { buildPermissionGroups, groupByModule } from "../../../features/administration/roles/groupPermissions";
 import useRolePermissions from "../../../features/administration/roles/useRolePermissions";
 import { useWarehouseEnabled } from "../../../features/inventory/warehouse/warehouseApi";
+import { useClaroEnabled } from "../../claro/module/claroModule";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { getUser } from "../../../utils/session";
 import "../adminPage.css";
@@ -62,14 +63,15 @@ const RolePermissionsPage = () => {
 
   // Los permisos de la bodega solo se muestran si está activa (Fase 47)
   const warehouseEnabled = useWarehouseEnabled();
+  const claroEnabled = useClaroEnabled();
   const { groups: allGroups, missing } = useMemo(
-    () => buildPermissionGroups(permissions, "", warehouseEnabled ? [] : ["warehouse"]),
-    [permissions, warehouseEnabled]
+    () => buildPermissionGroups(permissions, "", [...(warehouseEnabled ? [] : ["warehouse"]), ...(claroEnabled ? [] : ["claro"])]),
+    [permissions, warehouseEnabled, claroEnabled]
   );
   const searching = query.trim() !== "";
   const searchGroups = useMemo(
-    () => (searching ? buildPermissionGroups(permissions, query, warehouseEnabled ? [] : ["warehouse"]).groups : []),
-    [searching, permissions, query, warehouseEnabled]
+    () => (searching ? buildPermissionGroups(permissions, query, [...(warehouseEnabled ? [] : ["warehouse"]), ...(claroEnabled ? [] : ["claro"])]).groups : []),
+    [searching, permissions, query, warehouseEnabled, claroEnabled]
   );
 
   // Un módulo por cada parte del sistema (Ventas, Caja, Inventarios…), con cuántos tiene activos

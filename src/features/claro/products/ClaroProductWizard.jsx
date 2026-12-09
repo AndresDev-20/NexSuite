@@ -21,6 +21,7 @@ import { CODES_HELP, MAX_UNITS_PER_BRANCH } from "./claroUnits";
 import "../../inventory/products/productFormModal.css";
 import "../../inventory/products/assignBranchesModal.css";
 import "./claroWizard.css";
+import ClaroMark from "../ClaroMark";
 
 const MAX_SHOWN_ERRORS = 4;
 const MODALITY_OPTIONS = Object.entries(MODALITY_LABELS).map(([value, label]) => ({ value, label }));
@@ -79,7 +80,7 @@ const ClaroPreview = ({ form, total }) => {
   const kind = KINDS.find((item) => item.value === form.kind);
   return (
     <div className="product-wizard__preview claro-wizard__preview" aria-hidden="true">
-      <span className="claro-wizard__preview-seal">C</span>
+      <ClaroMark size="md" />
       <span className="product-wizard__preview-icon claro-wizard__preview-icon">
         <Icon name={kind.icon} />
       </span>

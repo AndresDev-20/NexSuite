@@ -1,4 +1,6 @@
 import { Navigate, NavLink, useParams } from "react-router-dom";
+import StateMessage from "../../components/feadback/StateMessage/StateMessage";
+import { useClaroEnabled } from "./module/claroModule";
 import usePermissions from "../auth/usePermissions";
 import Icon from "../../components/ui/Icon/Icon";
 import ProductsSection from "./sections/ProductsSection";
@@ -21,6 +23,7 @@ import ReportsSection from "./reports/ReportsSection";
 import ClaroCashSection from "./cash/ClaroCashSection";
 import "../../styles/listPage.css";
 import "./claro.css";
+import ClaroMark from "./ClaroMark";
 
 /**
  * Inventarios Claro (Fase 68, docs/PLAN-INVENTARIOS-CLARO.md). Módulo aparte del inventario normal.
@@ -63,8 +66,18 @@ const GROUPS = [
 const ClaroPage = () => {
   const { section } = useParams();
   const { can } = usePermissions();
+  const claroEnabled = useClaroEnabled();
   const visible = SECTIONS.filter((item) => !item.permission || can(item.permission));
   const current = visible.find((item) => item.key === section);
+  // Con el módulo apagado (Configuración → Datos del negocio), Claro no existe
+  if (claroEnabled === null) return null;
+  if (claroEnabled === false) {
+    return (
+      <section className="list-page">
+        <StateMessage icon="settings" title="El módulo Claro está apagado" text="Se prende en Configuración → Datos del negocio → «Usar el módulo Claro»." />
+      </section>
+    );
+  }
   if (!current) return <Navigate to={can("claro.reports") ? "/claro/resumen" : "/claro/inventario"} replace />;
 
   const groups = GROUPS.map((group) => ({ ...group, items: group.sections.map((key) => visible.find((item) => item.key === key)).filter(Boolean) })).filter(
@@ -77,9 +90,7 @@ const ClaroPage = () => {
   return (
     <section className="list-page claro-page">
       <header className="claro-page__hero">
-        <div className="claro-page__brand" aria-hidden="true">
-          C
-        </div>
+        <ClaroMark size="lg" tone="white" />
         <div>
           <p className="claro-page__eyebrow">Módulo aparte · no se mezcla con el inventario normal</p>
           <h1 className="list-page__title claro-page__title">Inventarios Claro</h1>
