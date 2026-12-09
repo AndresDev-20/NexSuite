@@ -699,9 +699,9 @@ const PosPage = () => {
                 aria-pressed={claroMode}
                 onClick={toggleClaro}
                 title={claroMode ? "Volver a los productos normales" : "Buscar equipos, SIM y kits de Claro, líneas y recargas"}
+                aria-label={claroMode ? "Claro: volver a los productos normales" : "Vender productos Claro"}
               >
-                <ClaroMark size="xs" tone="white" />
-                Claro
+                <ClaroMark size="sm" tone={claroMode ? "white" : "red"} />
                 {/* La otra venta en espera (C8: van aparte) */}
                 {parkedCount > 0 && (
                   <span className="claro-pos-button__badge" title={claroMode ? "Venta normal en espera" : "Venta Claro en espera"}>

@@ -1990,8 +1990,15 @@
 }
 
 @media (max-width: 640px) {
+  /* En el celular el logo va arriba del título para que el texto tenga todo el ancho */
   .claro-page__hero {
+    flex-direction: column;
+    align-items: flex-start;
     padding: 18px;
-    gap: 14px;
+    gap: 12px;
+  }
+
+  .claro-page__hero .claro-mark--lg {
+    --claro-mark-size: 44px;
   }
 }

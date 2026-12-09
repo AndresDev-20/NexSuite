@@ -279,3 +279,20 @@
     animation: none;
   }
 }
+
+/* ---------- Botón Claro con el logo oficial: rojo con el logo blanco; prendido, blanco con el logo rojo ---------- */
+.claro-pos-button {
+  gap: 0;
+  padding: 5px 14px;
+  background: var(--claro-red, #da291c);
+}
+.claro-pos-button .claro-mark {
+  --claro-mark-size: 34px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.claro-pos-button--on {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--claro-red, #da291c), 0 8px 20px -12px rgba(176, 18, 39, 0.9);
+}

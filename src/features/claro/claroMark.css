@@ -1,15 +1,24 @@
-/* Marca de Claro (logo oficial cuando esté en public/marca/claro-logo.png; si no, la palabra con sus colores) */
+/* Marca de Claro: el logo oficial dentro de una ficha. El logo es ancho (la palabra con sus rayos), así que la ficha
+   es tan alta como el tamaño pedido y se ensancha lo que necesite el logo */
 .claro-mark {
   --claro-mark-size: 36px;
   flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: var(--claro-mark-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: var(--claro-mark-size);
-  border-radius: calc(var(--claro-mark-size) * 0.28);
-  overflow: hidden;
-  font-family: var(--font-sans, inherit);
+  padding: 0 calc(var(--claro-mark-size) * 0.26);
+  border-radius: calc(var(--claro-mark-size) * 0.3);
   line-height: 1;
+}
+
+.claro-mark img {
+  display: block;
+  height: calc(var(--claro-mark-size) * 0.52);
+  width: auto;
+  /* el logo tiene aire arriba (los rayos): se baja un poco para que la palabra quede centrada */
+  transform: translateY(-4%);
+  user-select: none;
 }
 
 .claro-mark--xs {
@@ -29,42 +38,18 @@
 }
 
 .claro-mark--red {
-  background: #da291c;
-  color: #fff;
+  background: var(--claro-red, #da291c);
   box-shadow: 0 6px 16px -8px rgba(218, 41, 28, 0.7);
 }
 
 .claro-mark--white {
   background: #fff;
-  color: #da291c;
   box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35);
 }
 
-.claro-mark__word {
-  font-size: calc(var(--claro-mark-size) * 0.3);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-/* Con el logo: fondo blanco para que se vea su rojo */
-.claro-mark--logo {
-  background: #fff;
-}
-
-.claro-mark--logo img {
-  width: 84%;
-  height: 84%;
-  object-fit: contain;
-}
-
-/* El logo oficial es ancho (la palabra con sus rayos): en los tamaños grandes la ficha se ensancha */
-.claro-mark--logo.claro-mark--md,
-.claro-mark--logo.claro-mark--lg {
-  width: calc(var(--claro-mark-size) * 2.3);
-  padding: 0 calc(var(--claro-mark-size) * 0.18);
-}
-
-.claro-mark--logo.claro-mark--md img,
-.claro-mark--logo.claro-mark--lg img {
-  width: 100%;
+/* En el botón Claro de Vender (ficha blanca pequeña dentro del botón) no hace falta sombra */
+.claro-mark--xs {
+  padding: 0 5px;
+  border-radius: 6px;
+  box-shadow: none;
 }

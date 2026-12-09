@@ -1339,7 +1339,7 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Claro → Caja → «Crear la Caja Claro de …» abre un formulario: **abre a las, cierra a las, arranca con (base), Abrir sola, Se puede volver a abrir**. En cada caja, «Configurar» cambia lo mismo.
 - [ ] Con «Abrir sola», la Caja Claro abre sola a su hora con la base y a la hora de cierre deja de vender (queda por contar). Si la cierran antes y tiene «Se puede volver a abrir», quien vende la abre otra vez ese día con su base.
 - [ ] Una venta Claro (aunque se pague con una financiera) no genera comisión por las reglas de Ventas → Comisiones.
-- [ ] El módulo Claro usa el rojo de Claro, letra limpia y botones redondeados; la marca dice «Claro». Para el logo oficial: pon el archivo en `FrontEnd/public/marca/claro-logo.png` (fondo transparente) y sale solo en todo el módulo y en Vender.
+- [ ] El módulo Claro usa el rojo de Claro, letra limpia y botones redondeados; sale el logo oficial de Claro (bajado de claro.com.co: `public/marca/claro-logo-rojo.svg` y `claro-logo-blanco.svg`) en el encabezado, la caja, los pedidos, el buscador, el aviso «Muy pronto» y el botón Claro de Vender (rojo con el logo blanco; prendido, blanco con el logo rojo). En el celular el logo va arriba del título.
 
 ## 15. Producción (cuando montes el VPS)
 

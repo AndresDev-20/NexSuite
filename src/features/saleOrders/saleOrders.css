@@ -505,3 +505,16 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
+
+/* Fase 68: «Buscar producto» con el botón Claro a la derecha */
+.order-page__search-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.order-page__search-head .pos__label {
+  margin: 0;
+}

@@ -28,6 +28,11 @@ import normalizeText from "../../../utils/normalizeText";
 import "../../../styles/listPage.css";
 import "../../sales/PosPage/pos.css";
 import "../saleOrders.css";
+import ClaroMark from "../../claro/ClaroMark";
+import ClaroSoon, { CLARO_SALES_READY } from "../../claro/pos/ClaroSoon";
+import { useClaroEnabled } from "../../claro/module/claroModule";
+import { claroApi } from "../../claro/claroApi";
+import "../../claro/pos/claroPos.css";
 
 const MAX_RESULTS = 8;
 const REFRESH_MS = 20000;
@@ -100,6 +105,10 @@ const OrderPage = () => {
   // Fase 43: descuento por producto y al pedido, como en Vender, solo con «Dar descuentos»
   const { can } = usePermissions();
   const canDiscount = can("sales.discount");
+  // Fase 68: Claro también en el pedido a caja (mientras la venta Claro no esté lista, sale el aviso «Muy pronto»)
+  const claroEnabled = useClaroEnabled();
+  const canClaro = can("claro.sell") && claroEnabled === true;
+  const [claroSoon, setClaroSoon] = useState(0);
 
   // Fase 16.7: la solicitud del chat llega a llenar el pedido (productos, cantidades y nota para la caja)
   const handoff = useChatRequestHandoff();
@@ -216,7 +225,7 @@ const OrderPage = () => {
     setQuery("");
   };
 
-  const handleSearchKey = (event) => {
+  const handleSearchKey = async (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     const text = query.trim();
@@ -227,6 +236,18 @@ const OrderPage = () => {
     const typed = exactUnit(imeiMatches, text) ?? (imeiMatches.length === 1 ? imeiMatches[0] : null);
     const typedProduct = typed && products.items.find((item) => item.id === typed.idproduct);
     if (typedProduct) return addProduct(typedProduct, [unitForCart(typed)]);
+    // ¿Un IMEI o ICCID de Claro? Lo de Claro va aparte
+    const code = text.replace(/\s+/g, "");
+    if (canClaro && /^\d{14,22}$/.test(code)) {
+      try {
+        await claroApi.lookup(code, branchId);
+        if (!CLARO_SALES_READY) setClaroSoon(Date.now());
+        else setError(`${code} es de Claro: se vende aparte, en la Caja Claro.`);
+        return;
+      } catch {
+        // No es de Claro: sigue el aviso de siempre
+      }
+    }
     if (text) setError(`No se encontró "${text}" en esta sucursal.`);
   };
 
@@ -365,9 +386,22 @@ const OrderPage = () => {
 
       <div className="pos__grid">
         <div className="list-page__card pos__search">
-          <label className="pos__label" htmlFor="order-search">
-            Buscar producto
-          </label>
+          <div className="order-page__search-head">
+            <label className="pos__label" htmlFor="order-search">
+              Buscar producto
+            </label>
+            {canClaro && (
+              <button
+                type="button"
+                className="claro-pos-button"
+                title="Pedir equipos, SIM y kits de Claro, líneas y recargas"
+                aria-label="Pedir productos Claro"
+                onClick={() => setClaroSoon(Date.now())}
+              >
+                <ClaroMark size="sm" tone="red" />
+              </button>
+            )}
+          </div>
           <div className="pos__search-box">
             <Icon name="search" className="pos__search-icon" />
             <input
@@ -608,6 +642,7 @@ const OrderPage = () => {
       />
 
       <SentModal order={sent} onClose={() => setSent(null)} />
+      {claroSoon > 0 && <ClaroSoon key={claroSoon} onDone={() => setClaroSoon(0)} />}
     </section>
   );
 };
