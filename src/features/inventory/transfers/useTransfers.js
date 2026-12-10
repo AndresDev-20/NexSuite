@@ -80,13 +80,23 @@ const useTransfers = () => {
     [getTransfers]
   );
 
+  /** Reparto (2026-12-10): un traslado por sucursal, todos o ninguno. Devuelve la lista creada. */
+  const createTransferBatch = useCallback(
+    async (payload) => {
+      const created = toList(await api.post(`${TRANSFERS_PATH}/batch`, payload)).map(normalizeTransfer);
+      await getTransfers(undefined, { silent: true });
+      return created;
+    },
+    [getTransfers]
+  );
+
   /** Todas las sucursales (id y nombre): el destino puede ser cualquiera. */
   const getDestinations = useCallback(
     async () => toList(await api.get(`${TRANSFERS_PATH}/branches`)).map((branch) => ({ id: branch.id, name: branch.nameBranch })),
     []
   );
 
-  return { ...result, loading, error, getTransfers, getTransfer, createTransfer, getDestinations };
+  return { ...result, loading, error, getTransfers, getTransfer, createTransfer, createTransferBatch, getDestinations };
 };
 
 export default useTransfers;

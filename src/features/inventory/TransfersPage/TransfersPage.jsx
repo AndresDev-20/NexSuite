@@ -27,7 +27,8 @@ const FILTER_KEYS = ["search", "from", "to"];
 const CLOSED_DETAIL = { open: false, id: null, transfer: null, loading: false, error: "" };
 
 const TransfersPage = () => {
-  const { items, total, page, pages, loading, error, getTransfers, getTransfer, createTransfer, getDestinations } = useTransfers();
+  const { items, total, page, pages, loading, error, getTransfers, getTransfer, createTransfer, createTransferBatch, getDestinations } =
+    useTransfers();
   const { status: branchStatus, branches, hasBranches, activeBranchId, activeBranch } = useActiveBranch();
   const toast = useToast();
   const navigate = useNavigate();
@@ -118,6 +119,16 @@ const TransfersPage = () => {
   const handleCreate = async (payload) => {
     const transfer = await createTransfer(payload);
     toast.success(`Traslado ${transfer.number}: la mercancía ya está en ${transfer.toName}.`);
+    setCreating(false);
+  };
+
+  const handleCreateBatch = async (payload) => {
+    const created = await createTransferBatch(payload);
+    toast.success(
+      `Se registraron ${created.length} ${created.length === 1 ? "traslado" : "traslados"}: ${created
+        .map((transfer) => `${transfer.number} a ${transfer.toName}`)
+        .join(", ")}.`
+    );
     setCreating(false);
   };
 
@@ -228,6 +239,7 @@ const TransfersPage = () => {
         defaultOriginId={activeBranchId ?? (branches.length === 1 ? branches[0].id : null)}
         onClose={() => setCreating(false)}
         onSubmit={handleCreate}
+        onSubmitBatch={handleCreateBatch}
       />
 
       <TransferDetailModal

@@ -350,3 +350,158 @@
   background-color: var(--gray-100);
   border-radius: 8px;
 }
+
+/* ---------- Existencias por sucursal y reparto (2026-12-10) ---------- */
+.transfer-picker__missing {
+  color: var(--danger);
+}
+
+.transfer-stock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transfer-stock__chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  color: var(--gray-700);
+  background-color: var(--gray-50);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.transfer-stock__chip strong {
+  font-size: 0.9rem;
+  color: var(--gray-900);
+}
+
+.transfer-stock__chip small {
+  font-size: 0.72rem;
+  color: var(--gray-500);
+}
+
+.transfer-stock__chip--origin {
+  border-style: dashed;
+}
+
+.transfer-stock__chip--short {
+  color: var(--danger);
+  background-color: var(--red-50);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.transfer-stock__chip--short strong {
+  color: var(--danger);
+}
+
+.transfer-stock__chip--target {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.transfer-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--gray-50);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.transfer-mode input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--red-600, var(--danger));
+}
+
+.transfer-mode span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.transfer-mode small {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
+.transfer-mode__note p {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--gray-500);
+}
+
+.transfer-line__split {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.transfer-line__split legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.transfer-line__branches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px 12px;
+}
+
+.transfer-line__branch--short .field__message {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.transfer-line__scan--split {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr;
+  gap: 10px 12px;
+  align-items: start;
+}
+
+.transfer-line__target {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.transfer-line__target select,
+.transfer-line__unit--split select {
+  min-height: 40px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  background-color: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.transfer-line__units--split {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.transfer-line__unit--split {
+  justify-content: space-between;
+  cursor: default;
+}
+
+.transfer-line__unit--split select {
+  min-height: 32px;
+  font-family: inherit;
+}
+
+@media (max-width: 560px) {
+  .transfer-line__scan--split {
+    grid-template-columns: 1fr;
+  }
+}

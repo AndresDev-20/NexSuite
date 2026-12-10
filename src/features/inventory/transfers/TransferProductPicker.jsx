@@ -14,7 +14,8 @@ const compactSerial = (value) => value.replace(/\s+/g, "").toUpperCase();
 /**
  * Buscador de «Agregar producto» del traslado (Fase 44): por nombre, SKU o código de barras entre lo que
  * hay en la sucursal de origen, y por IMEI/serial de sus unidades disponibles.
- * rows: existencias del origen ([{ productId, name, sku, barcode, hasSerial, available }]);
+ * rows: existencias del origen ([{ productId, name, sku, barcode, hasSerial, available, missing? }]); missing: a cuántas
+ * sucursales les falta (2026-12-10);
  * chosenIds: productos que ya están en el traslado (no salen en la búsqueda por nombre);
  * onPickProduct(row) agrega el producto; onPickUnit(row, serial) lo agrega (si falta) con esa unidad marcada.
  * El lector de códigos escribe el IMEI y presiona Enter: si coincide exacto, se marca esa unidad.
@@ -141,7 +142,10 @@ const TransferProductPicker = ({ fromId, rows, chosenIds, disabled, hint, onPick
                     {row.hasSerial && " · con IMEI"}
                   </small>
                 </span>
-                <span className="transfer-picker__tag">hay {row.available}</span>
+                <span className="transfer-picker__tag">
+                  hay {row.available}
+                  {row.missing > 0 && <span className="transfer-picker__missing"> · falta en {row.missing}</span>}
+                </span>
                 <Icon name="plus" />
               </button>
             </li>

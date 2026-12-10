@@ -1347,6 +1347,14 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Al tocarlo con la venta cerrada sale el aviso nuevo: una persona programando `claro-ventas.js` (el código se va escribiendo), con «Inventario Claro · Listo», «Caja Claro · Listo» y «Venta por Claro · Programando…». Se cierra solo a los 5 segundos o con «Entendido».
 - [ ] Claro → Configuración → Ajustes → **«Acceso para vender»** (arriba, se guarda al tocarlo; solo quien maneja los productos Claro). Activo: en Vender, «Venta por Claro» abre la venta Claro; en Pedido a caja lleva a Vender con Claro abierto. Cerrado: vuelve el aviso, y el servidor rechaza cualquier venta Claro. Empieza cerrado.
 
+### 14.88 Traslados: cuánto hay en cada sucursal y repartir a varias (pedido 2026-12-10)
+
+- [ ] Inventario → Traslados → Nuevo traslado, saliendo de **Bodega**: en el buscador cada producto dice **«hay N · falta en M»** (M = sucursales que no tienen o están en su mínimo).
+- [ ] Al agregar un producto salen las fichas con **cuánto hay hoy en cada sucursal**: en rojo las que no tienen o están en su mínimo, la de origen con borde punteado y la de destino resaltada. Lo ve también un usuario que solo tiene asignada Bodega.
+- [ ] Marca **«Repartir a varias sucursales»**: en un producto sin IMEI escribe cuántas van a cada sucursal (debajo dice «Hoy hay N · mín. M»); el botón cambia a **«Registrar N traslados»**.
+- [ ] En un celular con IMEI: cada IMEI tiene su lista («Se queda» o la sucursal), o elige **«Para»** y escanea; arriba dice «Van: Centro 1 · Norte 2».
+- [ ] Al registrar sale un aviso con los números (TR-…) de cada sucursal y en la lista aparece un traslado por sucursal. Si repartes más de lo que hay, no se registra ninguno y el error dice para cuál sucursal.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
