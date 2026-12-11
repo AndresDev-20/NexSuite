@@ -1363,6 +1363,15 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Configuración → Datos del negocio → **«Mostrar el recargo en la factura»** (empieza apagado). Prendido, la factura y la tirilla vuelven a mostrar el recargo aparte y el acta dice «+ 10%».
 - [ ] Cobrar un pedido a caja por financiera también deja escribir las cuotas y salen igual.
 
+### 14.90 Reportes: el detalle de un medio de pago o de un vendedor (pedido 2026-12-11)
+
+- [ ] Ventas → Reportes, «Lo que entró»: toca **Nequi** (o cualquier medio). Abre una ventana con lo que entró por Nequi (igual al valor de la fila), las ventas, la venta promedio, cómo se pagaron y lo más vendido.
+- [ ] Abajo salen las ventas: toca una y se ven sus productos con IMEI, el cliente y los pagos con referencia; «Ver la venta completa» abre la ficha de siempre (imprimir, devolver…).
+- [ ] Escribe en el buscador un número de venta, un cliente, un producto o un IMEI: filtra la lista.
+- [ ] Toca una fila de «Abonos de cartera»: salen los abonos con el cliente y lo que quedó debiendo.
+- [ ] «Por vendedor»: toca un vendedor. Salen todas sus ventas y por qué medios le pagaron.
+- [ ] Cambia el periodo (este mes) o la sucursal y vuelve a tocar: el detalle sigue esos filtros. Un vendedor sin «Consultar ventas de todos» solo ve las suyas.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

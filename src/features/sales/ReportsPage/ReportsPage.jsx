@@ -12,6 +12,7 @@ import { AnimatedNumber, AreaChart } from "../../dashboard/charts";
 import { formatDay } from "../../purchases/orders/orderOptions";
 import { downloadReport } from "../../reports/reportsApi";
 import DailyHistory from "./DailyHistory";
+import ReportDetailModal from "./ReportDetailModal";
 import SoldProducts from "./SoldProducts";
 import useToast from "../../../components/feadback/Toast/useToast";
 import getErrorMessage from "../../../utils/getErrorMessage";
@@ -168,8 +169,24 @@ const ExpensesSection = ({ expenses, index, costs }) => {
   );
 };
 
-/** Lo que entró por medio de pago (ventas y abonos de cartera). El crédito no es dinero: va aparte. */
-const MoneyIn = ({ report, branchFiltered }) => {
+/** 2026-12-11: una fila que abre el detalle (clic, Enter o espacio). */
+const clickable = (onOpen, label) => ({
+  role: "button",
+  tabIndex: 0,
+  "aria-label": label,
+  onClick: onOpen,
+  onKeyDown: (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onOpen();
+    }
+  },
+});
+
+const OpenHint = () => <span className="reports-clickable__hint">Ver detalle ›</span>;
+
+/** Lo que entró por medio de pago (ventas y abonos de cartera). El crédito no es dinero: va aparte. Cada fila abre sus ventas. */
+const MoneyIn = ({ report, branchFiltered, onOpen }) => {
   const sales = report.byMethod.filter((row) => row.method !== "credito");
   const credit = report.byMethod.find((row) => row.method === "credito");
   const salesMoney = sales.reduce((sum, row) => sum + row.amount, 0);
@@ -183,14 +200,21 @@ const MoneyIn = ({ report, branchFiltered }) => {
   );
 
   return (
-    <Section title="Lo que entró" subtitle="Por medio de pago. Solo el efectivo va a la caja." index={0}>
+    <Section title="Lo que entró" subtitle="Por medio de pago. Solo el efectivo va a la caja. Toca uno para ver sus ventas." index={0}>
       <ul className="sheet__rows">
         {sales.length === 0 && <li className="sheet__empty">No entró dinero por ventas.</li>}
         {sales.map((row, position) => (
-          <li className="sheet__row reports-rise" key={`venta-${row.method}`} style={{ "--i": position }}>
+          <li
+            className="sheet__row reports-rise reports-clickable"
+            key={`venta-${row.method}`}
+            style={{ "--i": position }}
+            {...clickable(() => onOpen({ method: row.method, label: getMethodLabel(row.method) }), `Ver las ventas pagadas con ${getMethodLabel(row.method)}`)}
+          >
             <div className="sheet__row-main">
               <span className="sheet__row-title">{getMethodLabel(row.method)}</span>
-              <span className="sheet__row-meta">Ventas · {row.count} {row.count === 1 ? "pago" : "pagos"}</span>
+              <span className="sheet__row-meta">
+                Ventas · {row.count} {row.count === 1 ? "pago" : "pagos"} <OpenHint />
+              </span>
               {bar(row.amount, position)}
             </div>
             <div className="sheet__row-side">
@@ -199,10 +223,17 @@ const MoneyIn = ({ report, branchFiltered }) => {
           </li>
         ))}
         {abonos?.byMethod.map((row, position) => (
-          <li className="sheet__row reports-rise" key={`abono-${row.method}`} style={{ "--i": sales.length + position }}>
+          <li
+            className="sheet__row reports-rise reports-clickable"
+            key={`abono-${row.method}`}
+            style={{ "--i": sales.length + position }}
+            {...clickable(() => onOpen({ method: row.method, label: getMethodLabel(row.method), kind: "abonos" }), `Ver los abonos de cartera con ${getMethodLabel(row.method)}`)}
+          >
             <div className="sheet__row-main">
               <span className="sheet__row-title">{getMethodLabel(row.method)}</span>
-              <span className="sheet__row-meta">Abonos de cartera · {row.count} {row.count === 1 ? "abono" : "abonos"}</span>
+              <span className="sheet__row-meta">
+                Abonos de cartera · {row.count} {row.count === 1 ? "abono" : "abonos"} <OpenHint />
+              </span>
               {bar(row.amount, sales.length + position, true)}
             </div>
             <div className="sheet__row-side">
@@ -241,6 +272,8 @@ const ReportsPage = () => {
   const { activeBranchId, activeBranch } = useActiveBranch();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showAllProducts, setShowAllProducts] = useState(false);
+  // 2026-12-11: el medio de pago o el vendedor que se tocó (abre la ventana con sus ventas)
+  const [detail, setDetail] = useState(null);
   const { can } = usePermissions();
   const today = todayInColombia();
 
@@ -308,6 +341,9 @@ const ReportsPage = () => {
     ],
     [costs]
   );
+
+  // Los filtros del reporte para la ventana de detalle (estables mientras no cambien)
+  const detailParams = useMemo(() => ({ from, to, ...(activeBranchId && { idbranch: activeBranchId }), ...(iduser && { iduser }) }), [from, to, activeBranchId, iduser]);
 
   // Cambiar periodo, vendedor o sucursal vuelve a animar el reporte
   const animKey = `${from}-${to}-${activeBranchId ?? "all"}-${iduser}`;
@@ -386,15 +422,20 @@ const ReportsPage = () => {
         ) : (
           <>
             <div className="reports-grid">
-              <MoneyIn report={report} branchFiltered={Boolean(activeBranchId)} />
+              <MoneyIn report={report} branchFiltered={Boolean(activeBranchId)} onOpen={setDetail} />
               {hasWarranties && <WarrantiesSection warranties={warranties} costs={costs} index={1} />}
               {hasReturns && <ReturnsSection returns={report.returns} costs={costs} index={1} />}
               {hasExpenses && <ExpensesSection expenses={report.expenses} index={2} costs={costs} />}
               {report.scope === "todas" && report.bySeller.length > 0 && (
-                <Section title="Por vendedor" subtitle="Quién vendió más primero." index={1}>
+                <Section title="Por vendedor" subtitle="Quién vendió más primero. Toca uno para ver sus ventas." index={1}>
                   <ol className="rank">
                     {report.bySeller.map((row, position) => (
-                      <li className="rank__item" key={row.id} style={{ "--i": position }}>
+                      <li
+                        className={`rank__item ${row.id ? "reports-clickable" : ""}`.trim()}
+                        key={row.id ?? "sin-vendedor"}
+                        style={{ "--i": position }}
+                        {...(row.id && clickable(() => setDetail({ iduser: row.id, name: row.name }), `Ver las ventas de ${row.name}`))}
+                      >
                         <span className="rank__avatar">{getInitials(row.name || "?")}</span>
                         <div className="rank__body">
                           <div className="rank__row">
@@ -407,7 +448,7 @@ const ReportsPage = () => {
                           <span className="rank__meta">
                             {salesLabel(row.count)}
                             {row.credit > 0 && ` · fiado ${formatCurrency(row.credit)}`}
-                            {row.profit !== null && ` · ganancia ${formatCurrency(row.profit)}`}
+                            {row.profit !== null && ` · ganancia ${formatCurrency(row.profit)}`} {row.id && <OpenHint />}
                           </span>
                         </div>
                       </li>
@@ -521,6 +562,8 @@ const ReportsPage = () => {
       </div>
 
       {renderReport()}
+
+      <ReportDetailModal target={detail} params={detailParams} periodLabel={`${periodLabel}${activeBranch ? ` · ${activeBranch.name}` : ""}`} onClose={() => setDetail(null)} />
 
     </section>
   );
