@@ -1,6 +1,6 @@
 import Field from "../../../components/forms/Field/Field";
 import { formatCurrency } from "../../../utils/money";
-import { sanitizeDecimal } from "../../../utils/validators";
+import { sanitizeDecimal, stripNonDigits } from "../../../utils/validators";
 import { paymentLabel, surchargeOf, takesSurcharge } from "./paymentMethods";
 import PaymentMethodSelect from "./PaymentMethodSelect";
 import "./installments.css";
@@ -121,6 +121,15 @@ export const financePayments = (payment, total, down) => {
 };
 
 /**
+ * 2026-12-11: número y valor de las cuotas de la financiera (opcionales). Salen en la factura junto al pago y ya
+ * llenas en el acta de financiamiento.
+ */
+export const financeInstallmentsPayload = (payment) => ({
+  ...(Number(payment?.installments) > 0 && { financeinstallments: Number(payment.installments) }),
+  ...(Number(payment?.installmentvalue) > 0 && { financeinstallmentvalue: Number(payment.installmentvalue) }),
+});
+
+/**
  * El bloque de la venta por financiera: % de recargo, cuota inicial (medio, valor, recibido o referencia), la
  * referencia de la financiera y las cuentas. methodControl: el selector del medio (para cambiarlo).
  */
@@ -148,6 +157,31 @@ export const FinancePanel = ({ payment, total, plan, down, onDownChange, onChang
           onChange={(event) => onChange({ surcharge: event.target.value })}
         />
         <Field label={`Referencia de ${name}`} autoComplete="off" maxLength={100} placeholder="Nº del crédito" value={payment.reference} onChange={(event) => onChange({ reference: event.target.value })} />
+      </div>
+
+      <div className="credit-panel__row">
+        <Field
+          label="Número de cuotas"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={3}
+          placeholder="Opcional"
+          onInput={stripNonDigits}
+          value={payment.installments ?? ""}
+          onChange={(event) => onChange({ installments: event.target.value })}
+        />
+        <Field
+          label="Valor de cada cuota"
+          prefix="$"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={12}
+          placeholder="Opcional"
+          hint="Sale en la factura y en el acta."
+          onInput={sanitizeDecimal}
+          value={payment.installmentvalue ?? ""}
+          onChange={(event) => onChange({ installmentvalue: event.target.value })}
+        />
       </div>
 
       <div className="credit-panel__step">

@@ -34,7 +34,7 @@ import LayawayDetailModal from "../layaways/LayawayDetailModal";
 import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../sales/imeiCustomer";
-import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
+import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financeInstallmentsPayload, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
 import ClaroSearch from "../../claro/pos/ClaroSearch";
 import ClaroCartLines from "../../claro/pos/ClaroCartLines";
 import ClaroSoon from "../../claro/pos/ClaroSoon";
@@ -495,7 +495,7 @@ const PosPage = () => {
             ...(payment.reference.trim() && { reference: payment.reference.trim() }),
           })),
         // Fase 54.3: el % de la financiera que se puso en la venta (el servidor lo usa de tope del recargo)
-        ...(finance && { financepercent: finance.percent }),
+        ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]) }),
         ...planPayload(plan, pesos(credit), customer?.creditDays),
         ...(notes.trim() && { notes: notes.trim() }),
       });

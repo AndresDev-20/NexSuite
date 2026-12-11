@@ -13,6 +13,7 @@ import { SIGNATURE, useBrand } from "../brand/brandContext";
 import LogoSettings from "./LogoSettings";
 import WarehouseSetting from "../inventory/warehouse/WarehouseSetting";
 import ClaroSetting from "../claro/module/ClaroSetting";
+import SurchargeSetting from "./SurchargeSetting";
 
 const FIELDS = ["name", "tagline", "layawaymaxdays", "returndays", "nit", "phone", "email", "address", "city", "receiptfooter", "shopwhatsapp"];
 // WhatsApp de la tienda (Fase 24): el servidor guarda solo los dígitos, con el indicativo del país
@@ -236,6 +237,8 @@ const BusinessSettings = () => {
           </Button>
         </FormActions>
       </FormLayout>
+      {/* 2026-12-11: el recargo de la financiera aparte o dentro del precio; se guarda al tocarlo */}
+      <SurchargeSetting enabled={state.saved?.showsurcharge} onSaved={(data) => setState((current) => ({ ...current, saved: { ...current.saved, showsurcharge: data.showsurcharge } }))} />
       {/* Bodega (Fase 47): opcional, se guarda al tocar el interruptor (no con el formulario) */}
       <WarehouseSetting />
       <ClaroSetting />

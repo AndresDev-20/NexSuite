@@ -19,7 +19,7 @@ import UnitPickerModal from "../../sales/PosPage/UnitPickerModal";
 import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../../sales/offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../../sales/sales/imeiCustomer";
-import { FinancePanel, PaymentAmountField, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
+import { FinancePanel, PaymentAmountField, financeInstallmentsPayload, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
 
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const pesos = (value) => value / 100;
@@ -225,7 +225,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
             })),
           ...(gifts.items.length > 0 && { gifts: gifts.items }),
           // Fase 65: el % de la financiera que se puso al cobrar (el servidor lo usa de tope del recargo)
-          ...(finance && { financepercent: finance.percent }),
+          ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]) }),
           ...planPayload(plan, pesos(credit), customer?.creditDays),
           ...(notes.trim() && { notes: notes.trim() }),
           ...(discountAmount > 0 && { chargediscount: pesos(discountAmount), ...(discountState.reason.trim() && { chargediscountreason: discountState.reason.trim() }) }),

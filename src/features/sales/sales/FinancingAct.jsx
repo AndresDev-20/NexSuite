@@ -105,7 +105,7 @@ const ActForm = ({ sale, act, onSaved, onClose }) => {
         </dl>
         <div className="financing-act__money">
           <div>
-            <span>Valor + recargo</span>
+            <span>Valor del producto</span>
             <strong>{formatCurrency(sale.total + sale.surcharge)}</strong>
           </div>
           <div>

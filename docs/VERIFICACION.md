@@ -1355,6 +1355,14 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] En un celular con IMEI: cada IMEI tiene su lista («Se queda» o la sucursal), o elige **«Para»** y escanea; arriba dice «Van: Centro 1 · Norte 2».
 - [ ] Al registrar sale un aviso con los números (TR-…) de cada sucursal y en la lista aparece un traslado por sucursal. Si repartes más de lo que hay, no se registra ninguno y el error dice para cuál sucursal.
 
+### 14.89 Factura por financiera: el recargo dentro del precio y las cuotas (pedido 2026-12-11)
+
+- [ ] Vende un celular por Addi con cuota inicial: en el panel de la financiera escribe **Número de cuotas** y **Valor de cada cuota**.
+- [ ] Imprime la carta: VLR. UNIT. y VLR. TOTAL dicen el precio con el recargo (ej. $1.271.200), no sale «Recargo Addi (12 %)» ni «Incluye recargo», y en PAGO dice «Addi: $971.200 · 12 cuotas de $80.933». La tirilla igual.
+- [ ] Acta de financiamiento: dice «VALOR DEL PRODUCTO» (sin «+ 10%») con el mismo valor, y el número y valor de las cuotas ya vienen llenos.
+- [ ] Configuración → Datos del negocio → **«Mostrar el recargo en la factura»** (empieza apagado). Prendido, la factura y la tirilla vuelven a mostrar el recargo aparte y el acta dice «+ 10%».
+- [ ] Cobrar un pedido a caja por financiera también deja escribir las cuotas y salen igual.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
