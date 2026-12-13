@@ -14,10 +14,22 @@ import "./customerFormModal.css";
 
 const MAX_CREDIT_DAYS = 365;
 
+/**
+ * 2026-12-13: nombres y apellidos van aparte en el formulario y se guardan juntos en «name». Al editar se parte el
+ * nombre guardado: con 3 o más palabras, las 2 últimas son los apellidos (en Colombia se usan los dos); con 2, la última.
+ */
+const splitName = (name) => {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  const cut = words.length >= 3 ? words.length - 2 : words.length === 2 ? 1 : words.length;
+  return { firstnames: words.slice(0, cut).join(" "), lastnames: words.slice(cut).join(" ") };
+};
+
 const toFormValues = (customer) => ({
   name: customer?.name ?? "",
+  ...splitName(customer?.name),
   phone: customer?.phone ?? "",
-  typeidentification: customer?.typeidentification ?? "",
+  // Al crear arranca en CC (lo más común); al editar, el que tenga
+  typeidentification: customer ? (customer.typeidentification ?? "") : "CC",
   document: customer?.document ?? "",
   email: customer?.email ?? "",
   address: customer?.address ?? "",
@@ -33,7 +45,9 @@ const toFormValues = (customer) => ({
  * permiso "Asignar cupo de crédito" (el servidor los rechaza sin él).
  */
 const buildPayload = (values, isEdit, canCredit) => {
-  const payload = { name: values.name.trim() };
+  const isNit = values.typeidentification === NIT_TYPE;
+  const fullName = `${values.firstnames.trim()} ${values.lastnames.trim()}`.replace(/\s+/g, " ").trim();
+  const payload = { name: isNit ? values.name.trim() : fullName };
 
   const optional = (key, value) => {
     if (value || isEdit) payload[key] = value || null;
@@ -77,11 +91,14 @@ const CustomerForm = ({ customer, canCredit, busy, onCancel, onSubmit }) => {
 
   /* El backend vuelve a validar: esto es solo para dar respuesta rápida. */
   const rules = {
-    name: { validate: (value) => value.trim().length >= 2 || "Escribe el nombre (mínimo 2 letras)." },
+    // Con NIT: la razón social; si no, nombres y apellidos (los cuatro datos obligatorios: 2026-12-13)
+    name: { validate: (value, values) => values.typeidentification !== NIT_TYPE || value.trim().length >= 2 || "Escribe la razón social." },
+    firstnames: { validate: (value, values) => values.typeidentification === NIT_TYPE || value.trim().length >= 2 || "Escribe los nombres." },
+    lastnames: { validate: (value, values) => values.typeidentification === NIT_TYPE || value.trim().length >= 2 || "Escribe los apellidos." },
     phone: {
-      validate: (value, values) => {
+      validate: (value) => {
         const text = value.trim();
-        if (!text) return Number(values.creditlimit || 0) > 0 && canCredit ? "Para darle cupo necesita teléfono." : true;
+        if (!text) return "Escribe el teléfono.";
         return PHONE_PATTERN.test(text) || "Escribe un teléfono válido.";
       },
     },
@@ -90,14 +107,13 @@ const CustomerForm = ({ customer, canCredit, busy, onCancel, onSubmit }) => {
         const current = DOCUMENT_RULES[values.typeidentification];
         if (!current) return true;
         const text = normalizeDocument(value);
-        if (!text) return "Escribe el número o quita el tipo de documento.";
+        if (!text) return "Escribe el número de documento.";
         return current.pattern.test(text) || current.hint;
       },
     },
     typeidentification: {
       // Debe devolver true (no el valor): cualquier texto se toma como mensaje de error
-      validate: (value, values) =>
-        Boolean(value) || !(canCredit && Number(values.creditlimit || 0) > 0) || "Para darle cupo necesita documento.",
+      validate: (value) => Boolean(value) || "Elige el tipo de documento.",
     },
     email: { validate: (value) => !value.trim() || EMAIL_PATTERN.test(value.trim()) || "Escribe un correo válido." },
     creditlimit: { validate: (value) => !value || Number(value) >= 0 || "Escribe un cupo válido." },
@@ -123,36 +139,13 @@ const CustomerForm = ({ customer, canCredit, busy, onCancel, onSubmit }) => {
 
   return (
     <FormLayout onSubmit={submit} error={serverError}>
-      <FormSection icon="users" title="Datos del cliente" description="Para atender rápido basta el nombre.">
-        <div className="customer-form__row">
-          <Field
-            label="Nombre o razón social"
-            required
-            autoComplete="off"
-            maxLength={100}
-            data-autofocus
-            error={errors.name?.message}
-            {...register("name", rules.name)}
-          />
-          <Field
-            label="Teléfono"
-            required={hasCredit}
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            maxLength={20}
-            error={errors.phone?.message}
-            {...register("phone", rules.phone)}
-          />
-        </div>
-
+      <FormSection icon="users" title="Datos del cliente" description="Nombres, apellidos, documento y teléfono son obligatorios.">
         <div className="customer-form__row customer-form__row--identification">
           <Select
             label="Tipo de documento"
-            required={hasCredit}
-            placeholder="Sin documento"
+            required
+            placeholder="Elige el tipo"
             options={IDENTIFICATION_TYPES}
-            hint={hasCredit ? undefined : "Opcional: para atender rápido basta el nombre."}
             error={errors.typeidentification?.message}
             {...register("typeidentification", rules.typeidentification)}
           />
@@ -170,6 +163,44 @@ const CustomerForm = ({ customer, canCredit, busy, onCancel, onSubmit }) => {
           />
           {isNit && <Field label="DV" readOnly tabIndex={-1} value={dv ?? ""} placeholder="—" hint="Se calcula solo" />}
         </div>
+
+        {isNit ? (
+          <Field label="Razón social" required autoComplete="off" maxLength={100} placeholder="Ej: Distribuciones Rovira S.A.S." error={errors.name?.message} {...register("name", rules.name)} />
+        ) : (
+          <div className="customer-form__row">
+            <Field
+              label="Nombres"
+              required
+              autoComplete="off"
+              maxLength={60}
+              placeholder="Ej: Hernando"
+              data-autofocus
+              error={errors.firstnames?.message}
+              {...register("firstnames", rules.firstnames)}
+            />
+            <Field
+              label="Apellidos"
+              required
+              autoComplete="off"
+              maxLength={60}
+              placeholder="Ej: Suárez Rojas"
+              error={errors.lastnames?.message}
+              {...register("lastnames", rules.lastnames)}
+            />
+          </div>
+        )}
+
+        <Field
+          label="Teléfono"
+          required
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          maxLength={20}
+          placeholder="Ej: 313 301 2111"
+          error={errors.phone?.message}
+          {...register("phone", rules.phone)}
+        />
       </FormSection>
 
       <FormSection icon="mail" title="Contacto y ubicación" description="Opcional: para enviarle comprobantes y ubicarlo.">

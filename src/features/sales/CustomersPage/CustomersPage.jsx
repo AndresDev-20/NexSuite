@@ -130,7 +130,7 @@ const CustomersPage = () => {
 
     if (customers.length === 0) {
       return (
-        <StateMessage icon="inbox" title="Aún no hay clientes" text="Registra el primero: basta el nombre para atenderlo.">
+        <StateMessage icon="inbox" title="Aún no hay clientes" text="Registra el primero con nombres, apellidos, documento y teléfono.">
           {canCreate && (
             <Button icon="plus" onClick={openCreate}>
               Crear cliente

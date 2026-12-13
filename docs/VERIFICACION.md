@@ -1372,6 +1372,14 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] «Por vendedor»: toca un vendedor. Salen todas sus ventas y por qué medios le pagaron.
 - [ ] Cambia el periodo (este mes) o la sucursal y vuelve a tocar: el detalle sigue esos filtros. Un vendedor sin «Consultar ventas de todos» solo ve las suyas.
 
+### 14.91 Clientes con nombres, apellidos, documento y teléfono (pedido 2026-12-13)
+
+- [ ] Ventas → Clientes → Nuevo cliente: sin apellidos, sin número de documento o sin teléfono no deja crearlo; dice qué falta.
+- [ ] Con todo lleno se crea y en la lista sale con nombre y apellido juntos.
+- [ ] Elige NIT: en vez de nombres y apellidos pide la razón social.
+- [ ] En Vender, «+ Nuevo cliente» pide lo mismo.
+- [ ] Edita un cliente viejo que solo tenía el primer nombre: el formulario pide completar apellidos, documento y teléfono.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
