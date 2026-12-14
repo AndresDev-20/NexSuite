@@ -6,6 +6,7 @@ import useToast from "../../../components/feadback/Toast/useToast";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { EMAIL_PATTERN } from "../../../utils/validators";
 import FinancingActButton from "./FinancingAct";
+import WarrantyFormatActions from "./WarrantyFormat";
 import { downloadReceipt, emailReceipt, printReceipt } from "./receipt";
 import "./receiptActions.css";
 
@@ -17,6 +18,7 @@ const FORMATS = [
 /**
  * Botones del comprobante de una venta: imprimir en tirilla o carta, descargar el PDF y enviarlo
  * por correo (al del cliente o al que se escriba). Sirve al terminar la venta y para reimprimir.
+ * Debajo, si la venta lleva un equipo con IMEI o serial, el formato de garantía (Fase 74).
  * sale: venta normalizada (useSales).
  */
 const ReceiptActions = ({ sale }) => {
@@ -83,6 +85,9 @@ const ReceiptActions = ({ sale }) => {
         </Button>
         <FinancingActButton sale={sale} />
       </div>
+
+      {/* Fase 74: el formato de garantía (carta) de las ventas con un equipo con IMEI o serial */}
+      <WarrantyFormatActions sale={sale} />
 
       {mailing && (
         <form className="receipt-actions__mail" onSubmit={send} noValidate>

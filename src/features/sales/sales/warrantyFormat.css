@@ -1,0 +1,72 @@
+/* Formato de garantía (Fase 74): una franja dentro de la caja del comprobante, con su sello y sus dos botones.
+   Se acomoda al ancho de la caja (.receipt-actions es el contenedor). */
+.warranty-format {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--color-bg), var(--red-50));
+  border: 1px solid var(--red-200);
+  border-left: 4px solid var(--red-600);
+  border-radius: 12px;
+}
+
+.warranty-format__badge {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--red-500), var(--red-700));
+  border-radius: 10px;
+  box-shadow: 0 6px 14px -8px rgba(220, 38, 38, 0.8);
+}
+
+.warranty-format__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left; /* en «Venta registrada» todo va centrado */
+}
+
+.warranty-format__text strong {
+  font-size: 0.95rem;
+}
+
+.warranty-format__text span {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.warranty-format__buttons {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.warranty-format__buttons .btn {
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@container (min-width: 400px) {
+  .warranty-format__buttons {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+/* Ancha (detalle de la venta): todo en una línea */
+@container (min-width: 640px) {
+  .warranty-format {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .warranty-format__buttons {
+    grid-column: auto;
+    grid-template-columns: auto auto;
+  }
+}

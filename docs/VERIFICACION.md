@@ -1413,6 +1413,18 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] En Vender, «+ Nuevo cliente» pide lo mismo.
 - [ ] Edita un cliente viejo que solo tenía el primer nombre: el formulario pide completar apellidos, documento y teléfono.
 
+### 14.93 Formato de garantía al vender (pedido 2026-12-14) — sin verificar por ti
+
+- [ ] Vende un celular (con IMEI) a un cliente: en «Venta registrada», debajo de los botones del comprobante, sale «Formato de garantía» con «Imprimir garantía» y «Descargar».
+- [ ] «Imprimir garantía» abre la impresión en hoja carta, con el logo, el WhatsApp y el nombre del negocio arriba, y la franja roja.
+- [ ] El formato ya trae nombre, cédula y teléfono del cliente, vendedor, sucursal, marca/modelo, IMEI, plazo («12 meses · hasta …»), fecha de compra y número de factura.
+- [ ] El texto de condiciones, tiempos de respuesta y aceptación es el mismo del PDF modelo; la cédula y la fecha salen sobre la raya de la firma.
+- [ ] Vende solo un accesorio (sin IMEI): no aparece el bloque del formato de garantía.
+- [ ] Vende varios celulares en una venta: salen en una tabla y todo cabe en una hoja.
+- [ ] Ventas → Ventas → abre esa venta: el mismo bloque está ahí; «Descargar» baja Garantia-NÚMERO.pdf.
+- [ ] Anula la venta: el bloque desaparece.
+- [ ] En Mundo Celumovil (Armando) sale con su nombre, logo y teléfono.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

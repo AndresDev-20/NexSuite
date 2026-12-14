@@ -111,6 +111,8 @@ export const normalizeSale = (sale) => ({
     userName: item.user ? getFullName(item.user) : "",
   })),
   items: (sale.items ?? []).map(normalizeItem),
+  // Fase 74: equipos Claro con IMEI (también llevan formato de garantía)
+  claroDevices: (sale.claroItems ?? []).filter((item) => item.unit?.imei).length,
   payments: (sale.payments ?? []).map((payment) => ({
     id: payment.id,
     method: payment.method,
