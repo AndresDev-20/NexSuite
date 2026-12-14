@@ -250,16 +250,8 @@
 
 .chats__tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 0 -16px;
-  padding: 2px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-}
-
-.chats__tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .chats__tab {
@@ -271,10 +263,9 @@
   color: var(--color-text-muted);
   white-space: nowrap;
   background-color: var(--color-bg-alt);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
   cursor: pointer;
-  scroll-snap-align: start;
   transition: color 150ms ease, background-color 200ms ease, transform 150ms ease, box-shadow 200ms ease;
 }
 
