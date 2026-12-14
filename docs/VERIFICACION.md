@@ -182,6 +182,10 @@ Primero hay que aplicar la migración `chatbot-training` en cada negocio.
 - [ ] Pide «quiero comprarlo»: *sale la nota* «Con un cliente real pasaría a un vendedor» y en la bandeja *no aparece* ninguna conversación nueva.
 - [ ] Por WhatsApp real, la pregunta frecuente *se responde* como la escribiste.
 
+### 9.4 bis Cambiar las reglas a mitad de conversación (16.12)
+
+- [ ] (16.12) Escríbele al asistente, guarda un cambio en «Entrenar al asistente» y vuelve a escribirle en la misma conversación: *sigue respondiendo* (antes pasaba a un asesor con «El asistente no estuvo disponible»).
+
 ### 9.5 Cierre automático de los chats (16.10)
 
 Primero hay que aplicar la migración `chat-auto-close` en cada negocio.
