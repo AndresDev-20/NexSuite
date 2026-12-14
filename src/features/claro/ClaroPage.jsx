@@ -21,6 +21,7 @@ import SettlementsSection from "./settlement/SettlementsSection";
 import ProfitSection from "./profit/ProfitSection";
 import ReportsSection from "./reports/ReportsSection";
 import ClaroCashSection from "./cash/ClaroCashSection";
+import ClaroExpensesSection from "./expenses/ClaroExpensesSection";
 import "../../styles/listPage.css";
 import "./claro.css";
 import ClaroMark from "./ClaroMark";
@@ -48,6 +49,7 @@ const SECTIONS = [
   { key: "metas", label: "Metas y cierre", icon: "target", Component: ClosingSection, permission: ["claro.reports", "claro.settle"] },
   { key: "asesores", label: "Comisiones de asesores", icon: "users", Component: SellerCommissionsSection, permission: ["claro.reports", "claro.settle"] },
   { key: "liquidaciones", label: "Liquidaciones", icon: "receipt", Component: SettlementsSection, permission: "claro.settle" },
+  { key: "gastos", label: "Gastos Claro", icon: "wallet", Component: ClaroExpensesSection, permission: "claro.expenses" },
   { key: "productos", label: "Productos", icon: "tag", Component: ProductsSection },
   { key: "comisiones", label: "Comisiones Claro", icon: "percent", Component: RatesSection, permission: ["claro.reports", "claro.products-manage"] },
   { key: "incentivos", label: "Incentivos de marca", icon: "gift", Component: IncentivesSection, permission: ["claro.reports", "claro.products-manage"] },
@@ -59,7 +61,7 @@ const SECTIONS = [
 /** El menú en tres grupos: arriba se elige el grupo y debajo salen sus secciones. */
 const GROUPS = [
   { key: "dia", label: "Día a día", hint: "Cobrar, vender y mover equipos", icon: "store", sections: ["caja", "ventas", "inventario", "entradas", "traslados", "pedidos", "devoluciones"] },
-  { key: "resultados", label: "Resultados", hint: "Ganancia, metas y pagos", icon: "chart", sections: ["resumen", "informes", "metas", "asesores", "liquidaciones"] },
+  { key: "resultados", label: "Resultados", hint: "Ganancia, metas, pagos y gastos", icon: "chart", sections: ["resumen", "informes", "metas", "asesores", "liquidaciones", "gastos"] },
   { key: "ajustes", label: "Configuración", hint: "Productos, tarifas y ajustes", icon: "settings", sections: ["productos", "comisiones", "incentivos", "lineas", "calculadora", "ajustes"] },
 ];
 

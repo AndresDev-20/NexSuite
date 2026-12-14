@@ -18,6 +18,10 @@ import FundSourceSelect, { PaidFromName } from "../sales/sales/FundSourceSelect"
 const GENERAL = "general";
 const ELECTRONIC = ["transferencia", "nequi", "daviplata", "tarjeta"];
 // Ícono de cada medio de pago (2026-11-13)
+// Fase 68: en Gastos Claro el efectivo de caja es el de la Caja Claro
+const CLARO_METHODS = EXPENSE_METHODS.map((method) =>
+  method.value === "efectivo_caja" ? { ...method, label: "Efectivo de la Caja Claro", hint: "Sale del turno abierto de la Caja Claro" } : method
+);
 const METHOD_ICONS = { efectivo_caja: "wallet", efectivo: "home", transferencia: "refresh", nequi: "phone", daviplata: "phone", tarjeta: "key" };
 
 /**
@@ -25,7 +29,7 @@ const METHOD_ICONS = { efectivo_caja: "wallet", efectivo: "home", transferencia:
  * de pago (en efectivo: de una caja abierta o fuera de caja) y soporte. La clave del envío se crea
  * una vez por formulario: un doble clic o un reintento no lo registra dos veces.
  */
-const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdParties, fixed, busy, onCancel, onSubmit }) => {
+const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdParties, fixed, claro = false, busy, onCancel, onSubmit }) => {
   const today = todayInColombia();
   const [key] = useState(() => crypto.randomUUID());
   // Pagar el mes de un gasto fijo: el gasto ya viene lleno (se confirma el monto real y el medio)
@@ -71,8 +75,10 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
   // Fase 67 (B.1): una transferencia o la tarjeta del negocio dice de qué cuenta salió
   const withAccount = ["transferencia", "tarjeta"].includes(values.method);
   useEffect(() => {
-    if (fromRegister) getRegisters();
-  }, [fromRegister, getRegisters]);
+    // Fase 68: un gasto Claro sale de la Caja Claro
+    if (fromRegister) getRegisters({ claro });
+  }, [fromRegister, getRegisters, claro]);
+  const methods = claro ? CLARO_METHODS : EXPENSE_METHODS;
 
   // Cajas abiertas de la sucursal del gasto (uno general: cualquiera de las del usuario)
   const registerSessions = useMemo(
@@ -131,7 +137,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
   const amount = Number(values.amount) || 0;
   const categoryName = categories.find((category) => String(category.id) === values.idcategory)?.name ?? "";
   const branchName = branchOptions.find((option) => option.value === values.idbranch)?.label ?? "";
-  const methodLabel = EXPENSE_METHODS.find((method) => method.value === values.method)?.label ?? "";
+  const methodLabel = methods.find((method) => method.value === values.method)?.label ?? "";
   const sessionLabel = fromRegister ? sessionOptions(registerSessions).find((option) => option.value === chosenSession)?.label ?? "" : "";
   const paidTo = values.idthirdparty ? thirdParties.find((item) => String(item.id) === values.idthirdparty)?.companyname ?? "" : values.payee.trim();
 
@@ -189,7 +195,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
               label="Descripción"
               required
               maxLength={255}
-              placeholder="Ej: arriendo de octubre, recibo de la luz, domicilio a Ibagué"
+              placeholder={claro ? "Ej: volantes de planes, domicilio de equipos a Ibagué" : "Ej: arriendo de octubre, recibo de la luz, domicilio a Ibagué"}
               value={values.description}
               error={errors.description}
               onChange={(event) => set("description", event.target.value)}
@@ -200,7 +206,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
             <fieldset className="expense-methods">
               <legend className="expense-methods__legend">¿Cómo se pagó?</legend>
               <div className="expense-methods__grid" role="radiogroup" aria-label="Medio de pago">
-                {EXPENSE_METHODS.map((method) => (
+                {methods.map((method) => (
                   <button
                     key={method.value}
                     type="button"
@@ -231,11 +237,13 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
                 <p className="expense-form__note">Buscando cajas abiertas…</p>
               ) : registerSessions.length === 0 ? (
                 <p className="expense-form__error" role="alert">
-                  No hay cajas con turno abierto en esa sucursal: elige «Efectivo fuera de caja» o abre una caja.
+                  {claro
+                    ? "La Caja Claro de esa sucursal no tiene el turno abierto: elige «Efectivo fuera de caja» o abre la Caja Claro."
+                    : "No hay cajas con turno abierto en esa sucursal: elige «Efectivo fuera de caja» o abre una caja."}
                 </p>
               ) : (
                 <Select
-                  label="Caja de donde sale el efectivo"
+                  label={claro ? "Caja Claro de donde sale el efectivo" : "Caja de donde sale el efectivo"}
                   required
                   placeholder="Elige la caja"
                   options={sessionOptions(registerSessions)}
@@ -346,6 +354,7 @@ const ExpenseForm = ({ branches, defaultBranchId, canGeneral, categories, thirdP
 
 /** open / onClose; onSubmit(payload) async y lanza el error del servidor. */
 const ExpenseFormModal = ({ open, fixed = null, onClose, onSubmit, ...formProps }) => {
+  const { claro } = formProps;
   const [busy, setBusy] = useState(false);
   const handleSubmit = async (payload) => {
     setBusy(true);
@@ -360,8 +369,14 @@ const ExpenseFormModal = ({ open, fixed = null, onClose, onSubmit, ...formProps 
       open={open}
       size="wide"
       icon="wallet"
-      title={fixed ? `Pagar ${fixed.name}` : "Registrar gasto"}
-      subtitle={fixed ? "Confirma el monto real y cómo se pagó." : "Arriendo, servicios, domicilios… todo lo que sale del negocio."}
+      title={fixed ? `Pagar ${fixed.name}` : claro ? "Registrar gasto Claro" : "Registrar gasto"}
+      subtitle={
+        fixed
+          ? "Confirma el monto real y cómo se pagó."
+          : claro
+            ? "Volantes, recargas de prueba, domicilios de equipos… lo que sale por Claro. Resta en la ganancia Claro."
+            : "Arriendo, servicios, domicilios… todo lo que sale del negocio."
+      }
       onClose={onClose}
       busy={busy}
     >

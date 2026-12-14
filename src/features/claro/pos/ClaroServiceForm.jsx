@@ -41,7 +41,7 @@ const ClaroServiceForm = ({ kind, onAdd, onCancel }) => {
     if (isRecharge && !/^\d{7,15}$/.test(service.phonenumber)) return setError("Escribe el número que se recarga (solo números).");
     if (!isRecharge && service.price === "") return setError("Escribe lo que se cobra (0 si no se cobra nada).");
     if (service.phonenumber && !/^\d{7,15}$/.test(service.phonenumber)) return setError("El número de línea son solo números (7 a 15).");
-    if (service.iccid && !/^\d{18,22}$/.test(service.iccid)) return setError("El ICCID son solo números (18 a 22).");
+    if (service.iccid && !/^\d{17,22}$/.test(service.iccid)) return setError("El ICCID son solo números (17 a 22).");
     const plan = plans.find((rate) => String(rate.id) === service.idlinerate);
     onAdd(
       serviceLine({

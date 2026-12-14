@@ -50,7 +50,7 @@ export const claroProblems = (lines, { customer, canDiscount }) => {
     if (line.concept === "recarga" && !(cents(line.price) > 0)) problems.push("Recarga Claro: escribe el valor.");
     if (line.concept === "recarga" && !/^\d{7,15}$/.test(line.phonenumber)) problems.push("Recarga Claro: escribe el número que se recarga.");
     if (line.phonenumber && !/^\d{7,15}$/.test(line.phonenumber)) problems.push(`${line.name}: el número de línea son solo números (7 a 15).`);
-    if (line.iccid && !/^\d{18,22}$/.test(line.iccid)) problems.push(`${line.name}: el ICCID son solo números (18 a 22).`);
+    if (line.iccid && !/^\d{17,22}$/.test(line.iccid)) problems.push(`${line.name}: el ICCID son solo números (17 a 22).`);
   });
   return problems;
 };

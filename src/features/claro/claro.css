@@ -2075,3 +2075,35 @@
     height: 38px;
   }
 }
+
+/* ---------- Gastos Claro (Fase 68) ---------- */
+.claro-expenses__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.claro-expenses__kpi {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.claro-expenses__kpi > div {
+  border-left: 3px solid var(--claro-red, #da291c);
+}
+
+.claro-expenses__count {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.claro-expenses__filters {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}

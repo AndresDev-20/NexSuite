@@ -192,6 +192,7 @@ const NAV_ITEMS = [
       { label: "Metas y cierre del mes", to: "/claro/metas", permission: ["claro.reports", "claro.settle"] },
       { label: "Comisiones de asesores", to: "/claro/asesores", permission: ["claro.reports", "claro.settle"] },
       { label: "Liquidaciones del distribuidor", to: "/claro/liquidaciones", permission: "claro.settle" },
+      { label: "Gastos Claro", to: "/claro/gastos", permission: "claro.expenses" },
       { heading: "Configuración" },
       { label: "Productos Claro", to: "/claro/productos", permission: "claro.read" },
       { label: "Comisiones Claro", to: "/claro/comisiones", permission: ["claro.reports", "claro.products-manage"] },

@@ -1453,6 +1453,16 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Cámbiala y guarda: en Inventario → Unidades, los equipos disponibles quedan con la nueva; los vendidos, con la de antes.
 - [ ] Edita otro dato (por ejemplo el precio) sin tocar la garantía: los equipos no cambian.
 
+### 14.96 Gastos Claro y el ICCID de 17 del kit prepago (pedido 2026-12-14)
+
+- [ ] Claro → Resultados → **Gastos Claro** (solo con el permiso «Gastos Claro»; Administrador y Developer ya lo tienen; a otro rol se le da en Roles). Cajeros y vendedores no lo ven.
+- [ ] «Registrar gasto»: fecha, valor, categoría (las mismas de Gastos), descripción, sucursal y cómo se pagó. «Efectivo de la Caja Claro» sale del turno abierto de la Caja Claro como retiro y no deja la caja en negativo; también por fuera o electrónico con referencia.
+- [ ] Al registrar sale con número **GC-000001** y los botones de tirilla, carta y PDF («Comprobante de egreso Claro»).
+- [ ] Anular con motivo: si salió de la Caja Claro, la plata vuelve a esa caja (mientras el turno no se haya contado).
+- [ ] Los GC- **no** salen en Gastos de la tienda, ni en sus informes, ni en el tablero; sí en Contabilidad. En Gastos normal la Caja Claro no aparece como caja para pagar.
+- [ ] Claro → Resumen: en «Cómo se llega a la utilidad» sale **Gastos Claro** restando, y la Utilidad Claro baja ese valor. En Informes Claro, columna y tarjeta «Gastos Claro».
+- [ ] Crear un producto kit prepago Claro y su entrada con un ICCID de **17 números**: entra. Con 16, «el ICCID debe tener de 17 a 20 caracteres».
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

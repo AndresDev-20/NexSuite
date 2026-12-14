@@ -63,7 +63,8 @@ export const normalizeCategory = (category) => ({
 });
 
 /** Gastos: lista con filtros y total de los vigentes, detalle, registrar y anular. */
-export const useExpenses = () => {
+/** path: "/expenses" (los de la tienda) o "/claro/expenses" (Gastos Claro, Fase 68). */
+export const useExpenses = (path = EXPENSES_PATH) => {
   const [result, setResult] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,7 +80,7 @@ export const useExpenses = () => {
       setError("");
     }
     try {
-      const data = unwrap(await api.get(EXPENSES_PATH, { params }));
+      const data = unwrap(await api.get(path, { params }));
       if (request !== lastRequest.current) return;
       setResult({
         items: data.items.map(normalizeExpense),
@@ -93,29 +94,29 @@ export const useExpenses = () => {
     } finally {
       if (request === lastRequest.current && !silent) setLoading(false);
     }
-  }, []);
+  }, [path]);
 
   const refresh = useCallback(() => getExpenses(undefined, { silent: true }), [getExpenses]);
 
-  const getExpense = useCallback(async (id) => normalizeExpense(unwrap(await api.get(`${EXPENSES_PATH}/${id}`))), []);
+  const getExpense = useCallback(async (id) => normalizeExpense(unwrap(await api.get(`${path}/${id}`))), [path]);
 
   /** Registra un gasto (con su clave para no repetirlo). Devuelve { expense, message }. */
   const createExpense = useCallback(
     async (payload) => {
-      const { data } = await api.post(EXPENSES_PATH, payload);
+      const { data } = await api.post(path, payload);
       await refresh();
       return { expense: normalizeExpense(data.data), message: data.message };
     },
-    [refresh]
+    [path, refresh]
   );
 
   const cancelExpense = useCallback(
     async (id, reason) => {
-      const { data } = await api.post(`${EXPENSES_PATH}/${id}/cancel`, { reason });
+      const { data } = await api.post(`${path}/${id}/cancel`, { reason });
       await refresh();
       return { expense: normalizeExpense(data.data), message: data.message };
     },
-    [refresh]
+    [path, refresh]
   );
 
   return { ...result, loading, error, getExpenses, getExpense, createExpense, cancelExpense };
@@ -195,7 +196,8 @@ export const useFixedExpenses = () => {
 };
 
 /** Categorías de gastos (todas, activas primero) y su configuración. */
-export const useExpenseCategories = () => {
+/** path: las de Gastos o "/claro/expenses/categories" (las activas, para Gastos Claro). */
+export const useExpenseCategories = (path = CATEGORIES_PATH) => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -204,13 +206,13 @@ export const useExpenseCategories = () => {
     setLoading(true);
     setError("");
     try {
-      setCategories(toList(await api.get(CATEGORIES_PATH)).map(normalizeCategory));
+      setCategories(toList(await api.get(path)).map(normalizeCategory));
     } catch (err) {
       setError(getErrorMessage(err, "No se pudieron cargar las categorías."));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [path]);
 
   const run = useCallback(
     async (request) => {

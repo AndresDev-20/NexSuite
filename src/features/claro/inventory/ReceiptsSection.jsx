@@ -58,7 +58,7 @@ const ReceiptForm = ({ canSeeCosts, onSaved, onClose }) => {
     if (needsImei && !isValidImei(line.imei)) return setLineError("IMEI no válido: son 15 números y el último es de control. Revisa que esté bien escrito.");
     if (line.imei2 && !isValidImei(line.imei2)) return setLineError("IMEI 2 no válido: son 15 números y el último es de control.");
     if (line.imei2 && line.imei2 === line.imei) return setLineError("El IMEI 2 no puede ser igual al IMEI.");
-    if (needsIccid && !/^\d{18,19}[0-9F]$/.test(line.iccid)) return setLineError("El ICCID debe tener 19 o 20 caracteres.");
+    if (needsIccid && !/^\d{16,19}[0-9F]$/.test(line.iccid)) return setLineError("El ICCID debe tener de 17 a 20 caracteres.");
     const codes = [line.imei, line.imei2, line.iccid].filter(Boolean);
     const repeated = codes.find((code) => units.some((unit) => [unit.imei, unit.imei2, unit.iccid].includes(code)));
     if (repeated) return setLineError(`${repeated} ya está en la lista.`);

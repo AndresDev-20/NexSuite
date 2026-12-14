@@ -453,6 +453,7 @@ export const PERMISSION_CATALOG = [
       { code: "claro.sales-read-all", label: "Ver ventas Claro de todos", description: "Consultar las ventas Claro de todos los vendedores de sus sucursales." },
       { code: "claro.settle", label: "Liquidar y conciliar Claro", description: "Cerrar el mes de Claro y comparar lo esperado con lo que pagó el distribuidor." },
       { code: "claro.reports", label: "Ver informes y ganancia Claro", description: "Ver los informes de Claro: utilidad, pérdidas, metas y conciliación." },
+      { code: "claro.expenses", label: "Gastos Claro", description: "Registrar y anular los gastos de Claro (GC-): salen de la Caja Claro o por fuera y restan en la ganancia Claro." },
     ],
   },
 ];

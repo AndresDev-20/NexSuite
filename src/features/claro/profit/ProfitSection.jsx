@@ -25,6 +25,8 @@ const Waterfall = ({ total }) => {
     ...(total.unmatched ? [{ label: "Pagos sin venta en NexSuite", hint: "Filas de la liquidación que no se encontraron", value: total.unmatched }] : []),
     { label: "Comisiones de asesores", hint: "Lo que gana el asesor por Claro", value: -total.commissions },
     { label: "Bajas", hint: "Costo de las unidades dadas de baja en el mes", value: -total.writeOffs },
+    // Fase 68: Gastos Claro (GC-) vigentes del mes
+    ...(total.expenses ? [{ label: "Gastos Claro", hint: "Lo registrado en Gastos Claro este mes", value: -total.expenses }] : []),
   ];
   const max = Math.max(1, ...steps.map((step) => Math.abs(step.value)), Math.abs(total.profit));
   return (
