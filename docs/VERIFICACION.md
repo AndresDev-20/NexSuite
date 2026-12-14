@@ -1413,6 +1413,16 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] En Vender, «+ Nuevo cliente» pide lo mismo.
 - [ ] Edita un cliente viejo que solo tenía el primer nombre: el formulario pide completar apellidos, documento y teléfono.
 
+### 14.92 Chats con diseño nuevo (pedido 2026-12-14)
+
+- [ ] Ventas → Chats en el computador: lista a la izquierda con avatar de colores, punto de estado (el de «Esperando vendedor» late), último mensaje y hora; la conversación a la derecha.
+- [ ] Las conversaciones entran con animación; los mensajes del cliente a la izquierda en blanco, el asistente en azul y el vendedor en rojo, con separador de día («Hoy», «Ayer»).
+- [ ] Escribe un mensaje largo: la caja crece; el botón redondo de enviar se pone rojo cuando hay texto; Enter envía y Mayús + Enter hace otra línea.
+- [ ] Sube en una conversación larga y espera un mensaje nuevo: aparece el botón «Mensajes nuevos» para bajar.
+- [ ] Tomar, Devolver al asistente y Cerrar siguen funcionando; la solicitud del asistente sigue saliendo arriba de los mensajes.
+- [ ] En el celular: se ve la lista; al tocar un chat, la conversación ocupa toda la pantalla con flecha para volver; los filtros se deslizan de lado.
+- [ ] En modo oscuro todo se lee bien.
+
 ### 14.93 Formato de garantía al vender (pedido 2026-12-14) — sin verificar por ti
 
 - [ ] Vende un celular (con IMEI) a un cliente: en «Venta registrada», debajo de los botones del comprobante, sale «Formato de garantía» con «Imprimir garantía» y «Descargar».
