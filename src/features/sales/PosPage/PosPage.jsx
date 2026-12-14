@@ -58,6 +58,23 @@ const emptyPayment = (method = "efectivo", amount = "") => ({ key: newSaleKey(),
 const lineQuantity = (line) => (line.hasSerial ? line.units.length : Number(line.quantity) || 0);
 const lineGross = (line) => cents(line.price) * lineQuantity(line);
 
+// 2026-12-14: garantía con el cliente. Con serial, la más común de sus equipos en inventario; sin serial, la del producto
+const productWarranty = (product) => Number((product.hasSerial ? product.unitWarrantyMonths : null) ?? product.warrantyMonths ?? 0);
+const monthsText = (months) => (months > 0 ? `${months} ${months === 1 ? "mes" : "meses"}` : "sin garantía");
+
+/** La garantía de la línea: la de los IMEI elegidos (pueden traer plazos distintos) o la del producto. */
+const LineWarranty = ({ line }) => {
+  const picked = line.hasSerial ? line.units.filter((unit) => unit.warrantymonths != null).map((unit) => Number(unit.warrantymonths)) : [];
+  const months = [...new Set(picked.length ? picked : [Number(line.warrantyMonths ?? 0)])].sort((a, b) => b - a);
+  const none = months.every((value) => value === 0);
+  return (
+    <p className={`pos__line-warranty ${none ? "pos__line-warranty--none" : ""}`.trim()}>
+      <Icon name="shield" />
+      {none ? "Sin garantía" : `Garantía: ${months.map(monthsText).join(" / ")}${months.length > 1 ? " (según el IMEI)" : ""} desde hoy`}
+    </p>
+  );
+};
+
 const PosPage = () => {
   const { can } = usePermissions();
   const toast = useToast();
@@ -194,7 +211,7 @@ const PosPage = () => {
     setError("");
     const existing = inCart(product.id);
     if (product.hasSerial) {
-      const line = existing ?? { productId: product.id, name: product.name, sku: product.sku, price: product.salePrice, cost: product.costPrice, hasSerial: true, available: freeOf(product), units: [], discount: "" };
+      const line = existing ?? { productId: product.id, name: product.name, sku: product.sku, price: product.salePrice, cost: product.costPrice, hasSerial: true, available: freeOf(product), units: [], discount: "", warrantyMonths: productWarranty(product) };
       if (units) {
         const merged = [...line.units, ...units.filter((unit) => !line.units.some((current) => current.id === unit.id))];
         setLines((current) => (existing ? current.map((item) => (item.productId === product.id ? { ...item, units: merged } : item)) : [...current, { ...line, units: merged }]));
@@ -207,7 +224,7 @@ const PosPage = () => {
     } else {
       setLines((current) => [
         ...current,
-        { productId: product.id, name: product.name, sku: product.sku, price: product.salePrice, cost: product.costPrice, hasSerial: false, available: freeOf(product), quantity: "1", units: [], discount: "" },
+        { productId: product.id, name: product.name, sku: product.sku, price: product.salePrice, cost: product.costPrice, hasSerial: false, available: freeOf(product), quantity: "1", units: [], discount: "", warrantyMonths: productWarranty(product) },
       ]);
     }
     setQuery("");
@@ -234,7 +251,7 @@ const PosPage = () => {
       const units = unwrap(await api.get("/product-units", { params: { search: text.replace(/\s+/g, ""), idbranch: branchId, status: "disponible" } })) ?? [];
       const unit = units.find((candidate) => !candidate.reserved && (candidate.serial === text.replace(/\s+/g, "").toUpperCase() || candidate.imei2 === text.replace(/\s+/g, "")));
       const product = unit && products.items.find((item) => item.id === unit.idproduct);
-      if (product) return addProduct(product, [{ id: unit.id, serial: unit.serial, imei2: unit.imei2 ?? null, serialtype: unit.serialtype }]);
+      if (product) return addProduct(product, [unitForCart(unit)]);
     } catch {
       // Sin permiso de consultar unidades: se queda la búsqueda por nombre
     }
@@ -440,6 +457,7 @@ const PosPage = () => {
       quantity: String(quantity),
       units: [],
       discount: "",
+      warrantyMonths: productWarranty(product),
     }));
     setLines(prefilled);
     if (request.customer) setCustomerId(String(request.customer.id));
@@ -897,6 +915,8 @@ const PosPage = () => {
                     </span>
                     <strong key={lineNet(line)}>{formatCurrency(pesos(lineNet(line)))}</strong>
                   </p>
+                  {/* 2026-12-14: la garantía que se lleva el cliente (la del IMEI elegido o la del producto) */}
+                  <LineWarranty line={line} />
                   {/* Con «Ver precio de costo»: lo que costó; con «Ver ganancias», además lo que queda (hasta dónde descontar) */}
                   {line.cost !== null && line.cost !== undefined && (() => {
                     const profit = lineNet(line) - cents(line.cost) * lineQuantity(line);

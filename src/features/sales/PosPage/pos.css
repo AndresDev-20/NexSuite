@@ -918,6 +918,30 @@
   background: var(--red-50);
 }
 
+.pos__line-warranty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary, #d71920);
+  background: var(--red-50);
+  border-radius: 8px;
+}
+
+.pos__line-warranty svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.pos__line-warranty--none {
+  color: var(--gray-600, #52525b);
+  background: var(--gray-100, #f4f4f5);
+}
+
 :root[data-theme="dark"] .pos__line-cost {
   color: #6fdc9b;
   background: color-mix(in srgb, #1f9d55 16%, transparent);

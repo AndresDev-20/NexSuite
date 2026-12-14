@@ -186,6 +186,9 @@ Primero hay que aplicar la migración `chatbot-training` en cada negocio.
 
 - [ ] (16.12) Escríbele al asistente, guarda un cambio en «Entrenar al asistente» y vuelve a escribirle en la misma conversación: *sigue respondiendo* (antes pasaba a un asesor con «El asistente no estuvo disponible»).
 
+- [ ] (16.14) Pregunta por las características de un celular del catálogo que no las tenga guardadas (ej. «¿qué cámara tiene el iPhone 14?»): *las da diciendo «según la ficha del fabricante»*; con un modelo raro o que no conoce, *no adivina y ofrece un asesor*.
+- [ ] (16.13) Pregúntale al asistente «¿tienen iPhone?»: *menciona los celulares iPhone que hay* (ej. el iPhone 14 256 GB), no solo accesorios.
+
 ### 9.5 Cierre automático de los chats (16.10)
 
 Primero hay que aplicar la migración `chat-auto-close` en cada negocio.
@@ -1438,6 +1441,7 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Vende por Addi (u otra financiera) sin número de cuotas o sin valor de la cuota: no deja cobrar y dice qué falta; con los dos, cobra y salen en la factura y en el acta.
 - [ ] Inventarios → Productos → Nuevo producto → Precios: prende «Maneja serial»: sale «Meses de garantía» (en 12); cámbialo a 18 y en el paso Sucursales la garantía de las unidades ya dice 18.
 - [ ] Edita un producto sin serial (un cargador): cambia sus meses de garantía; al venderlo, el formato de garantía muestra ese plazo.
+- [ ] En Vender agrega un celular (elige su IMEI) y un accesorio: debajo de cada uno sale «Garantía: N meses desde hoy» (o «Sin garantía» si es 0).
 
 ### 14.94 Buscadores con la lista completa (pedido 2026-12-14)
 

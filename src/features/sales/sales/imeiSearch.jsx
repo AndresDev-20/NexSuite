@@ -26,7 +26,8 @@ export const exactUnit = (units, text) => {
 };
 
 /** Para agregar al carrito: solo lo que la línea necesita de la unidad. */
-export const unitForCart = (unit) => ({ id: unit.id, serial: unit.serial, imei2: unit.imei2 ?? null, serialtype: unit.serialtype });
+// 2026-12-14: con sus meses de garantía, para mostrarlos en el carrito
+export const unitForCart = (unit) => ({ id: unit.id, serial: unit.serial, imei2: unit.imei2 ?? null, serialtype: unit.serialtype, warrantymonths: unit.warrantymonths ?? unit.warrantyMonths ?? null });
 
 /** Las unidades disponibles de la sucursal que coinciden con lo escrito. Devuelve { matches, searching }. */
 export const useImeiMatches = (branchId, query) => {
