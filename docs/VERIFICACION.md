@@ -1439,6 +1439,20 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Inventarios → Productos → Nuevo producto → Precios: prende «Maneja serial»: sale «Meses de garantía» (en 12); cámbialo a 18 y en el paso Sucursales la garantía de las unidades ya dice 18.
 - [ ] Edita un producto sin serial (un cargador): cambia sus meses de garantía; al venderlo, el formato de garantía muestra ese plazo.
 
+### 14.94 Buscadores con la lista completa (pedido 2026-12-14)
+
+- [ ] Ventas → Ofertas → Nueva oferta → Precio especial: busca una letra; arriba dice cuántos productos hay y la lista trae todos, con scroll.
+- [ ] Baja hasta el final: van apareciendo todos, con animación, y los bordes de la lista se desvanecen.
+- [ ] Toca uno: se agrega a la oferta.
+- [ ] Lo mismo en Vender, Pedido a caja e Inventario → Traslados.
+- [ ] En el celular, en Vender, el nombre del producto se lee completo y el precio sale debajo.
+
+### 14.95 Editar la garantía de un celular (pedido 2026-12-14)
+
+- [ ] Inventario → Productos → Editar un celular → Precios: sale «Meses de garantía» con la garantía que tienen sus equipos.
+- [ ] Cámbiala y guarda: en Inventario → Unidades, los equipos disponibles quedan con la nueva; los vendidos, con la de antes.
+- [ ] Edita otro dato (por ejemplo el precio) sin tocar la garantía: los equipos no cambian.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

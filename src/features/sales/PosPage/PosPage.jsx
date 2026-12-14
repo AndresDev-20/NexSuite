@@ -44,9 +44,10 @@ import { claroPayload, claroProblems, claroTotalCents, unitLine } from "../../cl
 import { claroApi } from "../../claro/claroApi";
 import "../../../styles/listPage.css";
 import "./pos.css";
+import useProgressiveList from "../../../hooks/useProgressiveList";
+import ResultsCount from "../../../components/ui/ResultsCount/ResultsCount";
 import ClaroMark from "../../claro/ClaroMark";
 
-const MAX_RESULTS = 8;
 // Pesos con 2 decimales exactos: se calcula en centavos
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const pesos = (value) => value / 100;
@@ -180,9 +181,10 @@ const PosPage = () => {
     const term = normalizeText(query.trim());
     if (!term) return [];
     return products.items
-      .filter((product) => normalizeText(`${product.name} ${product.sku} ${product.barcode}`).includes(term))
-      .slice(0, MAX_RESULTS);
+      .filter((product) => normalizeText(`${product.name} ${product.sku} ${product.barcode}`).includes(term));
   }, [products.items, query]);
+  // Todos los resultados (antes solo 8), con scroll: se pintan por tandas al bajar
+  const { visible: shownResults, onScroll: onResultsScroll, delayOf } = useProgressiveList(results, query);
   // IMEI mientras se escribe (completo o una parte): las unidades disponibles de la sucursal
   const { matches: imeiMatches, searching: imeiSearching } = useImeiMatches(branchId, query);
 
@@ -758,14 +760,15 @@ const PosPage = () => {
               onPick={(unit, product) => addProduct(product, [unitForCart(unit)])}
             />
 
+            {results.length > 0 && <ResultsCount total={results.length} />}
             {results.length > 0 && (
-              <ul className="pos__results">
-                {results.map((product) => {
+              <ul className="pos__results results-scroll" onScroll={onResultsScroll}>
+                {shownResults.map((product, index) => {
                   const stock = freeOf(product);
                   const held = reserved[product.id] ?? 0;
                   const tone = stock <= 0 ? "out" : stock <= 3 ? "low" : "ok";
                   return (
-                    <li key={product.id} style={{ "--i": Math.min(results.indexOf(product), 8) }}>
+                    <li key={product.id} style={{ "--i": delayOf(index) }}>
                       <button type="button" className="pos__result" disabled={stock <= 0} onClick={() => addProduct(product)}>
                         <span className={`pos__result-avatar ${product.hasSerial ? "pos__result-avatar--serial" : ""}`.trim()} aria-hidden="true">
                           {product.name.trim().charAt(0).toUpperCase()}

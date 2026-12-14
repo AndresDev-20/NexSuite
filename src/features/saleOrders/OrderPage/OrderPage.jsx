@@ -26,6 +26,8 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
 import normalizeText from "../../../utils/normalizeText";
+import useProgressiveList from "../../../hooks/useProgressiveList";
+import ResultsCount from "../../../components/ui/ResultsCount/ResultsCount";
 import "../../../styles/listPage.css";
 import "../../sales/PosPage/pos.css";
 import "../saleOrders.css";
@@ -34,7 +36,6 @@ import ClaroSellButton from "../../claro/pos/ClaroSellButton";
 import { useClaroEnabled, useClaroSalesEnabled } from "../../claro/module/claroModule";
 import { claroApi } from "../../claro/claroApi";
 
-const MAX_RESULTS = 8;
 const REFRESH_MS = 20000;
 const cents = (value) => Math.round(Number(value || 0) * 100);
 
@@ -173,8 +174,10 @@ const OrderPage = () => {
   const results = useMemo(() => {
     const term = normalizeText(query.trim());
     if (!term) return [];
-    return products.items.filter((product) => normalizeText(`${product.name} ${product.sku} ${product.barcode}`).includes(term)).slice(0, MAX_RESULTS);
+    return products.items.filter((product) => normalizeText(`${product.name} ${product.sku} ${product.barcode}`).includes(term));
   }, [products.items, query]);
+  // Todos los resultados (antes solo 8), con scroll: se pintan por tandas al bajar
+  const { visible: shownResults, onScroll: onResultsScroll, delayOf } = useProgressiveList(results, query);
   // IMEI mientras se escribe (completo o una parte): las unidades disponibles de la sucursal, sin las apartadas
   const { matches: imeiMatches, searching: imeiSearching } = useImeiMatches(branchId, query);
 
@@ -431,13 +434,14 @@ const OrderPage = () => {
             inCart={(unitId) => lines.some((line) => line.units.some((unit) => unit.id === unitId))}
             onPick={(unit, product) => addProduct(product, [unitForCart(unit)])}
           />
+          {results.length > 0 && <ResultsCount total={results.length} />}
           {results.length > 0 && (
-            <ul className="pos__results">
-              {results.map((product) => {
+            <ul className="pos__results results-scroll" onScroll={onResultsScroll}>
+              {shownResults.map((product, index) => {
                 const free = freeOf(product);
                 const held = reserved[product.id] ?? 0;
                 return (
-                  <li key={product.id}>
+                  <li key={product.id} style={{ "--i": delayOf(index) }}>
                     <button type="button" className="pos__result orders-result" disabled={free <= 0} onClick={() => addProduct(product)}>
                       <span className="pos__result-main">
                         <span className="pos__result-name">{product.name}</span>

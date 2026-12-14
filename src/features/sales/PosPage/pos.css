@@ -756,6 +756,37 @@
   align-items: flex-end;
 }
 
+/* Celular angosto (2026-12-14): el precio y las existencias bajan debajo del nombre, que antes quedaba apretado */
+@media (max-width: 520px) {
+  .pos__result:not(.orders-result) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "avatar main add"
+      "avatar side add";
+    row-gap: 6px;
+  }
+
+  .pos__result:not(.orders-result) .pos__result-avatar {
+    grid-area: avatar;
+  }
+
+  .pos__result:not(.orders-result) .pos__result-main {
+    grid-area: main;
+  }
+
+  .pos__result:not(.orders-result) .pos__result-add {
+    grid-area: add;
+  }
+
+  .pos__result:not(.orders-result) .pos__result-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    grid-area: side;
+    gap: 4px 8px;
+    align-items: center;
+  }
+}
+
 .pos__stock {
   padding: 2px 8px;
   font-size: 0.72rem;

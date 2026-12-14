@@ -3,8 +3,8 @@ import api from "../../../api/client";
 import Icon from "../../../components/ui/Icon/Icon";
 import { toList } from "../../../utils/apiResponse";
 import normalizeText from "../../../utils/normalizeText";
-
-const MAX_RESULTS = 8;
+import useProgressiveList from "../../../hooks/useProgressiveList";
+import ResultsCount from "../../../components/ui/ResultsCount/ResultsCount";
 const MAX_UNITS = 5;
 // Desde 5 caracteres (sin espacios) también se busca el IMEI/serial; como en Productos
 const MIN_UNIT_SEARCH = 5;
@@ -37,9 +37,10 @@ const TransferProductPicker = ({ fromId, rows, chosenIds, disabled, hint, onPick
       .filter((row) => {
         const text = normalizeText(`${row.name} ${row.sku} ${row.barcode}`);
         return !chosenIds.has(row.productId) && words.every((word) => text.includes(word));
-      })
-      .slice(0, MAX_RESULTS);
+      });
   }, [rows, chosenIds, query]);
+  // Todos los productos (antes solo 8), con scroll: se pintan por tandas al bajar
+  const { visible: shownProducts, total: productTotal, onScroll, delayOf } = useProgressiveList(products, query);
 
   // Unidades disponibles del origen con ese IMEI/serial; una respuesta vieja se descarta
   useEffect(() => {
@@ -115,8 +116,9 @@ const TransferProductPicker = ({ fromId, rows, chosenIds, disabled, hint, onPick
         </p>
       )}
 
+      {productTotal > 0 && <ResultsCount total={productTotal} />}
       {(units.length > 0 || products.length > 0) && (
-        <ul className="transfer-picker__results" role="listbox" aria-label="Productos encontrados">
+        <ul className="transfer-picker__results results-scroll" role="listbox" aria-label="Productos encontrados" onScroll={onScroll}>
           {units.map((unit) => (
             <li key={`unit-${unit.serial}`}>
               <button type="button" role="option" aria-selected="false" onClick={() => pickUnit(unit)}>
@@ -132,8 +134,8 @@ const TransferProductPicker = ({ fromId, rows, chosenIds, disabled, hint, onPick
               </button>
             </li>
           ))}
-          {products.map((row) => (
-            <li key={`product-${row.productId}`}>
+          {shownProducts.map((row, index) => (
+            <li key={`product-${row.productId}`} style={{ "--i": delayOf(index) }}>
               <button type="button" role="option" aria-selected="false" onClick={() => pickProduct(row)}>
                 <span>
                   <strong>{row.name}</strong>

@@ -2,8 +2,9 @@ import { useId, useMemo, useState } from "react";
 import Icon from "../../../components/ui/Icon/Icon";
 import { formatCurrency } from "../../../utils/money";
 import normalizeText from "../../../utils/normalizeText";
-
-const MAX_RESULTS = 8;
+import useProgressiveList from "../../../hooks/useProgressiveList";
+import ResultsCount from "../../../components/ui/ResultsCount/ResultsCount";
+import "../../../styles/resultsScroll.css";
 
 /**
  * Buscador para agregar productos a una oferta. products: [{ id, name, sku, salePrice, hasSerial }];
@@ -20,9 +21,10 @@ const ProductPicker = ({ label, products, exclude = [], onPick, placeholder = "B
       .filter((product) => {
         const text = normalizeText(`${product.name} ${product.sku}`);
         return !exclude.includes(product.id) && words.every((word) => text.includes(word));
-      })
-      .slice(0, MAX_RESULTS);
+      });
   }, [products, exclude, query]);
+  // Todos los resultados (antes solo 8), con scroll: se pintan por tandas al bajar
+  const { visible, total, onScroll, delayOf } = useProgressiveList(results, query);
 
   return (
     <div className="offer-picker">
@@ -33,10 +35,11 @@ const ProductPicker = ({ label, products, exclude = [], onPick, placeholder = "B
         <Icon name="search" />
         <input id={id} className="offer-picker__input" type="search" autoComplete="off" placeholder={placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
-      {results.length > 0 && (
-        <ul className="offer-picker__results" role="listbox" aria-label={`Resultados para ${label}`}>
-          {results.map((product) => (
-            <li key={product.id}>
+      {total > 0 && <ResultsCount total={total} />}
+      {total > 0 && (
+        <ul className="offer-picker__results results-scroll" role="listbox" aria-label={`Resultados para ${label}`} onScroll={onScroll}>
+          {visible.map((product, index) => (
+            <li key={product.id} style={{ "--i": delayOf(index) }}>
               <button
                 type="button"
                 role="option"
