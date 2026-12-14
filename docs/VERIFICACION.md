@@ -172,6 +172,16 @@ Sigue `docs/CHATBOT-WHATSAPP.md`, sección 11, primero en Recarga Movil y luego 
 - [ ] La prueba 11.5 completa en los dos: oferta, horario, verificación con 4 dígitos y solicitud convertida.
 - [ ] En la consola de Anthropic, el gasto de cada negocio sale en su espacio de trabajo y cada uno tiene su límite.
 
+### 9.4 Entrenar al asistente (16.9)
+
+Primero hay que aplicar la migración `chatbot-training` en cada negocio.
+
+- [ ] **Ventas → Chats → Entrenar al asistente** (Administrador): escribe una regla y una pregunta frecuente, guarda y vuelve a abrir: *quedan*. Un vendedor *no ve* el botón.
+- [ ] En **Probar**, escribe como cliente algo que responda tu regla (ej. «¿hacen domicilios?»): *contesta según la regla*. Cámbiala sin guardar y pregunta otra vez: *usa la nueva*.
+- [ ] Pregunta por un celular que hay en una sola sucursal: *dice que pases por él a esa sucursal* y no ofrece llevarlo ni pasarlo a otra.
+- [ ] Pide «quiero comprarlo»: *sale la nota* «Con un cliente real pasaría a un vendedor» y en la bandeja *no aparece* ninguna conversación nueva.
+- [ ] Por WhatsApp real, la pregunta frecuente *se responde* como la escribiste.
+
 ## 10. Pedidos a caja desde la tablet (Fase 18)
 
 Usa los roles **Vendedor** (tablet: arma y envía pedidos) y **Cajero** (abre la caja, cobra y recibe abonos). El rol «Cajero / vendedor» pasó a llamarse «Vendedor»: a quien maneja la caja, cámbiale el rol a «Cajero».
@@ -1392,7 +1402,7 @@ Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empre
 
 ## Lo que sigue pendiente (no es para verificar)
 
-- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.3).
+- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.4).
 - **Facturación electrónica DIAN**: descartada por ahora (decisión 2026-10-27).
 - `npm audit`: los avisos moderados de `uuid` dentro de sequelize 6 siguen vigilados (no se pueden
   aprovechar en NexSuite).

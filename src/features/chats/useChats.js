@@ -104,6 +104,8 @@ export const chatRequestDocumentPath = (idconversation) => `${CHATS_PATH}/${idco
 
 export const getChatSettings = async () => unwrap(await api.get(`${CHATS_PATH}/settings`));
 export const updateChatSettings = async (changes) => unwrap(await api.put(`${CHATS_PATH}/settings`, changes));
+/** Fase 16.9: prueba el asistente sin WhatsApp (messages: [{ role: "cliente"|"asistente", text }]). */
+export const testChatAssistant = async (body) => unwrap(await api.post(`${CHATS_PATH}/settings/test`, body));
 
 /**
  * Cuántas conversaciones esperan vendedor (para el aviso del encabezado). Se refresca cada

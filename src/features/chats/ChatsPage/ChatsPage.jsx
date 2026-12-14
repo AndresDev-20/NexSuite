@@ -14,6 +14,7 @@ import "../../../styles/listPage.css";
 import "../../../styles/sheet.css";
 import ChatRequestCard from "./ChatRequestCard";
 import ChatSettingsModal from "./ChatSettingsModal";
+import ChatTrainingModal from "./ChatTrainingModal";
 import "./chatsPage.css";
 
 const LIST_REFRESH_MS = 15000;
@@ -99,6 +100,7 @@ const ChatsPage = () => {
   const canReply = can("chats.reply");
   const canConfigure = can("chats.settings");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [trainingOpen, setTrainingOpen] = useState(false);
   // «Volver al chat» desde Pedido a caja o Vender abre la conversación: /ventas/chats?chat=ID
   const [searchParams, setSearchParams] = useSearchParams();
   const me = getUser()?.id;
@@ -296,9 +298,14 @@ const ChatsPage = () => {
           <p className="list-page__subtitle">WhatsApp del negocio: el asistente responde y, cuando el cliente quiere comprar, lo atiende un vendedor.</p>
         </div>
         {canConfigure && (
-          <Button variant="outline" icon="settings" onClick={() => setSettingsOpen(true)}>
-            Ajustes
-          </Button>
+          <div className="chats-page__actions">
+            <Button variant="outline" icon="sparkles" onClick={() => setTrainingOpen(true)}>
+              Entrenar al asistente
+            </Button>
+            <Button variant="outline" icon="settings" onClick={() => setSettingsOpen(true)}>
+              Ajustes
+            </Button>
+          </div>
         )}
       </header>
 
@@ -344,6 +351,14 @@ const ChatsPage = () => {
         onSaved={() => {
           setSettingsOpen(false);
           toast.success("Ajustes del chat guardados.");
+        }}
+      />
+      <ChatTrainingModal
+        open={trainingOpen}
+        onClose={() => setTrainingOpen(false)}
+        onSaved={() => {
+          setTrainingOpen(false);
+          toast.success("Listo: el asistente ya usa lo que le enseñaste.");
         }}
       />
     </section>
