@@ -17,6 +17,8 @@ export const normalizeProduct = (product) => ({
   salePrice: toNumber(product.sale_price),
   hasSerial: Boolean(product.hasserial),
   warrantyMonths: Number(product.warrantymonths ?? 0),
+  // Con serial: la garantía más común de sus equipos en inventario (null si no tiene ninguno)
+  unitWarrantyMonths: product.unitWarrantyMonths == null ? null : Number(product.unitWarrantyMonths),
   isActive: product.isactive !== false,
   // Tienda en línea (Fase 24): si sale en la tienda y sus características [{ name, value }]
   showInShop: Boolean(product.showinshop),

@@ -33,6 +33,40 @@
 
 .warranty-format__text strong {
   font-size: 0.95rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* «Obligatorio» (con celular) u «Opcional» (lo demás) */
+.warranty-format__tag {
+  padding: 1px 8px;
+  color: #fff;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--red-600);
+  border-radius: 999px;
+}
+
+.warranty-format--optional {
+  background: var(--color-bg-alt);
+  border-color: var(--color-border);
+  border-left-color: var(--gray-300, var(--color-border));
+}
+
+.warranty-format--optional .warranty-format__badge {
+  color: var(--red-600);
+  background: var(--red-50);
+  box-shadow: none;
+}
+
+.warranty-format--optional .warranty-format__tag {
+  color: var(--color-text-muted);
+  background: var(--gray-100);
 }
 
 .warranty-format__text span {

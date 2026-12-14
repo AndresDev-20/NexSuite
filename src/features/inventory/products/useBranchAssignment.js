@@ -34,21 +34,24 @@ const checkBranches = (chosen, serialType, hasSerial) => {
 
 /**
  * hasSerial: si el producto maneja serial · branches: [{ id, name }] · suppliers: proveedores activos ·
- * defaultSupplierId: el proveedor habitual (se usa mientras no se elija otro).
+ * defaultSupplierId: el proveedor habitual (se usa mientras no se elija otro) · defaultWarranty (2026-12-14): los
+ * meses de garantía del producto; las unidades los traen mientras no se escriban otros.
  */
-const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSupplierId = null, preselect = false }) => {
+const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSupplierId = null, preselect = false, defaultWarranty }) => {
   // preselect (Fase 63, «Cargar en mi sucursal»): con una sola sucursal ya viene elegida
   const [chosen, setChosen] = useState(() => (preselect && branches.length === 1 ? { [branches[0].id]: emptyBranch } : {})); // sucursal → { quantity, minquantity, codes }
   const [ingress, setIngress] = useState(() => ({
     idsupplier: null, // null: el habitual del producto
     serialtype: "imei",
     receivedat: todayInColombia(),
-    warrantymonths: String(DEFAULT_WARRANTY_MONTHS),
+    warrantymonths: null, // null: la del producto (defaultWarranty)
   }));
   const [submitted, setSubmitted] = useState(false);
 
   const usableDefault = defaultSupplierId && suppliers.some((supplier) => supplier.id === Number(defaultSupplierId)) ? String(defaultSupplierId) : "";
   const supplierValue = ingress.idsupplier ?? usableDefault;
+  const productWarranty = defaultWarranty !== undefined && defaultWarranty !== null && String(defaultWarranty).trim() !== "" ? String(defaultWarranty) : String(DEFAULT_WARRANTY_MONTHS);
+  const warranty = ingress.warrantymonths ?? productWarranty;
   const isImei = ingress.serialtype === "imei";
   const what = isImei ? "IMEI" : "seriales";
   const rows = checkBranches(
@@ -73,7 +76,7 @@ const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSuppl
     ? {
         idsupplier: supplierValue ? "" : "Elige el proveedor.",
         receivedat: !ingress.receivedat ? "Escribe la fecha de ingreso." : ingress.receivedat > todayInColombia() ? "No puede ser una fecha futura." : "",
-        warrantymonths: ingress.warrantymonths !== "" && Number(ingress.warrantymonths) <= MAX_WARRANTY_MONTHS ? "" : `Entre 0 y ${MAX_WARRANTY_MONTHS} meses.`,
+        warrantymonths: warranty !== "" && Number(warranty) <= MAX_WARRANTY_MONTHS ? "" : `Entre 0 y ${MAX_WARRANTY_MONTHS} meses.`,
       }
     : {};
   // Un identificador por unidad
@@ -93,7 +96,7 @@ const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSuppl
       idsupplier: Number(supplierValue),
       serialtype: ingress.serialtype,
       receivedat: ingress.receivedat,
-      warrantymonths: Number(ingress.warrantymonths),
+      warrantymonths: Number(warranty),
     }),
     branches: rows.map((row) => ({
       idbranch: row.branch.id,
@@ -107,7 +110,7 @@ const useBranchAssignment = ({ hasSerial, branches, suppliers = [], defaultSuppl
     hasSerial,
     branches,
     suppliers,
-    ingress,
+    ingress: { ...ingress, warrantymonths: warranty },
     supplierValue,
     isImei,
     what,

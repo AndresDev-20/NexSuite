@@ -121,9 +121,18 @@ export const financePayments = (payment, total, down) => {
 };
 
 /**
- * 2026-12-11: número y valor de las cuotas de la financiera (opcionales). Salen en la factura junto al pago y ya
- * llenas en el acta de financiamiento.
+ * 2026-12-11: número y valor de las cuotas de la financiera. Salen en la factura junto al pago y ya llenas en el acta
+ * de financiamiento. 2026-12-14: obligatorios (el servidor también los exige).
  */
+/** Lo que falta de las cuotas de la venta por financiera (para no dejar cobrar). */
+export const financeInstallmentsProblems = (payment) => {
+  const name = paymentLabel(payment.method);
+  return [
+    !(Number(payment.installments) > 0) && `Escribe el número de cuotas de ${name}.`,
+    !(Number(payment.installmentvalue) > 0) && `Escribe el valor de cada cuota de ${name}.`,
+  ].filter(Boolean);
+};
+
 export const financeInstallmentsPayload = (payment) => ({
   ...(Number(payment?.installments) > 0 && { financeinstallments: Number(payment.installments) }),
   ...(Number(payment?.installmentvalue) > 0 && { financeinstallmentvalue: Number(payment.installmentvalue) }),
@@ -162,10 +171,11 @@ export const FinancePanel = ({ payment, total, plan, down, onDownChange, onChang
       <div className="credit-panel__row">
         <Field
           label="Número de cuotas"
+          required
           inputMode="numeric"
           autoComplete="off"
           maxLength={3}
-          placeholder="Opcional"
+          placeholder="Ej: 6"
           onInput={stripNonDigits}
           value={payment.installments ?? ""}
           onChange={(event) => onChange({ installments: event.target.value })}
@@ -175,9 +185,10 @@ export const FinancePanel = ({ payment, total, plan, down, onDownChange, onChang
           prefix="$"
           inputMode="decimal"
           autoComplete="off"
+          required
           maxLength={12}
-          placeholder="Opcional"
-          hint="Sale en la factura y en el acta."
+          placeholder="0"
+          hint="Obligatorio · sale en la factura y en el acta."
           onInput={sanitizeDecimal}
           value={payment.installmentvalue ?? ""}
           onChange={(event) => onChange({ installmentvalue: event.target.value })}

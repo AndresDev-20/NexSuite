@@ -8,11 +8,13 @@ import "./warrantyFormat.css";
 
 /**
  * Formato de garantía (Fase 74): la hoja carta que firma el cliente, ya llena con la venta (cliente, equipos con
- * IMEI o serial y su plazo, factura, sucursal y vendedor). Solo en ventas con un equipo con IMEI o serial y sin
- * anular (decisión del 2026-12-14). No se guarda: el servidor lo arma cada vez, así que siempre se puede reimprimir.
+ * IMEI o serial y su plazo, factura, sucursal y vendedor). Decisiones del 2026-12-14: con un equipo con IMEI o serial
+ * es obligatorio; sin celular también sale, marcado «Opcional», con cada producto y su plazo. Sin anular. No se
+ * guarda: el servidor lo arma cada vez, así que siempre se puede reimprimir.
  */
-const hasWarrantyFormat = (sale) =>
-  Boolean(sale) && !sale.isVoided && ((sale.items ?? []).some((item) => (item.serials ?? []).length > 0) || (sale.claroDevices ?? 0) > 0);
+const isRequired = (sale) => (sale.items ?? []).some((item) => (item.serials ?? []).length > 0) || (sale.claroDevices ?? 0) > 0;
+
+const hasWarrantyFormat = (sale) => Boolean(sale) && !sale.isVoided && ((sale.items ?? []).length > 0 || isRequired(sale));
 
 const fetchFormat = (saleId) => fetchPdf(`/sales/${saleId}/warranty-format`);
 
@@ -20,6 +22,7 @@ const WarrantyFormatActions = ({ sale }) => {
   const toast = useToast();
   const [busy, setBusy] = useState("");
   if (!hasWarrantyFormat(sale)) return null;
+  const required = isRequired(sale);
 
   const run = async (key) => {
     setBusy(key);
@@ -35,16 +38,19 @@ const WarrantyFormatActions = ({ sale }) => {
   };
 
   return (
-    <div className="warranty-format" role="group" aria-label="Formato de garantía">
+    <div className={`warranty-format${required ? "" : " warranty-format--optional"}`} role="group" aria-label="Formato de garantía">
       <span className="warranty-format__badge" aria-hidden="true">
         <Icon name="shield" />
       </span>
       <div className="warranty-format__text">
-        <strong>Formato de garantía</strong>
-        <span>Hoja carta para firmar · ya lleva cliente, IMEI y plazo</span>
+        <strong>
+          Formato de garantía
+          <em className="warranty-format__tag">{required ? "Obligatorio" : "Opcional"}</em>
+        </strong>
+        <span>{required ? "Hoja carta para firmar · ya lleva cliente, IMEI y plazo" : "Hoja carta · lleva cliente, productos y plazo"}</span>
       </div>
       <div className="warranty-format__buttons">
-        <Button icon="printer" disabled={Boolean(busy)} onClick={() => run("print")}>
+        <Button variant={required ? undefined : "outline"} icon="printer" disabled={Boolean(busy)} onClick={() => run("print")}>
           {busy === "print" ? "Preparando…" : "Imprimir garantía"}
         </Button>
         <Button variant="outline" icon="download" disabled={Boolean(busy)} onClick={() => run("download")}>

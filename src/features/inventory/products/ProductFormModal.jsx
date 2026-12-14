@@ -27,6 +27,7 @@ import usePermissions from "../../auth/usePermissions";
 import useToast from "../../../components/feadback/Toast/useToast";
 import api from "../../../api/client";
 import { unwrap } from "../../../utils/apiResponse";
+import { DEFAULT_WARRANTY_MONTHS } from "../productUnits/productUnitOptions";
 
 const MAX_PRICE_LENGTH = 13;
 const MAX_DESCRIPTION = 500;
@@ -50,7 +51,7 @@ const toFormValues = (product) => ({
   sale_price: product ? String(product.salePrice) : "",
   description: product?.description ?? "",
   hasserial: product?.hasSerial ?? false,
-  warrantymonths: String(product?.warrantyMonths ?? 0),
+  warrantymonths: String((product?.hasSerial ? product.unitWarrantyMonths : null) ?? product?.warrantyMonths ?? 0),
   showinshop: product?.showInShop ?? false,
   features: (product?.features ?? []).map((feature) => ({ name: feature.name, value: feature.value })),
 });
@@ -62,7 +63,7 @@ const toFormValues = (product) => ({
  * fija la primera compra.
  * Proveedor habitual: solo con «Consultar proveedores» (withSupplier); vacío al editar lo quita.
  */
-const buildPayload = (values, isEdit, showCost, withSupplier) => {
+const buildPayload = (values, isEdit, showCost, withSupplier, initialWarranty) => {
   const sku = normalizeCode(values.sku);
   const barcode = normalizeCode(values.barcode);
   const description = values.description.trim();
@@ -77,8 +78,10 @@ const buildPayload = (values, isEdit, showCost, withSupplier) => {
     ...(showCost && { cost_price: Number(values.cost_price) }),
     sale_price: Number(values.sale_price),
     hasserial: values.hasserial,
-    // Garantía con el cliente para productos sin serial (con serial va en cada unidad)
-    ...(!values.hasserial && { warrantymonths: Number(values.warrantymonths) || 0 }),
+    // Garantía con el cliente. Sin serial, la del producto. Con serial va en cada unidad: al crear queda como la del
+    // producto (2026-12-14: las unidades que entren la traen por defecto); al editar solo se envía si la cambió, y
+    // entonces el servidor la aplica a los equipos que siguen en inventario
+    ...((!values.hasserial || !isEdit || Number(values.warrantymonths) !== Number(initialWarranty)) && { warrantymonths: Number(values.warrantymonths) || 0 }),
     ...(sku && { sku }),
     ...((barcode || isEdit) && { barcode: barcode || null }),
     ...((description || isEdit) && { description: description || null }),
@@ -215,7 +218,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
     formState: { errors },
   } = useForm({ defaultValues: toFormValues(product) });
 
-  const [name, sku, idcategory, idsupplier, cost, sale, hasSerial, showInShop, idsubcategory, barcode] = watch([
+  const [name, sku, idcategory, idsupplier, cost, sale, hasSerial, showInShop, idsubcategory, barcode, warrantyMonths] = watch([
     "nameproduct",
     "sku",
     "idcategory",
@@ -226,6 +229,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
     "showinshop",
     "idsubcategory",
     "barcode",
+    "warrantymonths",
   ]);
 
   // Si cambia el SKU o el código, la tarjeta del 409 ya no aplica (la de mientras escribe sigue)
@@ -271,6 +275,8 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
 
   // Con existencias no se cambia el manejo de seriales (el servidor también lo impide)
   const serialLocked = isEdit && product.quantity > 0;
+  // La garantía con que abrió el formulario: con serial solo se envía si la cambia
+  const initialWarranty = toFormValues(product).warrantymonths;
 
   // Sucursales (último paso al crear desde Productos)
   const withBranches = Boolean(branchStep) && !isEdit;
@@ -280,6 +286,8 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
     branches: withBranches ? branchStep.branches : [],
     suppliers: withBranches ? branchStep.suppliers : [],
     defaultSupplierId: idsupplier || null,
+    // 2026-12-14: las unidades que entran al crear traen la garantía escrita en el producto
+    defaultWarranty: warrantyMonths,
   });
   const canAssignHere = withBranches && (hasSerial ? branchStep.canUnits : branchStep.canStock);
 
@@ -349,7 +357,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
           branches: stock.branches.map((branch) => ({ idbranch: branch.idbranch, quantity: branch.quantity, ...(branch.units && { units: branch.units }) })),
         };
         try {
-          await onSubmit(buildPayload(values, isEdit, showCost, supplierChoices.canRead), null, { id: chosenPurchase.id, title: chosenPurchase.title, item });
+          await onSubmit(buildPayload(values, isEdit, showCost, supplierChoices.canRead, initialWarranty), null, { id: chosenPurchase.id, title: chosenPurchase.title, item });
         } catch (error) {
           failed(error, "No se pudo crear el producto. Inténtalo de nuevo.");
         }
@@ -366,7 +374,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
         }
       }
       try {
-        await onSubmit(buildPayload(values, isEdit, showCost, supplierChoices.canRead), assigning ? assignment.toPayload() : null);
+        await onSubmit(buildPayload(values, isEdit, showCost, supplierChoices.canRead, initialWarranty), assigning ? assignment.toPayload() : null);
       } catch (error) {
         failed(error, isEdit ? "No se pudo guardar el producto. Inténtalo de nuevo." : "No se pudo crear el producto. Inténtalo de nuevo.");
       }
@@ -556,22 +564,31 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
                       description={serialLocked ? "No se puede cambiar mientras el producto tenga existencias." : "Cada unidad se identifica con su IMEI o serial (equipos, celulares…)."}
                       checked={field.value}
                       disabled={serialLocked}
-                      onChange={field.onChange}
+                      onChange={(checked) => {
+                        field.onChange(checked);
+                        // 2026-12-14: un equipo nuevo arranca con la garantía de siempre de las unidades (12 meses)
+                        if (!isEdit && checked && String(warrantyMonths).trim() === "0") setValue("warrantymonths", String(DEFAULT_WARRANTY_MONTHS), { shouldDirty: true });
+                      }}
                     />
                   )}
                 />
-                {!hasSerial && (
-                  <Field
-                    label="Meses de garantía"
-                    inputMode="numeric"
-                    maxLength={3}
-                    hint="Desde el día de la venta (0 = sin garantía). Con serial, se pone en cada unidad."
-                    error={errors.warrantymonths?.message}
-                    {...register("warrantymonths", {
-                      validate: (value) => (/^\d{1,3}$/.test(String(value).trim()) && Number(value) <= 120) || "Escribe de 0 a 120 meses.",
-                    })}
-                  />
-                )}
+                {/* 2026-12-14: siempre visible (antes, al crear un producto con serial no salía) */}
+                <Field
+                  label="Meses de garantía"
+                  inputMode="numeric"
+                  maxLength={3}
+                  hint={
+                    hasSerial
+                      ? isEdit
+                        ? "Cambia la garantía de los equipos que siguen en inventario; los ya vendidos conservan la suya (0 = sin garantía)."
+                        : "Los equipos que entren la traen; en cada compra se puede cambiar (0 = sin garantía)."
+                      : "Desde el día de la venta (0 = sin garantía). Sale en el formato de garantía."
+                  }
+                  error={errors.warrantymonths?.message}
+                  {...register("warrantymonths", {
+                    validate: (value) => (/^\d{1,3}$/.test(String(value).trim()) && Number(value) <= 120) || "Escribe de 0 a 120 meses.",
+                  })}
+                />
               </FormSection>
             </div>
 

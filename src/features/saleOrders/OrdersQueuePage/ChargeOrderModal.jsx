@@ -19,7 +19,7 @@ import UnitPickerModal from "../../sales/PosPage/UnitPickerModal";
 import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../../sales/offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../../sales/sales/imeiCustomer";
-import { FinancePanel, PaymentAmountField, financeInstallmentsPayload, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
+import { FinancePanel, PaymentAmountField, financeInstallmentsPayload, financeInstallmentsProblems, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
 
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const pesos = (value) => value / 100;
@@ -202,6 +202,8 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   if (credit > 0 && effectivePayments.some((payment) => FINANCED_METHODS.includes(payment.method))) problems.push(FINANCED_PROBLEM);
   problems.push(...downProblems(down, total, creditOnly));
   if (finance && total > 0 && finance.financed <= 0) problems.push("La cuota inicial cubre todo: si paga todo hoy, cambia el medio de pago.");
+  // 2026-12-14: las cuotas de la financiera son obligatorias
+  if (finance) problems.push(...financeInstallmentsProblems(payments[0]));
   if (cashPayment && cashPayment.received && change < 0) problems.push("Lo recibido en efectivo no alcanza.");
   problems.push(...planProblems(plan, pesos(credit), customer?.creditDays));
 

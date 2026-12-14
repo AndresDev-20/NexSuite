@@ -9,7 +9,7 @@ import "./assignBranchesModal.css";
 
 /* ---------- Formulario (solo existe mientras el modal está abierto) ---------- */
 const AssignBranchesForm = ({ product, branches, stocked, suppliers, suppliersHint, fromCreate, fromOther, busy, onCancel, onSubmit }) => {
-  const assignment = useBranchAssignment({ hasSerial: product.hasSerial, branches, suppliers, defaultSupplierId: product.supplierId, preselect: fromOther });
+  const assignment = useBranchAssignment({ hasSerial: product.hasSerial, branches, suppliers, defaultSupplierId: product.supplierId, preselect: fromOther, defaultWarranty: product.hasSerial ? product.unitWarrantyMonths ?? product.warrantyMonths : undefined });
   const [serverError, setServerError] = useState("");
   const { rows, total, hasErrors, isImei } = assignment;
 

@@ -1425,15 +1425,19 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 
 ### 14.93 Formato de garantía al vender (pedido 2026-12-14) — sin verificar por ti
 
-- [ ] Vende un celular (con IMEI) a un cliente: en «Venta registrada», debajo de los botones del comprobante, sale «Formato de garantía» con «Imprimir garantía» y «Descargar».
+- [ ] Vende un celular (con IMEI) a un cliente: en «Venta registrada», debajo de los botones del comprobante, sale «Formato de garantía» marcado OBLIGATORIO con «Imprimir garantía» y «Descargar».
 - [ ] «Imprimir garantía» abre la impresión en hoja carta, con el logo, el WhatsApp y el nombre del negocio arriba, y la franja roja.
 - [ ] El formato ya trae nombre, cédula y teléfono del cliente, vendedor, sucursal, marca/modelo, IMEI, plazo («12 meses · hasta …»), fecha de compra y número de factura.
 - [ ] El texto de condiciones, tiempos de respuesta y aceptación es el mismo del PDF modelo; la cédula y la fecha salen sobre la raya de la firma.
-- [ ] Vende solo un accesorio (sin IMEI): no aparece el bloque del formato de garantía.
+- [ ] Vende solo un accesorio (sin IMEI): el bloque sale marcado OPCIONAL; el formato lleva el producto, «No aplica» en IMEI / serial y sus meses de garantía.
 - [ ] Vende varios celulares en una venta: salen en una tabla y todo cabe en una hoja.
 - [ ] Ventas → Ventas → abre esa venta: el mismo bloque está ahí; «Descargar» baja Garantia-NÚMERO.pdf.
 - [ ] Anula la venta: el bloque desaparece.
 - [ ] En Mundo Celumovil (Armando) sale con su nombre, logo y teléfono.
+- [ ] Un celular con nombre largo (p. ej. «CELULAR TECNO SPARK GO3 128GB»): el nombre cabe en su raya, sin pasar al renglón de abajo.
+- [ ] Vende por Addi (u otra financiera) sin número de cuotas o sin valor de la cuota: no deja cobrar y dice qué falta; con los dos, cobra y salen en la factura y en el acta.
+- [ ] Inventarios → Productos → Nuevo producto → Precios: prende «Maneja serial»: sale «Meses de garantía» (en 12); cámbialo a 18 y en el paso Sucursales la garantía de las unidades ya dice 18.
+- [ ] Edita un producto sin serial (un cargador): cambia sus meses de garantía; al venderlo, el formato de garantía muestra ese plazo.
 
 ## 15. Producción (cuando montes el VPS)
 
