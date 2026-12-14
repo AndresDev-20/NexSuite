@@ -820,3 +820,116 @@
 .raffle-entries__table td:last-child,
 .raffle-entries__table th:last-child { text-align: center; }
 .raffle-entries__row--anulada { opacity: 0.5; text-decoration: line-through; }
+
+/* Fase 78: descuento en % y premio por compras; categorías enteras */
+.offer-tone--percent { --offer: #0891b2; --offer-soft: #ecfeff; }
+.offer-tone--loyalty { --offer: #d97706; --offer-soft: #fffbeb; }
+:root[data-theme="dark"] .offer-tone--percent { --offer-soft: color-mix(in srgb, #0891b2 18%, transparent); }
+:root[data-theme="dark"] .offer-tone--loyalty { --offer-soft: color-mix(in srgb, #d97706 18%, transparent); }
+
+.offer-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.offer-categories__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted, #71717a);
+}
+
+.offer-categories__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 168px;
+  padding: 2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--offer, #dc2626) 45%, transparent) transparent;
+}
+
+.offer-categories__filter {
+  width: min(100%, 260px);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: inherit;
+  background: var(--white);
+  border: 1px solid var(--color-border, #e4e4e7);
+  border-radius: 8px;
+}
+
+.offer-categories__filter:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--offer, #dc2626) 60%, transparent);
+  outline-offset: 1px;
+}
+
+.offer-categories__empty { color: var(--color-text-muted, #71717a); }
+
+.offer-category {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--color-text, inherit);
+  cursor: pointer;
+  background: var(--white);
+  border: 1px dashed color-mix(in srgb, var(--offer, #dc2626) 55%, transparent);
+  border-radius: 999px;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.offer-category small { color: var(--color-text-muted, #71717a); }
+
+.offer-category:hover,
+.offer-category:focus-visible {
+  background: var(--offer-soft, #fef2f2);
+  border-style: solid;
+  transform: translateY(-1px);
+}
+
+.offer-category.is-on {
+  color: #fff;
+  background: var(--offer, #dc2626);
+  border-style: solid;
+  border-color: var(--offer, #dc2626);
+  animation: offer-category-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.offer-category.is-on small { color: rgba(255, 255, 255, 0.85); }
+
+.offer-items__badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--offer, #dc2626);
+  background: var(--offer-soft, #fef2f2);
+  border-radius: 999px;
+}
+
+.offer-reward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+@keyframes offer-category-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-category,
+  .offer-category.is-on {
+    transition: none;
+    animation: none;
+  }
+}

@@ -16,7 +16,7 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal } from "../../../utils/validators";
 import UnitPickerModal from "../../sales/PosPage/UnitPickerModal";
-import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
+import { GiftLines, LoyaltyNotice, OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../../sales/offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../../sales/sales/imeiCustomer";
 import { FinancePanel, PaymentAmountField, financeInstallmentsPayload, financeInstallmentsProblems, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
@@ -150,7 +150,8 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   const [discountState, setDiscount] = useState(emptyDiscount);
   const [picking, setPicking] = useState(null);
   const bought = useMemo(() => order.items.map((item) => ({ idproduct: item.productId, quantity: Number(item.quantity) })), [order.items]);
-  const { offers, ready: offersReady } = useCartOffers(order.branchId, bought);
+  // Fase 78: con el cliente elegido salen sus premios por compras
+  const { offers, ready: offersReady } = useCartOffers(order.branchId, bought, customerId);
   const gifts = giftLinesOf(offers.gifts, giftChoices);
 
   const base = Math.max(cents(order.total) - offers.savings, 0);
@@ -274,6 +275,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
       />
       <OffersSummary offers={offers} />
       <RaffleNotice raffles={offers.raffles} />
+      <LoyaltyNotice loyalty={offers.loyalty} />
 
       {branchSessions.length === 0 ? (
         <p className="pos__error">No hay cajas abiertas en {order.branchName}: abre el turno de una caja para cobrarlo.</p>

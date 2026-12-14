@@ -13,6 +13,16 @@ export const OFFER_TYPES = [
   { value: "segundo", label: "Descuento en el segundo", icon: "plus", tone: "second", hint: "2x1, el segundo a mitad de precio… por cada grupo que lleve." },
   { value: "combo", label: "Combo", icon: "box", tone: "combo", hint: "Varios productos juntos a un precio fijo." },
   { value: "rifa", label: "Rifa", icon: "ticket", tone: "raffle", hint: "Quien compre ciertos productos participa en una rifa (el sorteo lo hacen ustedes aparte)." },
+  // Fase 78
+  { value: "porcentaje", label: "Descuento en %", icon: "percent", tone: "percent", hint: "Un % menos en unos productos o en categorías enteras (por ejemplo, 20 % en todos los forros)." },
+  { value: "fidelidad", label: "Premio por compras", icon: "gift", tone: "loyalty", hint: "Cuando un cliente lleva cierto número de compras en unos meses, gana un regalo o un descuento." },
+];
+
+/** Fase 78: el premio de la fidelidad. */
+export const REWARD_TYPES = [
+  { value: "regalo", label: "Un regalo" },
+  { value: "porcentaje", label: "% de descuento" },
+  { value: "valor", label: "Valor fijo" },
 ];
 export const typeOf = (value) => OFFER_TYPES.find((type) => type.value === value) ?? OFFER_TYPES[0];
 
@@ -33,6 +43,11 @@ export const normalizeOffer = (offer) => ({
   triggers: offer.triggers.map(normalizeProduct),
   gifts: offer.gifts.map(normalizeProduct),
   items: offer.items.map(normalizeProduct),
+  // Fase 78: categorías enteras y fidelidad
+  triggerCategories: offer.triggerCategories ?? [],
+  giftCategories: offer.giftCategories ?? [],
+  itemCategories: (offer.itemCategories ?? []).map((row) => ({ ...row, ...(row.price !== undefined && { price: toNumber(row.price) }) })),
+  rewardvalue: offer.rewardvalue === null || offer.rewardvalue === undefined ? null : toNumber(offer.rewardvalue),
 });
 
 export const listOffers = async (params) => {

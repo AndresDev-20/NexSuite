@@ -23,12 +23,18 @@ const SEARCH_DELAY_MS = 300;
 
 /** Lo que activa y lo que da cada oferta, en una línea. */
 const contentOf = (offer) => {
+  // Fase 78: las categorías enteras van como «toda la categoría X»
+  const whole = (list) => list.map((row) => ({ ...row, name: `toda la categoría ${row.name}` }));
+  const triggers = [...offer.triggers, ...whole(offer.triggerCategories)];
+  const gifts = [...offer.gifts, ...whole(offer.giftCategories)];
+  const items = [...offer.items, ...whole(offer.itemCategories)];
   const names = (list) => list.map((row) => row.name).join(", ");
-  if (offer.type === "regalo") return `${names(offer.triggers)} → gratis: ${offer.gifts.map((row) => row.name).join(" o ")}`;
-  if (offer.type === "precio") return offer.items.map((row) => `${row.name} a ${formatCurrency(row.price)}`).join(" · ");
-  if (offer.type === "rifa") return `Premio: ${offer.prize} · por comprar ${names(offer.triggers)}`;
+  if (offer.type === "regalo") return `${names(triggers)} → gratis: ${gifts.map((row) => row.name).join(" o ")}`;
+  if (offer.type === "precio") return items.map((row) => `${row.name} a ${formatCurrency(row.price)}`).join(" · ");
+  if (offer.type === "rifa") return `Premio: ${offer.prize} · por comprar ${names(triggers)}`;
   if (offer.type === "combo") return offer.items.map((row) => `${row.quantity > 1 ? `${row.quantity} × ` : ""}${row.name}`).join(" + ");
-  return names(offer.items);
+  if (offer.type === "fidelidad") return `Cuenta: ${names(triggers)}${offer.rewardtype === "regalo" ? ` · regalo: ${gifts.map((row) => row.name).join(" o ")}` : ""}`;
+  return names(items);
 };
 
 const OfferCard = ({ offer, index, canManage, onEdit, onToggle, onDelete, onEntries }) => {
@@ -59,7 +65,7 @@ const OfferCard = ({ offer, index, canManage, onEdit, onToggle, onDelete, onEntr
           <dd>{offer.allbranches ? "Todas" : offer.branches.map((branch) => branch.name).join(", ")}</dd>
         </div>
         <div>
-          <dt>{offer.type === "regalo" ? "Regalos entregados" : offer.type === "rifa" ? "Oportunidades dadas" : "Usos"}</dt>
+          <dt>{offer.type === "regalo" ? "Regalos entregados" : offer.type === "rifa" ? "Oportunidades dadas" : offer.type === "fidelidad" ? "Premios entregados" : "Usos"}</dt>
           <dd>
             {offer.used}
             {limited && ` de ${offer.limitqty}`}

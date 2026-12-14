@@ -7,15 +7,16 @@ import { unwrap } from "../../../utils/apiResponse";
  * cálculo se repite al registrar la venta. Lo usan Vender y el cobro de los pedidos a caja.
  */
 const cents = (value) => Math.round(Number(value || 0) * 100);
-const EMPTY = { lines: new Map(), gifts: [], raffles: [], applied: [], savings: 0 };
+const EMPTY = { lines: new Map(), gifts: [], raffles: [], applied: [], loyalty: [], savings: 0 };
 const DELAY_MS = 250;
 
 /**
  * items: [{ idproduct, quantity }] (sin los regalos). Devuelve { offers, ready }:
  * offers.lines: Map idproduct → { idoffer, name, type, discount (centavos) } · offers.gifts: [{ idoffer, name, entitled,
  * options }] · offers.savings (centavos, sin regalos) · ready: false mientras se recalcula (no se cobra con datos viejos).
+ * customerId (Fase 78): el cliente de la venta, para sus premios por compras (offers.loyalty: su avance).
  */
-export const useCartOffers = (branchId, items) => {
+export const useCartOffers = (branchId, items, customerId = null) => {
   const key = useMemo(
     () =>
       JSON.stringify(
@@ -26,6 +27,8 @@ export const useCartOffers = (branchId, items) => {
       ),
     [items]
   );
+  const idcustomer = Number(customerId) || null;
+  const stateKey = `${key}|${idcustomer ?? ""}`;
   const [state, setState] = useState({ key: null, offers: EMPTY });
 
   useEffect(() => {
@@ -34,32 +37,36 @@ export const useCartOffers = (branchId, items) => {
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const data = unwrap(await api.post("/offers/evaluate", { idbranch: branchId, items: list.map(([idproduct, quantity]) => ({ idproduct, quantity })) }));
+        const data = unwrap(
+          await api.post("/offers/evaluate", { idbranch: branchId, items: list.map(([idproduct, quantity]) => ({ idproduct, quantity })), ...(idcustomer && { idcustomer }) })
+        );
         if (!active) return;
         setState({
-          key,
+          key: stateKey,
           offers: {
             lines: new Map(data.lines.map((line) => [line.idproduct, { ...line, discount: cents(line.discount) }])),
             gifts: data.gifts,
             // Fase 57: rifas en las que participa la compra
             raffles: data.raffles ?? [],
             applied: data.applied,
+            // Fase 78: el avance del cliente en los premios por compras
+            loyalty: data.loyalty ?? [],
             savings: data.lines.reduce((sum, line) => sum + cents(line.discount), 0),
           },
         });
       } catch {
         // Sin ofertas que mostrar: el servidor igual las calcula al registrar
-        if (active) setState({ key, offers: EMPTY });
+        if (active) setState({ key: stateKey, offers: EMPTY });
       }
     }, DELAY_MS);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [branchId, key]);
+  }, [branchId, key, idcustomer, stateKey]);
 
   const empty = key === "[]" || !branchId;
-  return { offers: empty ? EMPTY : state.offers, ready: empty || state.key === key };
+  return { offers: empty ? EMPTY : state.offers, ready: empty || state.key === stateKey };
 };
 
 /** El regalo elegido de cada oferta: { [idoffer]: { productId | null (no lo quiere), units: [] } }. */

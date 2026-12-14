@@ -128,3 +128,48 @@ export const OffersSummary = ({ offers }) =>
       </span>
     </div>
   );
+
+/**
+ * Fase 78: el avance del cliente en los premios por compras: «4 de 6 compras» con una barra, o «¡Ganó el premio!»
+ * (con lo que ahorra, o qué debe llevar para usarlo). Solo sale con un cliente elegido.
+ */
+export const LoyaltyNotice = ({ loyalty }) =>
+  loyalty?.length > 0 && (
+    <ul className="cart-loyalty" aria-label="Premios por compras">
+      {loyalty.map((entry, index) => {
+        const left = Math.max(entry.buycount - entry.purchases, 0);
+        const saving = Number(entry.saving);
+        const detail = entry.earned
+          ? entry.rewardtype === "regalo"
+            ? "El regalo va en la venta: cámbialo o quítalo abajo."
+            : saving > 0
+              ? `Ahorra ${formatCurrency(saving)} en esta compra.`
+              : "Para usarlo, lleva productos de esta oferta (si no, queda guardado)."
+          : `Le ${left === 1 ? "falta 1 compra" : `faltan ${left} compras`} en los últimos ${entry.windowmonths} ${entry.windowmonths === 1 ? "mes" : "meses"}.`;
+        return (
+          <li key={entry.idoffer} className={`cart-loyalty__item ${entry.earned ? "cart-loyalty__item--earned" : ""}`.trim()} style={{ "--i": index }}>
+            <span className="cart-loyalty__icon" aria-hidden="true">
+              {entry.earned ? "🏆" : "⭐"}
+            </span>
+            <span className="cart-loyalty__body">
+              <strong>{entry.earned ? `¡Ganó el premio de «${entry.name}»!` : `«${entry.name}»`}</strong>
+              <small>
+                {entry.summary} · {detail}
+              </small>
+              {!entry.earned && (
+                <span className="cart-loyalty__bar" role="progressbar" aria-valuemin={0} aria-valuemax={entry.buycount} aria-valuenow={entry.purchases}>
+                  <span style={{ "--progress": `${Math.min(entry.purchases / entry.buycount, 1) * 100}%` }} />
+                </span>
+              )}
+            </span>
+            <span className="cart-loyalty__count">
+              <strong>
+                {Math.min(entry.purchases, entry.buycount)}/{entry.buycount}
+              </strong>
+              <small>compras</small>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );

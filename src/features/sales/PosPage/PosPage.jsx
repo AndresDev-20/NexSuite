@@ -31,7 +31,7 @@ import UnitPickerModal from "./UnitPickerModal";
 import { ImeiMatches, exactUnit, unitForCart, useImeiMatches } from "../sales/imeiSearch";
 import LayawayCreateModal from "../layaways/LayawayCreateModal";
 import LayawayDetailModal from "../layaways/LayawayDetailModal";
-import { GiftLines, OfferBadge, OffersSummary, RaffleNotice } from "../offers/cartOffers";
+import { GiftLines, LoyaltyNotice, OfferBadge, OffersSummary, RaffleNotice } from "../offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../sales/imeiCustomer";
 import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financeInstallmentsPayload, financeInstallmentsProblems, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
@@ -340,7 +340,8 @@ const PosPage = () => {
 
   /* ---------- Ofertas (Fase 31): las calcula el servidor con lo que se compra ---------- */
   const boughtItems = useMemo(() => lines.map((line) => ({ idproduct: line.productId, quantity: lineQuantity(line) })), [lines]);
-  const { offers, ready: offersReady } = useCartOffers(branchId, boughtItems);
+  // Fase 78: con el cliente elegido salen sus premios por compras
+  const { offers, ready: offersReady } = useCartOffers(branchId, boughtItems, customerId);
   const offerOf = (line) => offers.lines.get(line.productId) ?? null;
   const lineNet = (line) => Math.max(lineGross(line) - cents(line.discount) - (offerOf(line)?.discount ?? 0), 0);
   // Libres de un producto para el regalo: lo disponible menos lo que ya va comprado en el carrito
@@ -1001,6 +1002,8 @@ const PosPage = () => {
           <OffersSummary offers={offers} />
           {/* Fase 57: la compra participa en estas rifas (el sorteo es aparte) */}
           <RaffleNotice raffles={offers.raffles} />
+          {/* Fase 78: el avance del cliente en los premios por compras */}
+          <LoyaltyNotice loyalty={offers.loyalty} />
 
           {/* ---------- Pagos ---------- */}
           <h2 className="pos__section-title">

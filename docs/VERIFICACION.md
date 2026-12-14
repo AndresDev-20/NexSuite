@@ -1463,6 +1463,18 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Claro → Resumen: en «Cómo se llega a la utilidad» sale **Gastos Claro** restando, y la Utilidad Claro baja ese valor. En Informes Claro, columna y tarjeta «Gastos Claro».
 - [ ] Crear un producto kit prepago Claro y su entrada con un ICCID de **17 números**: entra. Con 16, «el ICCID debe tener de 17 a 20 caracteres».
 
+### 14.97 Ofertas por categoría y premio por compras (pedido 2026-12-14)
+
+- [ ] Ventas → Ofertas → Nueva oferta: salen dos tipos nuevos, **Descuento en %** y **Premio por compras**.
+- [ ] Descuento en %: elige una categoría entera (por ejemplo Forros) con el botón de la categoría. En Vender, cualquier forro sale con el descuento; crea un forro nuevo y también lo toma.
+- [ ] Precio especial por categoría: los productos que valen más que ese precio quedan a ese precio; los más baratos, igual.
+- [ ] 2x1 por categoría: dos productos distintos de la categoría → el más barato sale gratis.
+- [ ] Regalo por categoría: comprar cualquier celular de una categoría da a elegir el regalo de otra categoría.
+- [ ] Premio por compras: «cuenta» una categoría, 3 compras en 5 meses, premio 50 %. Haz 3 ventas a nombre de un cliente con productos de esa categoría.
+- [ ] En la 4.ª venta, al elegir el cliente sale «¡Ganó el premio!» y el descuento en los productos de la oferta. Antes sale su avance («2/3 compras»).
+- [ ] Después del premio la cuenta vuelve a 0. Si anulas la venta del premio, vuelve a 3 y lo puede usar otra vez.
+- [ ] Sin cliente en la venta no sale ni cuenta. Con premio de regalo, el regalo aparece para elegir o quitar (si lo quita, queda guardado para otra compra).
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
