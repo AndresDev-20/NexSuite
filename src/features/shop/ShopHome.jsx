@@ -75,7 +75,7 @@ const HeroCarousel = ({ shop, categories }) => {
       text: "Elige lo que te gusta, arma tu pedido y envíalo por WhatsApp en segundos.",
       tone: "red",
     },
-    { key: "whatsapp", eyebrow: "Así de fácil", title: "Tu pedido llega escrito a nuestro WhatsApp", text: "Sin registrarte: agrega al carrito, toca «Pedir por WhatsApp» y te confirmamos.", tone: "ink" },
+    { key: "whatsapp", eyebrow: "Así de fácil", title: "Tu pedido llega escrito a nuestro WhatsApp", text: "Sin registrarte: toca «Pedir por WhatsApp» en el producto y nuestro asistente te atiende al instante.", tone: "ink" },
     ...(categories[0]
       ? [
           {
@@ -165,7 +165,7 @@ const Benefits = () => (
       </span>
       <span className="shop-benefit__text">
         <strong>Pide por WhatsApp</strong>
-        <span>Tu pedido va escrito, solo lo envías</span>
+        <span>Toca el botón en el producto: va escrito, solo lo envías</span>
       </span>
     </div>
     <div className="shop-benefit">
@@ -182,8 +182,8 @@ const Benefits = () => (
         <Icon name="store" />
       </span>
       <span className="shop-benefit__text">
-        <strong>Pago y entrega</strong>
-        <span>Los acordamos contigo por el chat</span>
+        <strong>Pago y recogida</strong>
+        <span>Te atendemos por el chat y recoges en la sucursal</span>
       </span>
     </div>
   </Reveal>

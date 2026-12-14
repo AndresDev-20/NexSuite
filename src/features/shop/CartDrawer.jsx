@@ -87,7 +87,7 @@ const CartDrawer = ({ shop }) => {
                   Por ahora no recibimos pedidos por WhatsApp.{shop?.phone ? ` Llámanos al ${shop.phone}.` : ""}
                 </p>
               )}
-              <p className="shop-drawer__hint">Se abre WhatsApp con tu pedido escrito; solo tienes que enviarlo. Te confirmamos disponibilidad y entrega.</p>
+              <p className="shop-drawer__hint">Se abre WhatsApp con tu pedido escrito; solo tienes que enviarlo. Nuestro asistente te confirma la disponibilidad y la sucursal donde lo recoges.</p>
               <button type="button" className="shop-link-button" onClick={clear}>
                 Vaciar carrito
               </button>

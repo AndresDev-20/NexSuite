@@ -194,7 +194,7 @@ const BusinessSettings = () => {
           inputMode="tel"
           maxLength={20}
           placeholder="Ej: 57 300 123 4567"
-          hint="Aquí llegan los pedidos de NexStore. Con el indicativo del país (57 en Colombia). Vacío: la tienda no deja pedir por WhatsApp."
+          hint="Aquí llegan los pedidos y preguntas de la tienda en línea. Pon el número del chatbot para que los atienda el asistente. Con el indicativo del país (57 en Colombia). Vacío: la tienda no deja pedir por WhatsApp."
           error={errors.shopwhatsapp?.message}
           {...register("shopwhatsapp", RULES.shopwhatsapp)}
         />

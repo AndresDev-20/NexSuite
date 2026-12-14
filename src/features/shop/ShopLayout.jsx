@@ -193,7 +193,7 @@ const ShopFooter = ({ shop }) => (
     <div className="shop-footer__inner">
       <div className="shop-footer__col">
         <strong className="shop-footer__name">{storeNameOf(shop)}</strong>
-        <p className="shop-footer__text">Arma tu pedido en {storeNameOf(shop)} y envíalo por WhatsApp. Te respondemos para confirmar disponibilidad, pago y entrega.</p>
+        <p className="shop-footer__text">Arma tu pedido en {storeNameOf(shop)} y envíalo por WhatsApp. Te respondemos al instante para confirmar disponibilidad, pago y la sucursal donde lo recoges.</p>
       </div>
       <div className="shop-footer__col">
         <h2 className="shop-footer__title">Contacto</h2>
@@ -226,9 +226,9 @@ const ShopFooter = ({ shop }) => (
       <div className="shop-footer__col">
         <h2 className="shop-footer__title">Cómo comprar</h2>
         <ol className="shop-footer__steps">
-          <li>Elige tus productos y agrégalos al carrito.</li>
+          <li>Elige tu producto (o varios en el carrito).</li>
           <li>Toca «Pedir por WhatsApp»: el pedido va escrito.</li>
-          <li>Envíalo y te confirmamos.</li>
+          <li>Envíalo: nuestro asistente te confirma y te dice dónde recogerlo.</li>
         </ol>
       </div>
     </div>

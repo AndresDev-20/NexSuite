@@ -6,7 +6,7 @@ import { useCart } from "./cartContext";
 import Reveal from "./Reveal";
 import { Arrow, Availability, ChatIcon, OfferTags, Price, ProductRail, ProductTile, QuantityStepper } from "./ShopParts";
 import { getShopProduct, getShopProducts } from "./shopApi";
-import { offerNoteOf, orderMessage, priceOf, storeNameOf, whatsappLink } from "./shopFormat";
+import { askMessage, offerNoteOf, orderMessage, priceOf, storeNameOf, whatsappLink } from "./shopFormat";
 
 const UNITS = { unidad: "unidad", caja: "caja", paquete: "paquete", par: "par", kg: "kg", g: "g", l: "litro", ml: "ml", m: "metro" };
 const RELATED = 12;
@@ -80,7 +80,8 @@ const ShopProduct = ({ id }) => {
   const out = product.availability === "out";
   const inCart = quantityOf(product.id);
   const single = shop?.whatsapp && !out ? whatsappLink(shop.whatsapp, orderMessage([{ ...product, price: priceOf(product), note: offerNoteOf(product), quantity }], "", storeNameOf(shop))) : null;
-  const ask = shop?.whatsapp && out ? whatsappLink(shop.whatsapp, `Hola, ¿cuándo les llega «${product.name}»?`) : null;
+  // Fase 16.15: preguntar por el producto (o cuándo llega, si está agotado); lo contesta el asistente
+  const ask = shop?.whatsapp ? whatsappLink(shop.whatsapp, askMessage(product, storeNameOf(shop))) : null;
 
   return (
     <article className="shop-product">
@@ -130,7 +131,7 @@ const ShopProduct = ({ id }) => {
               <Icon name="shield" /> {product.warrantyMonths > 0 ? `Garantía de ${product.warrantyMonths} ${product.warrantyMonths === 1 ? "mes" : "meses"}` : "Sin garantía"}
             </li>
             <li>
-              <ChatIcon /> Pago y entrega por WhatsApp
+              <ChatIcon /> Compra por WhatsApp y recoge en la sucursal
             </li>
           </ul>
 
@@ -149,14 +150,15 @@ const ShopProduct = ({ id }) => {
                 <span>Cantidad</span>
                 <QuantityStepper label="Cantidad" value={quantity} onChange={setQuantity} />
               </div>
-              <button type="button" className="shop-button shop-button--block shop-button--large" onClick={() => add(product, quantity)}>
-                <Icon name="cart" /> Agregar al carrito
-              </button>
+              {/* Fase 16.15: WhatsApp primero (va directo al asistente); el carrito queda para pedir varios */}
               {single && (
                 <a className="shop-button shop-button--whatsapp shop-button--block shop-button--large" href={single} target="_blank" rel="noopener noreferrer">
-                  <ChatIcon /> Pedir este por WhatsApp
+                  <ChatIcon /> Pedir por WhatsApp
                 </a>
               )}
+              <button type="button" className={`shop-button shop-button--block ${single ? "shop-button--soft" : "shop-button--large"}`} onClick={() => add(product, quantity)}>
+                <Icon name="cart" /> {single ? "Agregar al carrito (para pedir varios)" : "Agregar al carrito"}
+              </button>
             </>
           )}
           {inCart > 0 && (

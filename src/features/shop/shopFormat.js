@@ -65,5 +65,15 @@ export const orderMessage = (items, customerName = "", storeName = STORE_NAME) =
     .join("\n");
 };
 
+/**
+ * La pregunta por un producto (Fase 16.15): va al WhatsApp de la tienda, que contesta el asistente.
+ *   Hola, me interesa «Celular iPhone 14 256 GB» ($ 1.690.000). ¿Está disponible?
+ */
+export const askMessage = (product, storeName = STORE_NAME) =>
+  [
+    product.availability === "out" ? `Hola, ¿cuándo les llega «${product.name}»?` : `Hola, me interesa «${product.name}» (${money(priceOf(product))}). ¿Está disponible?`,
+    `(Desde ${storeName})`,
+  ].join("\n");
+
 /** Enlace que abre el chat de WhatsApp con el mensaje escrito. number: solo dígitos con indicativo. */
 export const whatsappLink = (number, text) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

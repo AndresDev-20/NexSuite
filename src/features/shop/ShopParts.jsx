@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import Icon from "../../components/ui/Icon/Icon";
 import { useCart } from "./cartContext";
-import { AVAILABILITY, MAX_QUANTITY, OFFER_ICONS, initialOf, money, offerPriceOf, priceOf, toneOf } from "./shopFormat";
+import { AVAILABILITY, MAX_QUANTITY, OFFER_ICONS, askMessage, initialOf, money, offerPriceOf, priceOf, storeNameOf, toneOf, whatsappLink } from "./shopFormat";
 
 /* Piezas de la tienda en línea (Fase 24): íconos, disponibilidad, cantidad, tarjeta y filas de productos. */
 
@@ -85,6 +85,9 @@ export const ProductCard = ({ product, index = 0, as: Tag = "li" }) => {
   const [done, setDone] = useState(false);
   const inCart = quantityOf(product.id);
   const out = product.availability === "out";
+  // Fase 16.15: pedir este producto por WhatsApp (lo contesta el asistente)
+  const { shop } = useOutletContext() ?? {};
+  const ask = shop?.whatsapp ? whatsappLink(shop.whatsapp, askMessage(product, storeNameOf(shop))) : null;
 
   const quickAdd = () => {
     add(product, 1);
@@ -106,7 +109,12 @@ export const ProductCard = ({ product, index = 0, as: Tag = "li" }) => {
         </span>
       </Link>
       <div className="shop-card__actions">
-        {inCart > 0 && !done ? (
+        {ask ? (
+          // Fase 16.15: con WhatsApp, un solo botón que abre el chat con el producto escrito (sin pasar por el carrito)
+          <a className="shop-button shop-button--whatsapp shop-button--small" href={ask} target="_blank" rel="noopener noreferrer" aria-label={`${out ? "Preguntar" : "Pedir"} ${product.name} por WhatsApp`}>
+            <ChatIcon /> {out ? "Preguntar" : "Pedir por WhatsApp"}
+          </a>
+        ) : inCart > 0 && !done ? (
           <button type="button" className="shop-button shop-button--soft shop-button--small" onClick={() => setOpen(true)}>
             <Icon name="cart" /> En el carrito ({inCart})
           </button>
