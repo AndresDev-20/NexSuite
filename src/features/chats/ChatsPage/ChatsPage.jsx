@@ -37,7 +37,7 @@ const ChatRow = ({ chat, selected, onSelect }) => (
   <li>
     <button type="button" className={`chat-row ${selected ? "chat-row--on" : ""}`.trim()} aria-current={selected ? "true" : undefined} onClick={() => onSelect(chat.id)}>
       <span className="chat-row__top">
-        <strong className="chat-row__name">{chat.name || formatWaid(chat.waid)}</strong>
+        <strong className="chat-row__name">{chat.name || formatWaid(chat.waid, chat.username)}</strong>
         <span className="chat-row__time">{timeOf(chat.lastMessage?.createdat ?? chat.updatedAt)}</span>
       </span>
       <span className="chat-row__middle">
@@ -214,9 +214,9 @@ const ChatsPage = () => {
             <Icon name="chevron" />
           </button>
           <div className="chat-head__who">
-            <strong>{chat.name || formatWaid(chat.waid)}</strong>
+            <strong>{chat.name || formatWaid(chat.waid, chat.username)}</strong>
             <span>
-              {formatWaid(chat.waid)}
+              {formatWaid(chat.waid, chat.username)}
               {chat.customer && ` · cliente registrado: ${chat.customer.name}`}
             </span>
           </div>

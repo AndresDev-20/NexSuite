@@ -22,15 +22,20 @@ export const CHAT_FILTERS = [
   { value: "cerrada", label: "Cerradas", params: { status: "cerrada" } },
 ];
 
-/** «57 300 123 4567» desde el número de WhatsApp (57 + 10 dígitos). */
-export const formatWaid = (waid = "") => {
+/**
+ * «+57 300 123 4567» desde el número de WhatsApp (57 + 10 dígitos). Sin número (cliente con nombre
+ * de usuario de WhatsApp, Fase 16.11): «@usuario» o «Sin número».
+ */
+export const formatWaid = (waid = "", username = null) => {
   const digits = String(waid);
+  if (!/^\d+$/.test(digits)) return username ? `@${username}` : "Sin número (usuario de WhatsApp)";
   return digits.length === 12 && digits.startsWith("57") ? `+57 ${digits.slice(2, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}` : `+${digits}`;
 };
 
 export const normalizeChat = (chat) => ({
   id: chat.id,
   waid: chat.waid,
+  username: chat.username ?? null,
   name: chat.name || chat.customer?.name || "",
   customer: chat.customer ?? null,
   status: chat.status,

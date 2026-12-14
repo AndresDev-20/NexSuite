@@ -192,6 +192,15 @@ Primero hay que aplicar la migración `chat-auto-close` en cada negocio.
 - [ ] Una conversación que espera vendedor *no se cierra* a los 5 minutos; pasadas 24 horas sin mensajes del cliente, *se cierra sola* sin mandar nada.
 - [ ] Deja los minutos como quieras que queden (por defecto 30).
 
+### 9.6 Clientes con nombre de usuario de WhatsApp (16.11)
+
+Primero hay que aplicar la migración `chat-whatsapp-usernames` en cada negocio.
+
+- [ ] Pide a alguien que tenga nombre de usuario en WhatsApp y oculte su número que le escriba al negocio: *el asistente le responde* y en la bandeja *aparece* con su nombre y «@usuario».
+- [ ] Pásalo a un vendedor y respóndele desde la bandeja: *le llega* el mensaje.
+- [ ] Busca «@usuario» en la bandeja: *aparece*.
+- [ ] Si pide sus apartados o su crédito, el asistente *no lo verifica* (no hay número) y lo pasa a un asesor.
+
 ## 10. Pedidos a caja desde la tablet (Fase 18)
 
 Usa los roles **Vendedor** (tablet: arma y envía pedidos) y **Cajero** (abre la caja, cobra y recibe abonos). El rol «Cajero / vendedor» pasó a llamarse «Vendedor»: a quien maneja la caja, cámbiale el rol a «Cajero».
@@ -1412,7 +1421,7 @@ Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empre
 
 ## Lo que sigue pendiente (no es para verificar)
 
-- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.5).
+- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.6).
 - **Facturación electrónica DIAN**: descartada por ahora (decisión 2026-10-27).
 - `npm audit`: los avisos moderados de `uuid` dentro de sequelize 6 siguen vigilados (no se pueden
   aprovechar en NexSuite).
