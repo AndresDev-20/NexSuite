@@ -182,6 +182,16 @@ Primero hay que aplicar la migración `chatbot-training` en cada negocio.
 - [ ] Pide «quiero comprarlo»: *sale la nota* «Con un cliente real pasaría a un vendedor» y en la bandeja *no aparece* ninguna conversación nueva.
 - [ ] Por WhatsApp real, la pregunta frecuente *se responde* como la escribiste.
 
+### 9.5 Cierre automático de los chats (16.10)
+
+Primero hay que aplicar la migración `chat-auto-close` en cada negocio.
+
+- [ ] **Chats → Ajustes → Cierre automático**: pon 5 minutos y una despedida con {negocio}; *la vista previa* muestra el nombre del negocio. Guarda.
+- [ ] Escríbele al WhatsApp del negocio y no respondas al asistente: a los 5 a 6 minutos *te llega la despedida* y en la bandeja la conversación *queda cerrada* con «Cerrada automáticamente».
+- [ ] Vuelve a escribir: *empieza otra conversación* y no repite el aviso de datos.
+- [ ] Una conversación que espera vendedor *no se cierra* a los 5 minutos; pasadas 24 horas sin mensajes del cliente, *se cierra sola* sin mandar nada.
+- [ ] Deja los minutos como quieras que queden (por defecto 30).
+
 ## 10. Pedidos a caja desde la tablet (Fase 18)
 
 Usa los roles **Vendedor** (tablet: arma y envía pedidos) y **Cajero** (abre la caja, cobra y recibe abonos). El rol «Cajero / vendedor» pasó a llamarse «Vendedor»: a quien maneja la caja, cámbiale el rol a «Cajero».
@@ -1402,7 +1412,7 @@ Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empre
 
 ## Lo que sigue pendiente (no es para verificar)
 
-- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.4).
+- **Fase 16 — Chatbot comercial**: en curso. Servidor, pantallas y guía de la segunda etapa hechos; falta conectar los dos negocios (llaves de Meta y Anthropic en el VPS) y la prueba real (secciones 9.1 a 9.5).
 - **Facturación electrónica DIAN**: descartada por ahora (decisión 2026-10-27).
 - `npm audit`: los avisos moderados de `uuid` dentro de sequelize 6 siguen vigilados (no se pueden
   aprovechar en NexSuite).

@@ -9,7 +9,9 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { getChatSettings, updateChatSettings } from "../useChats";
 
 const MAX_TEXT = 300;
-const FIELDS = ["enabled", "opensat", "closesat", "closedmessage", "greeting", "allowstatus", "allowrequests"];
+const FIELDS = ["enabled", "opensat", "closesat", "closedmessage", "greeting", "allowstatus", "allowrequests", "autoclosemin", "goodbyemessage"];
+const MIN_CLOSE = 5;
+const MAX_CLOSE = 240;
 
 /** «19:00» → «7:00 p. m.» (como lo dice el asistente). */
 const hourText = (value) => {
@@ -26,7 +28,9 @@ const previewOf = (values, fallback) =>
     .replaceAll("{cierre}", hourText(values.closesat))
     .replace(/(m\.)\./g, "$1");
 
-const formOf = (settings) => Object.fromEntries(FIELDS.map((field) => [field, settings[field] ?? ""]));
+// Los minutos van como texto en el campo y como número al servidor
+const formOf = (settings) => Object.fromEntries(FIELDS.map((field) => [field, field === "autoclosemin" ? String(settings[field] ?? "") : settings[field] ?? ""]));
+const valueOf = (field, value) => (field === "autoclosemin" ? Number(value) : value);
 
 /** El formulario (se monta al abrir: carga los ajustes de la empresa). */
 const SettingsForm = ({ onClose, onSaved }) => {
@@ -55,13 +59,15 @@ const SettingsForm = ({ onClose, onSaved }) => {
 
   const { settings } = state;
   // Solo lo que cambió: el servidor guarda quién y cuándo
-  const changes = Object.fromEntries(FIELDS.filter((field) => values[field] !== formOf(settings)[field]).map((field) => [field, values[field]]));
+  const changes = Object.fromEntries(FIELDS.filter((field) => values[field] !== formOf(settings)[field]).map((field) => [field, valueOf(field, values[field])]));
   const alwaysOpen = values.opensat === values.closesat;
 
   const submit = async (event) => {
     event.preventDefault();
     if (Object.keys(changes).length === 0) return onClose();
     if (!/^\d{2}:\d{2}$/.test(values.opensat) || !/^\d{2}:\d{2}$/.test(values.closesat)) return setError("Escribe la hora de abrir y la de cerrar.");
+    const minutes = Number(values.autoclosemin);
+    if (!Number.isInteger(minutes) || minutes < MIN_CLOSE || minutes > MAX_CLOSE) return setError(`Los minutos para cerrar van de ${MIN_CLOSE} a ${MAX_CLOSE}.`);
     setBusy(true);
     setError("");
     try {
@@ -133,6 +139,36 @@ const SettingsForm = ({ onClose, onSaved }) => {
           checked={values.allowrequests}
           onChange={(allowrequests) => set({ allowrequests })}
         />
+      </fieldset>
+
+      <fieldset className="chat-settings__group">
+        <legend>Cierre automático</legend>
+        <Field
+          label="Minutos sin que el cliente escriba"
+          type="number"
+          inputMode="numeric"
+          min={MIN_CLOSE}
+          max={MAX_CLOSE}
+          required
+          value={values.autoclosemin}
+          onChange={(event) => set({ autoclosemin: event.target.value })}
+          hint={`Con el asistente: de ${MIN_CLOSE} a ${MAX_CLOSE} minutos y se despide. Las que esperan o atiende un vendedor se cierran solas a las 24 horas, sin mensaje (WhatsApp ya no deja escribirle).`}
+        />
+        <Field
+          label="Despedida al cerrar"
+          multiline
+          rows={3}
+          maxLength={MAX_TEXT}
+          placeholder={settings.defaultGoodbyeMessage}
+          hint={`Vacío: la de siempre. Puedes usar {negocio}. ${values.goodbyemessage.length}/${MAX_TEXT}`}
+          value={values.goodbyemessage}
+          onChange={(event) => set({ goodbyemessage: event.target.value })}
+        />
+        <div className="chat-settings__preview" aria-live="polite">
+          <span className="chat-settings__preview-label">Así le llega al cliente</span>
+          <p className="chat-bubble chat-bubble--bot">{(values.goodbyemessage.trim() || settings.defaultGoodbyeMessage).replaceAll("{negocio}", settings.businessName)}</p>
+        </div>
+        <p className="chat-settings__note">Si el cliente vuelve a escribir, empieza una conversación nueva.</p>
       </fieldset>
 
       {settings.editor && (
