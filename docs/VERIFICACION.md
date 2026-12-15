@@ -1480,6 +1480,13 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Después del premio la cuenta vuelve a 0. Si anulas la venta del premio, vuelve a 3 y lo puede usar otra vez.
 - [ ] Sin cliente en la venta no sale ni cuenta. Con premio de regalo, el regalo aparece para elegir o quitar (si lo quita, queda guardado para otra compra).
 
+### 14.98 Ventas de otros días solo con permiso (pedido 2026-12-14, sin verificar por ti)
+
+- [ ] Entra con un vendedor o cajero: en el Inicio no salen Hoy, Ayer, 7 días, 30 días, 12 meses, Día ni Mes; solo las ventas de hoy y sin la gráfica de días.
+- [ ] Con ese mismo usuario, Ventas → Reportes dice «Ventas de hoy» y no deja cambiar las fechas.
+- [ ] Con el administrador todo sigue igual (los filtros salen).
+- [ ] Administración → Roles: dale «Ver ventas de otros días» a un rol (por ejemplo un gerente) y a ese rol le vuelven a salir los filtros.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

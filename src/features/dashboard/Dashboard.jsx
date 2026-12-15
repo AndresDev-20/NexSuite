@@ -586,7 +586,10 @@ function Dashboard() {
   const { can } = usePermissions();
   const canSales = can(["sales.read", "sales.read-all"]);
   const canReceivables = can(["receivables.read", "receivables.pay"]);
-  const [period, setPeriod] = useState("week");
+  // Fase 79 (2026-12-14): sin «Ver ventas de otros días» solo hoy, sin filtros ni gráfica de días (el servidor rechaza otras fechas)
+  const canPeriods = can("sales.periods");
+  const [chosenPeriod, setPeriod] = useState("week");
+  const period = canPeriods ? chosenPeriod : "today";
   // Día elegido en el calendario (period "day")
   const [day, setDay] = useState("");
   const [todayIso] = useState(todayInColombia);
@@ -615,8 +618,8 @@ function Dashboard() {
   }, [branchStatus, activeBranchId, getDashboard]);
 
   useEffect(() => {
-    if (branchStatus === "ready" && canSales) getSalesDashboard({ period, day, idbranch: activeBranchId, canReceivables });
-  }, [branchStatus, activeBranchId, period, day, canSales, canReceivables, getSalesDashboard]);
+    if (branchStatus === "ready" && canSales) getSalesDashboard({ period, day, idbranch: activeBranchId, canReceivables, todayOnly: !canPeriods });
+  }, [branchStatus, activeBranchId, period, day, canSales, canReceivables, canPeriods, getSalesDashboard]);
 
   // Las animaciones se repiten al cambiar de periodo o de sucursal
   const animKey = `${activeBranchId ?? "all"}-${period}${isPicked(period) ? `-${day}` : ""}`;
@@ -737,7 +740,7 @@ function Dashboard() {
     ].filter(Boolean);
 
     const panels = [
-      sold && ((index) => <SalesChartPanel key="chart" data={sold} subtitle={`${activeBranch ? activeBranch.name : "Todas tus sucursales"} · ${chartHint}`} animKey={animKey} index={index} />),
+      sold && canPeriods && ((index) => <SalesChartPanel key="chart" data={sold} subtitle={`${activeBranch ? activeBranch.name : "Todas tus sucursales"} · ${chartHint}`} animKey={animKey} index={index} />),
       sold && ((index) => <BranchesPanel key={`branches-${animKey}`} report={sold.report} index={index} />),
       sold && !own && ((index) => <SellersPanel key="sellers" report={sold.report} animKey={animKey} reportLink={reportLink} index={index} />),
       sold && ((index) => <ProductsPanel key="products" report={sold.report} animKey={animKey} reportLink={reportLink} index={index} />),
@@ -792,7 +795,7 @@ function Dashboard() {
           </div>
         </div>
         {/* 2026-12-04: los periodos, un día y un mes en una sola barra, a la misma altura */}
-        {canSales && (
+        {canSales && canPeriods && (
           <div className="dashboard__filters" role="group" aria-label="Periodo de las ventas">
             <div className="segmented">
               {Object.entries(DASHBOARD_PERIODS).map(([key, item]) => (

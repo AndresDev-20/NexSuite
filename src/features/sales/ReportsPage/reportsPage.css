@@ -12,6 +12,13 @@
   gap: 12px;
 }
 
+/* Fase 79: sin «Ver ventas de otros días» solo se ve hoy */
+.reports-filters__today {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
 /* El vendedor ocupa toda la fila en móvil; desde tablet va junto a las fechas */
 .reports-filters__seller {
   grid-column: 1 / -1;

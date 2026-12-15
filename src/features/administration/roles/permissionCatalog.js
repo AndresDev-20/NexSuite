@@ -21,6 +21,11 @@ export const PERMISSION_CATALOG = [
       { code: "sales.create", label: "Vender", description: "Registrar ventas en su turno de caja (Ventas → Vender)." },
       { code: "sales.read", label: "Ver sus ventas", description: "Consultar las ventas que hizo." },
       { code: "sales.read-all", label: "Ver ventas de todos", description: "Consultar las ventas de todos los vendedores de sus sucursales." },
+      {
+        code: "sales.periods",
+        label: "Ver ventas de otros días",
+        description: "Filtros Ayer, 7 días, 30 días, 12 meses, Día y Mes en el Inicio, y fechas en Ventas → Reportes. Sin este permiso solo ve las ventas de hoy.",
+      },
       { code: "sales.discount", label: "Dar descuentos", description: "Bajar el precio en una venta (por producto o a toda la venta)." },
       {
         code: "sales.credit-override",

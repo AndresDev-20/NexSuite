@@ -139,10 +139,11 @@ const useSalesDashboard = () => {
   const [error, setError] = useState("");
   const lastRequest = useRef(0);
 
-  const getSalesDashboard = useCallback(async ({ period, day, idbranch, canReceivables }) => {
+  const getSalesDashboard = useCallback(async ({ period, day, idbranch, canReceivables, todayOnly = false }) => {
     const request = ++lastRequest.current;
     const today = todayInColombia();
-    const range = rangesOf(period, today, day);
+    // Fase 79: sin «Ver ventas de otros días» solo se pide hoy (sin el día anterior ni los 7 días de la gráfica)
+    const range = todayOnly ? { from: today, to: today } : rangesOf(period, today, day);
     const branch = idbranch ? { idbranch } : {};
     setLoading(true);
     setError("");
@@ -151,7 +152,7 @@ const useSalesDashboard = () => {
     try {
       const [current, previous, latest, debtors, receivables, week] = await Promise.all([
         api.get("/reports/sales", { params: { from: range.from, to: range.to, ...branch } }).then(unwrap),
-        optional(api.get("/reports/sales", { params: { ...range.previous, ...branch } })),
+        range.previous ? optional(api.get("/reports/sales", { params: { ...range.previous, ...branch } })) : null,
         optional(api.get("/sales", { params: { limit: LATEST_SALES, ...branch } })),
         canReceivables ? optional(api.get("/receivables", { params: { limit: TOP_DEBTORS } })) : null,
         canReceivables ? optional(api.get("/receivables/summary")) : null,
@@ -162,7 +163,9 @@ const useSalesDashboard = () => {
 
       const report = normalizeReport(current);
       const before = previous && normalizeReport(previous);
-      const buckets = range.chart ? bucketsOf("week", range.chart, week ? normalizeReport(week).byDay : report.byDay) : bucketsOf(period, range, report.byDay);
+      const buckets = range.chart
+        ? bucketsOf("week", range.chart, week ? normalizeReport(week).byDay : report.byDay)
+        : bucketsOf(todayOnly ? "week" : period, range, report.byDay);
       const ticket = (totals) => (totals.count > 0 ? totals.total / totals.count : 0);
 
       setData({

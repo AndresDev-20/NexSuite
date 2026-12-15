@@ -276,9 +276,11 @@ const ReportsPage = () => {
   const [detail, setDetail] = useState(null);
   const { can } = usePermissions();
   const today = todayInColombia();
+  // Fase 79 (2026-12-14): sin «Ver ventas de otros días» solo hoy, sin periodos ni fechas (el servidor rechaza otras fechas)
+  const canPeriods = can("sales.periods");
 
-  const from = searchParams.get("from") || today;
-  const to = searchParams.get("to") || from;
+  const from = canPeriods ? searchParams.get("from") || today : today;
+  const to = canPeriods ? searchParams.get("to") || from : today;
   const iduser = searchParams.get("iduser") || "";
   const period = PERIODS.find((item) => {
     const range = periodRange(item.value, today);
@@ -532,6 +534,7 @@ const ReportsPage = () => {
       </header>
 
       <div className="list-page__card reports-filters">
+        {canPeriods && (
         <div className="sheet__chips" role="group" aria-label="Periodo">
           {PERIODS.map((item) => (
             <button
@@ -545,6 +548,8 @@ const ReportsPage = () => {
             </button>
           ))}
         </div>
+        )}
+        {!canPeriods && <p className="reports-filters__today">Ventas de hoy</p>}
         <div className="reports-filters__dates">
           {report?.scope === "todas" && (
             <Select
@@ -556,8 +561,12 @@ const ReportsPage = () => {
               onChange={(event) => setFilters({ iduser: event.target.value })}
             />
           )}
-          <Field label="Desde" type="date" max={to} value={from} onChange={(event) => event.target.value && setRange({ from: event.target.value, to })} />
-          <Field label="Hasta" type="date" min={from} max={today} value={to} onChange={(event) => event.target.value && setRange({ from, to: event.target.value })} />
+          {canPeriods && (
+            <>
+              <Field label="Desde" type="date" max={to} value={from} onChange={(event) => event.target.value && setRange({ from: event.target.value, to })} />
+              <Field label="Hasta" type="date" min={from} max={today} value={to} onChange={(event) => event.target.value && setRange({ from, to: event.target.value })} />
+            </>
+          )}
         </div>
       </div>
 
