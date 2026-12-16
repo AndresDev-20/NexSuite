@@ -198,7 +198,8 @@ const OrderPage = () => {
     }));
     setLines(prefilled);
     const document = request.customer?.document ?? request.given?.document;
-    setNotes(`Chat de WhatsApp: ${request.who}${document ? ` · CC ${document}` : ""}`.slice(0, 255));
+    const phone = request.given?.phone;
+    setNotes(`Chat de WhatsApp: ${request.who}${document ? ` · CC ${document}` : ""}${phone ? ` · Tel. ${phone}` : ""}`.slice(0, 255));
     setHandoffNotes(problems);
   }, [handoff.request, branchId, products.loading, products.items, freeOf]);
 

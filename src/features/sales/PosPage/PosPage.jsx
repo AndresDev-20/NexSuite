@@ -698,7 +698,7 @@ const PosPage = () => {
             {handoff.request?.branch && handoff.request.branch.id !== branchId && <strong>Ojo: esta caja es de {normalSession.branchName} y la pidió en {handoff.request.branch.name}.</strong>}
             {handoff.request && !handoff.request.customer && handoff.request.given && (
               <strong>
-                No está registrado: crea el cliente {handoff.request.given.name} (CC {handoff.request.given.document}) con «Nuevo cliente».
+                No está registrado: crea el cliente {handoff.request.given.name} (CC {handoff.request.given.document}{handoff.request.given.phone && `, tel. ${handoff.request.given.phone}`}) con «Nuevo cliente».
               </strong>
             )}
             {handoff.request?.type === "apartado" ? <span>Cuando esté listo, toca «Apartar».</span> : <span>Es una solicitud de compra: para marcarla, envíala como pedido a caja o apártala.</span>}

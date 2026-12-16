@@ -43,18 +43,18 @@ const PrintRequest = ({ idconversation }) => {
 
 /** Quién es el cliente de la solicitud: el registrado, el que coincide con la cédula o lo que dio por el chat. */
 const CustomerLine = ({ request, open }) => {
-  if (request.customer) return <span>Cliente registrado: <strong>{request.customer.name}</strong>{request.customer.document && ` · CC ${request.customer.document}`}</span>;
+  if (request.customer) return <span>Cliente registrado: <strong>{request.customer.name}</strong>{request.customer.document && ` · CC ${request.customer.document}`}{request.customer.phone && ` · Tel. ${request.customer.phone}`}</span>;
   if (request.matchedCustomer) {
     return (
       <span>
-        Dio: {request.given?.name} · CC {request.given?.document} — <strong>ya está registrado como {request.matchedCustomer.name}</strong>
+        Dio: {request.given?.name} · CC {request.given?.document}{request.given?.phone && ` · Tel. ${request.given.phone}`} — <strong>ya está registrado como {request.matchedCustomer.name}</strong>
       </span>
     );
   }
   if (request.given) {
     return (
       <span>
-        Dio: <strong>{request.given.name}</strong> · CC {request.given.document}
+        Dio: <strong>{request.given.name}</strong> · CC {request.given.document}{request.given.phone && ` · Tel. ${request.given.phone}`}
         {open && <em> — no está registrado: regístralo al convertir</em>}
       </span>
     );

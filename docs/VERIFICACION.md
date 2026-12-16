@@ -186,6 +186,7 @@ Primero hay que aplicar la migración `chatbot-training` en cada negocio.
 
 - [ ] (16.12) Escríbele al asistente, guarda un cambio en «Entrenar al asistente» y vuelve a escribirle en la misma conversación: *sigue respondiendo* (antes pasaba a un asesor con «El asistente no estuvo disponible»).
 
+- [ ] (16.16) Pide comprar un producto que haya en varias sucursales, desde un número sin registrar: *el asistente no pregunta la sucursal y pide nombre, cédula y teléfono*. En Chats, la solicitud muestra el teléfono, también en la tirilla y la carta.
 - [ ] (16.15) En el celular, abre la tienda en línea y toca «Pedir por WhatsApp» en un producto: *se abre el chat del chatbot con el producto escrito, y al enviarlo el asistente dice si hay y en qué sucursal*. Haz lo mismo con el carrito con dos productos.
 - [ ] (16.14) Pregunta por las características de un celular del catálogo que no las tenga guardadas (ej. «¿qué cámara tiene el iPhone 14?»): *las da diciendo «según la ficha del fabricante»*; con un modelo raro o que no conoce, *no adivina y ofrece un asesor*.
 - [ ] (16.13) Pregúntale al asistente «¿tienen iPhone?»: *menciona los celulares iPhone que hay* (ej. el iPhone 14 256 GB), no solo accesorios.
