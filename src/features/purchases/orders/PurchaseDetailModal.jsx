@@ -63,6 +63,8 @@ const SupplierPart = ({ part, index, draft, confirmed, canEdit, canPay, canCance
           <span className="purchase-detail__muted">
             {part.number}
             {!draft && ` · ${paymentLabel(part.paymentTerm, part.creditDays)}`}
+            {!draft && part.dueDate && ` · vence ${formatDay(part.dueDate)}`}
+            {part.holderName && ` · a nombre de ${part.holderName}`}
             {!draft && part.paidFrom && (
               <>
                 {" · "}

@@ -263,8 +263,8 @@ const OrderPage = () => {
   const step = (line, delta) => updateLine(line.productId, { quantity: String(Math.min(Math.max(lineQuantity(line) + delta, 1), line.available)) });
 
   // Ofertas (Fase 31): se muestran para que el total cuadre con el de caja; la caja las aplica al cobrar y agrega el regalo
-  const bought = useMemo(() => lines.map((line) => ({ idproduct: line.productId, quantity: lineQuantity(line) })), [lines]);
-  const { offers } = useCartOffers(branchId, bought);
+  const bought = useMemo(() => lines.map((line) => ({ idproduct: line.productId, quantity: lineQuantity(line), discount: canDiscount ? line.discount : 0 })), [lines, canDiscount]);
+  const { offers } = useCartOffers(branchId, bought, null, canDiscount ? discount : 0);
   const lineGross = (line) => cents(line.price) * lineQuantity(line);
   // Lo que queda de la línea después de su oferta: hasta ahí llega el descuento a mano
   const lineRoom = (line) => Math.max(lineGross(line) - (offers.lines.get(line.productId)?.discount ?? 0), 0);

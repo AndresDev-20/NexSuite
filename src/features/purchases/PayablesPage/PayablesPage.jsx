@@ -10,6 +10,9 @@ import usePermissions from "../../../features/auth/usePermissions";
 import NoBranchesMessage from "../../../features/branches/NoBranchesMessage";
 import useActiveBranch from "../../../features/branches/useActiveBranch";
 import OrderDetailModal from "../../../features/purchases/orders/OrderDetailModal";
+import { HoldersModal, OrderHolderModal } from "../../../features/purchases/orders/HolderModals";
+import { useHolders } from "../../../features/purchases/orders/holdersApi";
+import { formatDay } from "../../../features/purchases/orders/orderOptions";
 import PayablesTable from "../../../features/purchases/orders/PayablesTable";
 import PaymentCancelModal from "../../../features/purchases/orders/PaymentCancelModal";
 import PaymentFormModal from "../../../features/purchases/orders/PaymentFormModal";
@@ -24,7 +27,7 @@ import "./payablesPage.css";
 const PAGE_SIZE = 25;
 const SKELETON_ITEMS = 5;
 const SEARCH_DELAY_MS = 300;
-const FILTER_KEYS = ["status", "idsupplier", "search"];
+const FILTER_KEYS = ["status", "idsupplier", "idholder", "search"];
 const CLOSED_DETAIL = { open: false, id: null, order: null, loading: false, error: "" };
 
 // Sin estado en la URL se ven las que tienen saldo; "todas" incluye las pagadas
@@ -52,7 +55,8 @@ const SummaryCard = ({ label, value, detail, tone, active, onClick }) => (
 );
 
 const PayablesPage = () => {
-  const { items, total, page, pages, summary, loading, error, getPayables, addPayment, cancelPayment } = usePayables();
+  const { items, total, page, pages, summary, loading, error, getPayables, addPayment, cancelPayment, setHolder } = usePayables();
+  const { holders, reload: reloadHolders } = useHolders();
   const { getOrder } = useOrders();
   const { suppliers, getAllSuppliers } = useSuppliers();
   const { status: branchStatus, hasBranches } = useActiveBranch();
@@ -75,6 +79,8 @@ const PayablesPage = () => {
 
   const [detail, setDetail] = useState(CLOSED_DETAIL);
   const [paying, setPaying] = useState(null);
+  const [assigning, setAssigning] = useState(null); // Fase 82: la compra a la que se le pone titular
+  const [managing, setManaging] = useState(false);
   const [cancellingPayment, setCancellingPayment] = useState(null);
 
   // Una compra puede repartirse entre varias sucursales: la lista no se filtra por la sucursal activa
@@ -82,11 +88,12 @@ const PayablesPage = () => {
     () => ({
       ...(status !== "todas" && { status }),
       ...(filters.idsupplier && { idsupplier: filters.idsupplier }),
+      ...(filters.idholder && { idholder: filters.idholder }),
       ...(filters.search && { search: filters.search }),
       page: currentPage,
       limit: PAGE_SIZE,
     }),
-    [status, filters.idsupplier, filters.search, currentPage]
+    [status, filters.idsupplier, filters.idholder, filters.search, currentPage]
   );
 
   useEffect(() => {
@@ -126,7 +133,7 @@ const PayablesPage = () => {
       return next;
     });
 
-  const hasFilters = Boolean(filters.status || filters.idsupplier || filters.search);
+  const hasFilters = Boolean(filters.status || filters.idsupplier || filters.idholder || filters.search);
   const clearFilters = () => {
     setSearchText("");
     setSearchParams({});
@@ -167,6 +174,16 @@ const PayablesPage = () => {
     toast.success(`Abono anulado. Saldo: ${formatCurrency(order.balance)}.`);
     showInDetail(order);
     setCancellingPayment(null);
+  };
+
+  const handleHolder = async (idholder) => {
+    const order = await setHolder(assigning.id, idholder);
+    toast.success(order.holderName ? `${order.number} quedó a nombre de ${order.holderName}.` : `${order.number} quedó sin nombre.`);
+    setAssigning(null);
+  };
+  const refreshHolders = async () => {
+    await reloadHolders();
+    await getPayables(undefined, { silent: true });
   };
 
   /* ---------- Contenido ---------- */
@@ -210,7 +227,7 @@ const PayablesPage = () => {
 
     return (
       <div className={`payables-page__results ${loading ? "payables-page__results--loading" : ""}`.trim()} aria-busy={loading}>
-        <PayablesTable orders={items} canPay={canPay} onView={(order) => loadDetail(order.id)} onPay={setPaying} />
+        <PayablesTable orders={items} canPay={canPay} onView={(order) => loadDetail(order.id)} onPay={setPaying} onHolder={setAssigning} />
         <Pagination page={page} pages={pages} total={total} label="compras" disabled={loading} onChange={setPage} />
       </div>
     );
@@ -221,8 +238,13 @@ const PayablesPage = () => {
       <header className="list-page__header">
         <div>
           <h1 className="list-page__title">Cuentas por pagar</h1>
-          <p className="list-page__subtitle">Lo que se le debe a cada proveedor por las compras a crédito, y cuándo vence.</p>
+          <p className="list-page__subtitle">Lo que se le debe a cada proveedor por las compras a crédito, a nombre de quién está y cuándo vence.</p>
         </div>
+        {canPay && hasBranches && (
+          <Button variant="outline" icon="users" onClick={() => setManaging(true)}>
+            Nombres
+          </Button>
+        )}
       </header>
 
       {summary && hasBranches && (
@@ -253,6 +275,28 @@ const PayablesPage = () => {
         </div>
       )}
 
+      {/* Fase 82: cada persona con su cuenta aparte */}
+      {hasBranches && summary?.holders.some((holder) => holder.id) && (
+        <section className="payables-holders" aria-labelledby="payables-holders-title">
+          <h2 id="payables-holders-title">A nombre de quién se debe</h2>
+          <div className="payables-holders__list">
+            {summary.holders.map((holder) => {
+              const key = holder.id ? String(holder.id) : "sin";
+              const active = filters.idholder === key;
+              return (
+                <button key={key} type="button" className={`payables-holder ${active ? "payables-holder--active" : ""}`.trim()} aria-pressed={active} onClick={() => setFilter("idholder", active ? "" : key)}>
+                  <span className="payables-holder__name">{holder.name ?? "Sin nombre"}</span>
+                  <strong>{formatCurrency(holder.balance)}</strong>
+                  <small className={holder.overdue > 0 ? "payables-holder__late" : ""}>
+                    {holder.overdue > 0 ? `Vencido ${formatCurrency(holder.overdue)}` : `${holder.count} ${holder.count === 1 ? "compra" : "compras"} · vence ${formatDay(holder.nextdue)}`}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="list-page__card">
         {hasBranches && (
           <div className="payables-page__filters">
@@ -270,6 +314,15 @@ const PayablesPage = () => {
               value={filters.idsupplier}
               onChange={(event) => setFilter("idsupplier", event.target.value)}
             />
+            {holders.length > 0 && (
+              <Select
+                label="A nombre de"
+                placeholder="Todos"
+                options={[...holders.map((holder) => ({ value: String(holder.id), label: holder.name })), { value: "sin", label: "Sin nombre" }]}
+                value={filters.idholder}
+                onChange={(event) => setFilter("idholder", event.target.value)}
+              />
+            )}
           </div>
         )}
 
@@ -294,6 +347,8 @@ const PayablesPage = () => {
       />
 
       <PaymentFormModal order={paying} onClose={() => setPaying(null)} onSubmit={handlePay} />
+      <OrderHolderModal order={assigning} holders={holders} reload={reloadHolders} onClose={() => setAssigning(null)} onSubmit={handleHolder} />
+      <HoldersModal open={managing} holders={holders} reload={refreshHolders} onClose={() => setManaging(false)} />
       <PaymentCancelModal payment={cancellingPayment} onClose={() => setCancellingPayment(null)} onSubmit={handleCancelPayment} />
     </section>
   );

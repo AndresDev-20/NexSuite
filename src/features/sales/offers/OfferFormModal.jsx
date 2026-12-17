@@ -35,6 +35,11 @@ const toForm = (offer, type) => ({
   price: offer?.price ? String(offer.price) : "",
   prize: offer?.prize ?? "",
   drawdate: offer?.drawdate ?? "",
+  // Rifa por el valor de la compra (Fase 81): así empieza una nueva
+  byAmount: offer ? Boolean(offer.minamount) : true,
+  minamount: offer?.minamount ? String(offer.minamount) : "50000",
+  amountmode: offer?.amountmode ?? "compra",
+  allProducts: offer ? Boolean(offer.allproducts) : true,
   // Fidelidad (Fase 78)
   buycount: String(offer?.buycount ?? 6),
   windowmonths: String(offer?.windowmonths ?? 5),
@@ -68,7 +73,12 @@ const toPayload = (form) => {
     ...(!form.allBranches && { branches: form.branches }),
     limitqty: form.limit ? Number(form.limit) : null,
     ...(form.type === "regalo" && { buyqty: Number(form.buyqty), giftqty: Number(form.giftqty), ...triggers, ...gifts }),
-    ...(form.type === "rifa" && { prize: form.prize.trim(), drawdate: form.drawdate, ...triggers }),
+    ...(form.type === "rifa" && {
+      prize: form.prize.trim(),
+      drawdate: form.drawdate,
+      ...(form.byAmount && { minamount: Number(form.minamount), amountmode: form.amountmode }),
+      ...(form.allProducts ? { allproducts: true } : triggers),
+    }),
     ...(form.type === "precio" && { items: items(true) }),
     ...(form.type === "segundo" && { groupsize: Number(form.groupsize), percent: Number(form.percent), items: items(false) }),
     ...(form.type === "porcentaje" && { percent: Number(form.percent), items: items(false) }),
@@ -99,7 +109,8 @@ const problemOf = (form) => {
   } else if (form.type === "rifa") {
     if (form.prize.trim().length < 3) return "Escribe el premio de la rifa.";
     if (!form.drawdate) return "Elige la fecha del sorteo.";
-    if (triggers === 0) return "Elige al menos un producto o categoría que dé participación.";
+    if (form.byAmount && !(cents(form.minamount) > 0)) return "Escribe desde cuánto debe ser la compra.";
+    if (!form.allProducts && triggers === 0) return "Elige al menos un producto o categoría que dé participación, o «Todos los productos».";
   } else if (form.type === "fidelidad") {
     if (triggers === 0) return "Paso 1: elige qué productos o categorías cuentan como compra.";
     if (!(Number(form.buycount) >= 2 && Number(form.buycount) <= 100)) return "Paso 2: las compras deben ser de 2 a 100.";
@@ -133,6 +144,15 @@ const rewardText = (form) => {
   return names ? `${Number(form.giftqty) > 1 ? `${form.giftqty} × ` : ""}${names} gratis` : "un regalo";
 };
 
+/** Fase 81: cómo participa, en palabras. what: los productos o categorías elegidos. */
+const raffleText = (form, what) => {
+  if (!form.allProducts && !what) return "Elige los productos";
+  const products = form.allProducts ? "cualquier producto" : what;
+  if (!form.byAmount) return `Por cada ${form.allProducts ? "producto" : what} que compres`;
+  const amount = cents(form.minamount) > 0 ? formatCurrency(Number(form.minamount)) : "…";
+  return form.amountmode === "cada" ? `1 oportunidad por cada ${amount} en ${products}` : `Por compras desde ${amount} en ${products}`;
+};
+
 /** Así lo ve el cliente (la etiqueta de la tienda y el aviso de Vender). */
 const Preview = ({ form }) => {
   const type = typeOf(form.type);
@@ -145,7 +165,7 @@ const Preview = ({ form }) => {
     const triggers = [...form.triggers, ...form.triggerCategories];
     detail = (
       <>
-        {triggers.length ? `Por cada ${names(triggers)} que compres` : "Elige los productos"}
+        {raffleText(form, names(triggers))}
         {form.drawdate && <span className="offer-preview__save">Sorteo: {drawDayText(form.drawdate)}</span>}
       </>
     );
@@ -455,8 +475,53 @@ const OfferForm = ({ offer, type, branches, products, onCancel, onSaved }) => {
                   <Field label="Premio" required maxLength={160} placeholder="Ej: Un televisor de 50 pulgadas" value={form.prize} onChange={(event) => set({ prize: event.target.value })} />
                   <Field label="Fecha del sorteo" required type="date" value={form.drawdate} onChange={(event) => set({ drawdate: event.target.value })} />
                 </div>
-                {triggerPicker("Productos que dan participación")}
-                <small className="offer-hint">Cada unidad que compre de estos productos es 1 oportunidad. Se junta con otras ofertas (no cambia el precio).</small>
+                <ol className="offer-steps">
+                  <li className="offer-step" style={{ "--i": 0 }}>
+                    <span className="offer-step__number">1</span>
+                    <div className="offer-step__body">
+                      <strong>¿Cómo participa el cliente?</strong>
+                      <div className="offer-quick" role="group" aria-label="Cómo participa">
+                        <button type="button" className={form.byAmount ? "is-on" : ""} aria-pressed={form.byAmount} onClick={() => set({ byAmount: true })}>
+                          Por el valor de la compra
+                        </button>
+                        <button type="button" className={form.byAmount ? "" : "is-on"} aria-pressed={!form.byAmount} onClick={() => set({ byAmount: false })}>
+                          Por cada producto
+                        </button>
+                      </div>
+                      {form.byAmount ? (
+                        <>
+                          <Field label="Compras desde" required prefix="$" inputMode="decimal" onInput={sanitizeDecimal} value={form.minamount} onChange={(event) => set({ minamount: event.target.value })} hint="Se suma todo lo que lleve en la misma compra, con los descuentos ya restados." />
+                          <div className="offer-quick" role="group" aria-label="Oportunidades">
+                            <button type="button" className={form.amountmode === "compra" ? "is-on" : ""} aria-pressed={form.amountmode === "compra"} onClick={() => set({ amountmode: "compra" })}>
+                              1 oportunidad por compra
+                            </button>
+                            <button type="button" className={form.amountmode === "cada" ? "is-on" : ""} aria-pressed={form.amountmode === "cada"} onClick={() => set({ amountmode: "cada" })}>
+                              1 por cada {cents(form.minamount) > 0 ? formatCurrency(Number(form.minamount)) : "monto"}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <small>Cada unidad que compre es 1 oportunidad.</small>
+                      )}
+                    </div>
+                  </li>
+                  <li className="offer-step" style={{ "--i": 1 }}>
+                    <span className="offer-step__number">2</span>
+                    <div className="offer-step__body">
+                      <strong>¿Qué productos cuentan?</strong>
+                      <div className="offer-quick" role="group" aria-label="Qué productos cuentan">
+                        <button type="button" className={form.allProducts ? "is-on" : ""} aria-pressed={form.allProducts} onClick={() => set({ allProducts: true })}>
+                          Todos los productos
+                        </button>
+                        <button type="button" className={form.allProducts ? "" : "is-on"} aria-pressed={!form.allProducts} onClick={() => set({ allProducts: false })}>
+                          Solo los que yo elija
+                        </button>
+                      </div>
+                      {!form.allProducts && triggerPicker("Productos que dan participación")}
+                    </div>
+                  </li>
+                </ol>
+                <small className="offer-hint">No cambia el precio y se junta con otras ofertas. Los regalos y lo de Claro no cuentan.</small>
               </>
             )}
 

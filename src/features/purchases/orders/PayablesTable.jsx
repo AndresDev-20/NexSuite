@@ -18,6 +18,7 @@ const columns = [
           {order.supplierName}
           {order.invoiceNumber && ` · Factura ${order.invoiceNumber}`}
         </span>
+        {order.holderName && <span className="order-cell__secondary">A nombre de {order.holderName}</span>}
       </div>
     ),
   },
@@ -56,8 +57,8 @@ const columns = [
   { key: "status", header: "Estado", render: (order) => <PaymentStatusBadge status={order.paymentStatus} /> },
 ];
 
-/** canPay: botón de abonar en las que tienen saldo. */
-const PayablesTable = ({ orders, canPay, onView, onPay }) => (
+/** canPay: botones de abonar (en las que tienen saldo) y de a nombre de quién está. */
+const PayablesTable = ({ orders, canPay, onView, onPay, onHolder }) => (
   <DataTable
     caption="Cuentas por pagar"
     columns={columns}
@@ -69,6 +70,7 @@ const PayablesTable = ({ orders, canPay, onView, onPay }) => (
         {canPay && order.manageable && order.balance > 0 && (
           <RowAction icon="wallet" label={`Abonar a ${order.number}`} onClick={() => onPay(order)} />
         )}
+        {canPay && order.manageable && <RowAction icon="users" label={`A nombre de quién está ${order.number}`} onClick={() => onHolder(order)} />}
       </RowActions>
     )}
   />

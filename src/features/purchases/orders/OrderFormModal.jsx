@@ -15,7 +15,7 @@ import { dayInColombia, todayInColombia } from "../../../utils/dates";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal, stripNonDigits } from "../../../utils/validators";
 import FundSourceSelect from "../../sales/sales/FundSourceSelect";
-import { PAYMENT_TERMS, SERIAL_TYPES, itemsTotal } from "./orderOptions";
+import { PAYMENT_TERMS, SERIAL_TYPES, formatDay, itemsTotal } from "./orderOptions";
 import {
   allocationsOf,
   hasLoaded,
@@ -30,6 +30,8 @@ import {
   validate,
 } from "./purchaseForm";
 import { fetchLoadedStock } from "./useOrders";
+import CreditFields, { dueDateOf } from "./CreditFields";
+import { useHolders } from "./holdersApi";
 import PurchaseProductPicker from "./PurchaseProductPicker";
 import useSerialCheck from "./useSerialCheck";
 import "./orderFormModal.css";
@@ -508,6 +510,9 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
     setCreating(null);
   };
 
+  // Fase 82: a nombre de quién llega una compra a crédito
+  const { holders, reload } = useHolders();
+
   const submit = async (event) => {
     event.preventDefault();
     setServerError("");
@@ -530,13 +535,8 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
   // Resumen: unidades, total y cuándo vence si es a crédito
   const units = state.products.reduce((sum, line) => sum + lineQuantity(line), 0);
   const total = purchaseTotal(state.products);
-  const creditDays = Number(header.creditdays);
-  const dueText =
-    header.paymentterm === "credito" && creditDays > 0 && header.orderdate
-      ? new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
-          new Date(Date.parse(`${header.orderdate}T00:00:00Z`) + creditDays * 86400000)
-        )
-      : "";
+  const dueDate = dueDateOf(header.orderdate, header.creditdays);
+  const dueText = header.paymentterm === "credito" && dueDate ? formatDay(dueDate) : "";
   const supplierName = suppliers.find((supplier) => String(supplier.id) === header.idsupplier)?.companyname ?? "";
 
   return (
@@ -705,18 +705,7 @@ const OrderForm = ({ order, suppliers, branches, defaultBranchId, products, hint
                 <FundSourceSelect required value={header.paidfrom} error={errors.header.paidfrom} onChange={(event) => setHeader({ paidfrom: event.target.value })} />
               )}
               {header.paymentterm === "credito" && (
-                <Field
-                  label="Días de crédito"
-                  required
-                  inputMode="numeric"
-                  maxLength={3}
-                  placeholder="30"
-                  value={header.creditdays}
-                  error={errors.header.creditdays}
-                  hint={dueText ? `Vence el ${dueText}.` : undefined}
-                  onInput={stripNonDigits}
-                  onChange={(event) => setHeader({ creditdays: event.target.value })}
-                />
+                <CreditFields orderDate={header.orderdate} value={header} error={errors.header.creditdays} holders={holders} reloadHolders={reload} onChange={setHeader} />
               )}
 
               <Field

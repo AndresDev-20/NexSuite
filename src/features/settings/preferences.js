@@ -9,7 +9,8 @@ const STORAGE_KEY = "nexsuite.preferences";
 const CHANGE_EVENT = "nexsuite:preferences";
 
 // seasonal y voice (Fase 25): ver los adornos de temporada y oír el saludo con voz en este equipo
-export const DEFAULT_PREFERENCES = { theme: "light", motion: "full", text: "normal", seasonal: "on", voice: "on" };
+// alertsound (Fase 80): que las alertas suenen en este equipo
+export const DEFAULT_PREFERENCES = { theme: "light", motion: "full", text: "normal", seasonal: "on", voice: "on", alertsound: "on" };
 
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 

@@ -16,6 +16,8 @@ export const normalizeSummary = (summary) => ({
   overdueBalance: toNumber(summary.overdueBalance),
   dueSoonBalance: toNumber(summary.dueSoonBalance),
   dueSoonDays: summary.dueSoonDays,
+  // Fase 82: lo que se debe a nombre de cada uno (id null: sin titular)
+  holders: (summary.holders ?? []).map((holder) => ({ ...holder, balance: toNumber(holder.balance), overdue: toNumber(holder.overdue) })),
 });
 
 /**
@@ -73,7 +75,10 @@ const usePayables = () => {
     [run]
   );
 
-  return { ...result, summary, loading, error, getPayables, addPayment, cancelPayment };
+  // Fase 82
+  const setHolder = useCallback((orderId, idholder) => run(() => api.put(`${PAYABLES_PATH}/${orderId}/holder`, { idholder })), [run]);
+
+  return { ...result, summary, loading, error, getPayables, addPayment, cancelPayment, setHolder };
 };
 
 export default usePayables;

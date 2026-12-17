@@ -356,9 +356,9 @@ const PosPage = () => {
   };
 
   /* ---------- Ofertas (Fase 31): las calcula el servidor con lo que se compra ---------- */
-  const boughtItems = useMemo(() => lines.map((line) => ({ idproduct: line.productId, quantity: lineQuantity(line) })), [lines]);
+  const boughtItems = useMemo(() => lines.map((line) => ({ idproduct: line.productId, quantity: lineQuantity(line), discount: line.discount })), [lines]);
   // Fase 78: con el cliente elegido salen sus premios por compras
-  const { offers, ready: offersReady } = useCartOffers(branchId, boughtItems, customerId);
+  const { offers, ready: offersReady } = useCartOffers(branchId, boughtItems, customerId, discount);
   const offerOf = (line) => offers.lines.get(line.productId) ?? null;
   const lineNet = (line) => Math.max(lineGross(line) - cents(line.discount) - (offerOf(line)?.discount ?? 0), 0);
   // Libres de un producto para el regalo: lo disponible menos lo que ya va comprado en el carrito

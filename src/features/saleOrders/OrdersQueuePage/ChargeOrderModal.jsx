@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
 import Field from "../../../components/forms/Field/Field";
@@ -151,12 +151,15 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   const [picking, setPicking] = useState(null);
   const bought = useMemo(() => order.items.map((item) => ({ idproduct: item.productId, quantity: Number(item.quantity) })), [order.items]);
   // Fase 78: con el cliente elegido salen sus premios por compras
-  const { offers, ready: offersReady } = useCartOffers(order.branchId, bought, customerId);
+  // Fase 81: y con el descuento se sabe si la compra alcanza para una rifa por monto
+  const [cashierDiscount, setCashierDiscount] = useState(0);
+  const { offers, ready: offersReady } = useCartOffers(order.branchId, bought, customerId, (Number(order.discountTotal) || 0) + cashierDiscount / 100);
   const gifts = giftLinesOf(offers.gifts, giftChoices);
 
   const base = Math.max(cents(order.total) - offers.savings, 0);
   const canDiscount = can("sales.discount") && !(order.discountTotal > 0);
   const discountAmount = canDiscount ? discountCents(discountState, base) : 0;
+  useEffect(() => setCashierDiscount(discountAmount), [discountAmount]);
   const discount = { ...discountState, amount: discountAmount };
   const total = Math.max(base - discountAmount, 0);
   const singlePayment = payments.length === 1;

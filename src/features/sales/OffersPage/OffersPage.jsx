@@ -31,7 +31,12 @@ const contentOf = (offer) => {
   const names = (list) => list.map((row) => row.name).join(", ");
   if (offer.type === "regalo") return `${names(triggers)} → gratis: ${gifts.map((row) => row.name).join(" o ")}`;
   if (offer.type === "precio") return items.map((row) => `${row.name} a ${formatCurrency(row.price)}`).join(" · ");
-  if (offer.type === "rifa") return `Premio: ${offer.prize} · por comprar ${names(triggers)}`;
+  if (offer.type === "rifa") {
+    // Fase 81: por el valor de la compra y con todos los productos
+    const what = offer.allproducts ? "cualquier producto" : names(triggers);
+    if (!offer.minamount) return `Premio: ${offer.prize} · por comprar ${what}`;
+    return `Premio: ${offer.prize} · ${offer.amountmode === "cada" ? "1 oportunidad por cada" : "por compras desde"} ${formatCurrency(offer.minamount)} en ${what}`;
+  }
   if (offer.type === "combo") return offer.items.map((row) => `${row.quantity > 1 ? `${row.quantity} × ` : ""}${row.name}`).join(" + ");
   if (offer.type === "fidelidad") return `Cuenta: ${names(triggers)}${offer.rewardtype === "regalo" ? ` · regalo: ${gifts.map((row) => row.name).join(" o ")}` : ""}`;
   return names(items);

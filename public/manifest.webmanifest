@@ -1,0 +1,11 @@
+{
+  "name": "NexSuite",
+  "short_name": "NexSuite",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAFAFA",
+  "theme_color": "#FAFAFA",
+  "icons": [{ "src": "/nexsuite-logo-icono.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
+}

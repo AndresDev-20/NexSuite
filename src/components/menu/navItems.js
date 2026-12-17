@@ -77,6 +77,12 @@ const NAV_ITEMS = [
         to: "/inventario/seriales",
         permission: "product-units.read",
       },
+      // Fase 80: celulares vendidos, agotados y por agotarse en todas las sucursales
+      {
+        label: "Alertas",
+        to: "/inventario/alertas",
+        permission: "stock-alerts.read",
+      },
       {
         label: "Movimientos",
         to: "/inventario/movimientos",

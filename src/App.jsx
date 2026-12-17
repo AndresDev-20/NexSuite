@@ -43,6 +43,7 @@ const ReceivablesPage = lazy(() => import("./features/sales/ReceivablesPage/Rece
 const LayawaysPage = lazy(() => import("./features/sales/LayawaysPage/LayawaysPage"));
 const OffersPage = lazy(() => import("./features/sales/OffersPage/OffersPage"));
 const ReportsPage = lazy(() => import("./features/sales/ReportsPage/ReportsPage"));
+const AlertsPage = lazy(() => import("./features/alerts/AlertsPage/AlertsPage"));
 const BalancePage = lazy(() => import("./features/sales/BalancePage/BalancePage"));
 const ExpensesPage = lazy(() => import("./features/expenses/ExpensesPage/ExpensesPage"));
 const ReportCatalogPage = lazy(() => import("./features/reports/center/ReportCatalogPage"));
@@ -230,6 +231,11 @@ function App() {
 
           <Route element={<PermissionRoute permission="transfers.read" />}>
             <Route path="/inventario/traslados" element={<TransfersPage />} />
+          </Route>
+
+          {/* Fase 80: alertas de existencias de todas las sucursales */}
+          <Route element={<PermissionRoute permission="stock-alerts.read" />}>
+            <Route path="/inventario/alertas" element={<AlertsPage />} />
           </Route>
 
           {/* Fase 52: pedidos entre sucursales (consultar, pedir o atender) */}

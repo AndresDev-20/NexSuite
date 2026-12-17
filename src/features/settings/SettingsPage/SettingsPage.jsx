@@ -2,6 +2,8 @@ import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
 import useToast from "../../../components/feadback/Toast/useToast";
 import usePermissions from "../../auth/usePermissions";
+import AlertDeviceSettings from "../../alerts/AlertDeviceSettings";
+import AlertRulesSettings from "../../alerts/AlertRulesSettings";
 import BusinessSettings from "../BusinessSettings";
 import PaymentMethodsSettings from "../PaymentMethodsSettings";
 import StorageArchive from "../StorageArchive";
@@ -280,6 +282,10 @@ const SettingsPage = () => {
         </Section>
       </div>
 
+      <Section icon="bell" title="Alertas en este equipo" subtitle="Que suenen en este computador o en este teléfono." index={5}>
+        <AlertDeviceSettings />
+      </Section>
+
       <footer className="settings-page__footer">
         <p>Estas preferencias se guardan en este equipo y navegador: cada computador o celular puede tener las suyas.</p>
         <Button
@@ -310,6 +316,12 @@ const SettingsPage = () => {
       {isDeveloper && (
         <Section icon="shield" title="Respaldos (Developer)" subtitle="Copias de toda la información: cada noche y cuando quieras, en el servidor y en Google Drive." index={7}>
           <BackupSettings />
+        </Section>
+      )}
+
+      {can("settings.manage") && (
+        <Section icon="bell" title="De qué avisar" subtitle="Para todos: existencias de las sucursales y compras a crédito." index={7}>
+          <AlertRulesSettings />
         </Section>
       )}
 

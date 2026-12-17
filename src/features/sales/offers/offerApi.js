@@ -12,7 +12,7 @@ export const OFFER_TYPES = [
   { value: "precio", label: "Precio especial", icon: "wallet", tone: "price", hint: "Uno o varios productos a otro precio mientras dure la oferta." },
   { value: "segundo", label: "Descuento en el segundo", icon: "plus", tone: "second", hint: "2x1, el segundo a mitad de precio… por cada grupo que lleve." },
   { value: "combo", label: "Combo", icon: "box", tone: "combo", hint: "Varios productos juntos a un precio fijo." },
-  { value: "rifa", label: "Rifa", icon: "ticket", tone: "raffle", hint: "Quien compre ciertos productos participa en una rifa (el sorteo lo hacen ustedes aparte)." },
+  { value: "rifa", label: "Rifa", icon: "ticket", tone: "raffle", hint: "Por compras desde cierto valor, o por comprar ciertos productos, el cliente participa en una rifa (el sorteo lo hacen ustedes aparte)." },
   // Fase 78
   { value: "porcentaje", label: "Descuento en %", icon: "percent", tone: "percent", hint: "Un % menos en unos productos o en categorías enteras (por ejemplo, 20 % en todos los forros)." },
   { value: "fidelidad", label: "Premio por compras", icon: "gift", tone: "loyalty", hint: "Cuando un cliente lleva cierto número de compras en unos meses, gana un regalo o un descuento." },
@@ -40,6 +40,8 @@ const normalizeProduct = (row) => ({ ...row, listprice: toNumber(row.listprice),
 export const normalizeOffer = (offer) => ({
   ...offer,
   price: offer.price === null ? null : toNumber(offer.price),
+  // Fase 81: rifa por el valor de la compra
+  minamount: offer.minamount === null || offer.minamount === undefined ? null : toNumber(offer.minamount),
   triggers: offer.triggers.map(normalizeProduct),
   gifts: offer.gifts.map(normalizeProduct),
   items: offer.items.map(normalizeProduct),

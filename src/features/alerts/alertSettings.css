@@ -1,0 +1,14 @@
+.alert-settings {
+  display: grid;
+  gap: 14px;
+}
+
+.alert-settings__note {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  background: var(--gray-50);
+  border-radius: 10px;
+}

@@ -243,6 +243,7 @@ const OrderDetailModal = ({
           <Item label="Fecha de la compra">{formatDay(order.orderDate)}</Item>
           <Item label="Factura del proveedor">{order.invoiceNumber}</Item>
           <Item label="Forma de pago">{paymentLabel(order.paymentTerm, order.creditDays)}</Item>
+          {order.holderName && <Item label="A nombre de">{order.holderName}</Item>}
           {order.paidFrom && <Item label="Salió de">
               <PaidFromName code={order.paidFrom} />
             </Item>}

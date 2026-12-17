@@ -1488,6 +1488,34 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Con el administrador todo sigue igual (los filtros salen).
 - [ ] Administración → Roles: dale «Ver ventas de otros días» a un rol (por ejemplo un gerente) y a ese rol le vuelven a salir los filtros.
 
+### 14.99 Centro de alertas con sonido (Fase 80, sin verificar por ti)
+
+- [ ] Administrativo → Roles: dale «Recibir alertas de existencias» al rol de Julián (los administradores ya lo tienen).
+- [ ] Con otro usuario vende un celular: en menos de 20 segundos suena y sale al lado de la campana «la tienda vendió… queda N», con dónde más hay.
+- [ ] Vende el último: dice «No queda ninguno» y suena más fuerte.
+- [ ] Un producto sin serial avisa cuando baja al mínimo de su sucursal (Existencias) y cuando llega a cero.
+- [ ] Toca la campana: salen también los pedidos a caja, chats, apartados y lo demás, cada uno con su enlace.
+- [ ] Inventarios → Alertas: prueba «Celulares vendidos», «Agotados ahora» y «Por agotarse», el buscador y la sucursal.
+- [ ] Configuración → Alertas en este equipo → «Probar el sonido»; apaga el sonido y ya no suena.
+- [ ] (En producción) Prende «Avisar aunque NexSuite esté cerrado», cierra NexSuite y vende con otro usuario: llega el aviso. En iPhone: primero Compartir → Agregar a pantalla de inicio y abrirlo desde ahí.
+- [ ] Configuración → De qué avisar: pon «Solo cuando queden pocos» y vende uno del que haya varios: no avisa.
+
+### 14.100 Rifa por el valor de la compra (Fase 81, sin verificar por ti)
+
+- [ ] Ofertas → Nueva oferta → Rifa: «Por el valor de la compra», desde 50000, «Todos los productos».
+- [ ] En Vender lleva algo de $30.000: dice «Le faltan $20.000 para participar». Agrega otro producto de otra categoría y al pasar de $50.000 dice «Participa».
+- [ ] Un descuento que la baje de $50.000 vuelve a mostrar cuánto falta.
+- [ ] Cobra: sale en la factura y en «Ver participantes». Al anular la venta, se quita.
+- [ ] Con «1 por cada $50.000», una compra de $160.000 da 3 oportunidades.
+
+### 14.101 Compras a crédito con titular (Fase 82, sin verificar por ti)
+
+- [ ] Confirma una compra a crédito: elige «A nombre de quién llegó» (o agrega un nombre) y escoge la fecha en «Vence el»: los días se llenan solos.
+- [ ] Compras → Cuentas por pagar: sale cuánto se debe a nombre de cada uno; toca un nombre y quedan solo sus compras.
+- [ ] En una compra de antes, el botón de personas de la fila deja ponerle el nombre.
+- [ ] Una compra que se vence en 7 días o menos sale en la campana, con el nombre, el proveedor y el valor.
+- [ ] Configuración → De qué avisar: cambia los días y la campana los respeta.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

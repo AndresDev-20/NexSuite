@@ -14,21 +14,23 @@ const DELAY_MS = 250;
  * items: [{ idproduct, quantity }] (sin los regalos). Devuelve { offers, ready }:
  * offers.lines: Map idproduct → { idoffer, name, type, discount (centavos) } · offers.gifts: [{ idoffer, name, entitled,
  * options }] · offers.savings (centavos, sin regalos) · ready: false mientras se recalcula (no se cobra con datos viejos).
- * customerId (Fase 78): el cliente de la venta, para sus premios por compras (offers.loyalty: su avance).
+ * discount (Fase 81): el descuento a toda la venta en pesos, y cada item puede llevar el suyo: solo cuentan para las
+ * rifas por el valor de la compra. customerId (Fase 78): el cliente de la venta, para sus premios por compras (offers.loyalty: su avance).
  */
-export const useCartOffers = (branchId, items, customerId = null) => {
+export const useCartOffers = (branchId, items, customerId = null, discount = 0) => {
   const key = useMemo(
     () =>
       JSON.stringify(
         items
           .filter((item) => item.quantity > 0)
-          .map((item) => [item.idproduct, item.quantity])
+          .map((item) => [item.idproduct, item.quantity, Math.max(Number(item.discount) || 0, 0)])
           .sort((a, b) => a[0] - b[0])
       ),
     [items]
   );
   const idcustomer = Number(customerId) || null;
-  const stateKey = `${key}|${idcustomer ?? ""}`;
+  const general = Math.max(Number(discount) || 0, 0);
+  const stateKey = `${key}|${idcustomer ?? ""}|${general}`;
   const [state, setState] = useState({ key: null, offers: EMPTY });
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export const useCartOffers = (branchId, items, customerId = null) => {
     const timer = setTimeout(async () => {
       try {
         const data = unwrap(
-          await api.post("/offers/evaluate", { idbranch: branchId, items: list.map(([idproduct, quantity]) => ({ idproduct, quantity })), ...(idcustomer && { idcustomer }) })
+          await api.post("/offers/evaluate", { idbranch: branchId, items: list.map(([idproduct, quantity, off]) => ({ idproduct, quantity, ...(off > 0 && { discount: off }) })), ...(idcustomer && { idcustomer }), ...(general > 0 && { discount: general }) })
         );
         if (!active) return;
         setState({
@@ -47,7 +49,7 @@ export const useCartOffers = (branchId, items, customerId = null) => {
             lines: new Map(data.lines.map((line) => [line.idproduct, { ...line, discount: cents(line.discount) }])),
             gifts: data.gifts,
             // Fase 57: rifas en las que participa la compra
-            raffles: data.raffles ?? [],
+            raffles: (data.raffles ?? []).map((raffle) => ({ ...raffle, missing: Number(raffle.missing) || 0 })),
             applied: data.applied,
             // Fase 78: el avance del cliente en los premios por compras
             loyalty: data.loyalty ?? [],
@@ -63,7 +65,7 @@ export const useCartOffers = (branchId, items, customerId = null) => {
       active = false;
       clearTimeout(timer);
     };
-  }, [branchId, key, idcustomer, stateKey]);
+  }, [branchId, key, idcustomer, general, stateKey]);
 
   const empty = key === "[]" || !branchId;
   return { offers: empty ? EMPTY : state.offers, ready: empty || state.key === stateKey };

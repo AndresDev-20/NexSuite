@@ -88,7 +88,7 @@ export const GiftLines = ({ gifts, choices, onChange, freeOf, onPickUnits }) =>
     </ul>
   );
 
-/** Fase 57: las rifas en las que participa la compra (para avisarle al cliente). */
+/** Fase 57: las rifas en las que participa la compra. Fase 81: o cuánto le falta para participar (para ofrecerle algo más). */
 export const RaffleNotice = ({ raffles }) =>
   raffles?.length > 0 && (
     <ul className="cart-raffles" aria-label="Rifas">
@@ -98,15 +98,19 @@ export const RaffleNotice = ({ raffles }) =>
             🎟️
           </span>
           <span className="cart-raffle__body">
-            <strong>Participa en la rifa «{raffle.name}»</strong>
+            <strong>
+              {raffle.chances > 0 ? "Participa" : `Le faltan ${formatCurrency(raffle.missing)} para participar`} en la rifa «{raffle.name}»
+            </strong>
             <small>
               {[raffle.prize && `Premio: ${raffle.prize}`, raffle.drawdate && `Sorteo: ${drawDayText(raffle.drawdate)}`].filter(Boolean).join(" · ")}
             </small>
           </span>
-          <span className="cart-raffle__chances">
-            <strong>{raffle.chances}</strong>
-            <small>{raffle.chances === 1 ? "oportunidad" : "oportunidades"}</small>
-          </span>
+          {raffle.chances > 0 && (
+            <span className="cart-raffle__chances">
+              <strong>{raffle.chances}</strong>
+              <small>{raffle.chances === 1 ? "oportunidad" : "oportunidades"}</small>
+            </span>
+          )}
         </li>
       ))}
     </ul>

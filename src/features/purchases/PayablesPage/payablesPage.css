@@ -61,6 +61,68 @@
   color: var(--warning-text);
 }
 
+/* A nombre de quién se debe (Fase 82) */
+.payables-holders {
+  margin-bottom: 16px;
+}
+
+.payables-holders h2 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+
+.payables-holders__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+}
+
+.payables-holder {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.payables-holder:hover {
+  border-color: var(--red-200);
+}
+
+.payables-holder:focus-visible {
+  outline: 3px solid rgba(214, 24, 46, 0.35);
+  outline-offset: 2px;
+}
+
+.payables-holder--active {
+  border-color: var(--red-400);
+  box-shadow: 0 0 0 3px var(--red-50);
+}
+
+.payables-holder__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.payables-holder strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.payables-holder small {
+  color: var(--color-text-muted);
+}
+
+.payables-holder .payables-holder__late {
+  color: var(--danger);
+}
+
 .payables-page__filters {
   display: grid;
   grid-template-columns: 1fr;
@@ -82,7 +144,7 @@
   }
 
   .payables-page__filters {
-    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   }
 }
 

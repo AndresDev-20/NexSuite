@@ -139,6 +139,7 @@ export const PERMISSION_CATALOG = [
       { code: "branch-stock.update", label: "Editar mínimo", description: "Fijar las existencias mínimas que activan el aviso de reposición." },
       { code: "branch-stock.adjust", label: "Ajustar existencias", description: "Sumar o restar existencias con un motivo (queda en los movimientos)." },
       { code: "branch-stock.delete", label: "Eliminar existencias", description: "Quitar un producto de una sucursal." },
+      { code: "stock-alerts.read", label: "Recibir alertas de existencias", description: "Le avisa y le suena cuando se vende un celular o un producto se está agotando, en TODAS las sucursales (sin precios). Para quien surte desde la bodega." },
     ],
   },
   {

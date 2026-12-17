@@ -85,6 +85,9 @@ export const normalizeOrder = (order) => ({
   paidAmount: toNumber(order.paidamount),
   balance: toNumber(order.balance),
   dueDate: order.duedate ?? null,
+  // Fase 82: a nombre de quién llegó (compras a crédito)
+  holderId: order.idholder ?? null,
+  holderName: order.holder?.name ?? "",
   // pendiente · abonada · vencida · pagada (null si no está confirmada)
   paymentStatus: order.paymentStatus ?? null,
   // Puede editarla, confirmarla, anularla o abonarle: tiene acceso a todas sus sucursales (A8)

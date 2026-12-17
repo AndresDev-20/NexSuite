@@ -3,19 +3,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Icon from "../ui/Icon/Icon";
 import Menu from "../menu/Menu";
 import BranchSelector from "../../features/branches/BranchSelector";
-import usePermissions from "../../features/auth/usePermissions";
-import { useChatSummary } from "../../features/chats/useChats";
-import { usePendingOrders } from "../../features/saleOrders/useSaleOrders";
-import useActiveBranch from "../../features/branches/useActiveBranch";
+import AlertsBell from "../../features/alerts/AlertsBell";
+import { releasePush } from "../../features/alerts/pushDevice";
 import { clearSession, getUser } from "../../utils/session";
 import { getFullName, getInitials, getShortName } from "../../utils/userDisplay";
 import { SeasonAccessory, SeasonGarland } from "../../features/seasons/SeasonDecor";
 import { SeasonSky } from "../../features/seasons/SeasonScene";
 import { useBrand } from "../../features/brand/brandContext";
 import BrandWordmark from "../../features/brand/BrandWordmark";
-import { useLayawayAlerts } from "../../features/sales/layaways/layawayApi";
-import { useWarehouseAlerts, useWarehouseEnabled } from "../../features/inventory/warehouse/warehouseApi";
-import { useRequestsSummary } from "../../features/inventory/requests/requestsApi";
 import "./header.css";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -24,55 +19,6 @@ const Header = () => {
   const brand = useBrand(); // logo y nombre de la empresa (Fase 29)
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // Aviso: conversaciones de WhatsApp que esperan vendedor (Fase 16); solo con «Ver chats»
-  const { can } = usePermissions();
-  const seesChats = can("chats.read");
-  const { waiting: chatsWaiting } = useChatSummary(seesChats);
-  // Y pedidos a caja esperando cobro (Fase 18); solo para quien cobra («Vender»)
-  const seesOrders = can("sales.create");
-  const { activeBranchId } = useActiveBranch();
-  const ordersWaiting = usePendingOrders(seesOrders, activeBranchId);
-  // Y apartados por vencer o con dinero por devolver (Fase 30); con «Consultar apartados»
-  const layawayAlerts = useLayawayAlerts(can("layaways.read"), activeBranchId);
-  const layawaysWaiting = layawayAlerts.dueSoon + layawayAlerts.refunds;
-  // Y préstamos de la bodega vencidos (Fase 47); con la bodega activa y «Consultar bodega»
-  const warehouseEnabled = useWarehouseEnabled();
-  const warehouseAlerts = useWarehouseAlerts(warehouseEnabled === true && can("warehouse.read"), activeBranchId);
-  // Y pedidos entre sucursales (Fase 52): por atender (me pidieron) y envíos por recibir
-  const requests = useRequestsSummary(can("branch-requests.create") || can("branch-requests.dispatch"));
-  const requestsWaiting = requests.toDispatch + requests.toReceive;
-  const notifications = chatsWaiting + ordersWaiting + layawaysWaiting + warehouseAlerts.overdue + requestsWaiting;
-  const noticeLabel = [
-    ordersWaiting > 0 && `${ordersWaiting} ${ordersWaiting === 1 ? "pedido espera" : "pedidos esperan"} en caja`,
-    chatsWaiting > 0 && `${chatsWaiting} ${chatsWaiting === 1 ? "chat espera" : "chats esperan"} vendedor`,
-    layawayAlerts.dueSoon > 0 && `${layawayAlerts.dueSoon} ${layawayAlerts.dueSoon === 1 ? "apartado vence" : "apartados vencen"} pronto`,
-    layawayAlerts.refunds > 0 && `${layawayAlerts.refunds} ${layawayAlerts.refunds === 1 ? "apartado tiene" : "apartados tienen"} dinero por devolver`,
-    warehouseAlerts.overdue > 0 && `${warehouseAlerts.overdue} ${warehouseAlerts.overdue === 1 ? "préstamo vencido" : "préstamos vencidos"} en la bodega`,
-    requests.toDispatch > 0 && `${requests.toDispatch} ${requests.toDispatch === 1 ? "pedido de otra sucursal por atender" : "pedidos de otras sucursales por atender"}`,
-    requests.toReceive > 0 && `${requests.toReceive} ${requests.toReceive === 1 ? "envío en camino por recibir" : "envíos en camino por recibir"}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  // Primero los pedidos: el cliente está esperando en la caja
-  const noticeTarget =
-    ordersWaiting > 0
-      ? "/ventas/pedidos"
-      : chatsWaiting > 0
-        ? "/ventas/chats"
-        : layawayAlerts.dueSoon > 0
-          ? "/ventas/apartados?filtro=por-vencer"
-          : layawayAlerts.refunds > 0
-            ? "/ventas/apartados?filtro=por-devolver"
-            : warehouseAlerts.overdue > 0
-              ? "/inventario/bodega?filtro=vencido"
-            : requests.toDispatch > 0
-              ? "/inventario/pedidos?bandeja=incoming"
-            : requests.toReceive > 0
-              ? "/inventario/pedidos?bandeja=mine"
-            : seesChats
-              ? "/ventas/chats"
-              : null;
-
   const [menuOpen, setMenuOpen] = useState(false); // drawer móvil / tablet
   const [userOpen, setUserOpen] = useState(false); // menú del usuario
   const userMenuRef = useRef(null);
@@ -88,6 +34,7 @@ const Header = () => {
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = () => {
+    releasePush();
     clearSession();
     navigate("/", { replace: true });
   };
@@ -151,18 +98,8 @@ const Header = () => {
           <div className="header__actions">
             <BranchSelector className="header__branch" />
 
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={notifications > 0 ? `Avisos: ${noticeLabel}` : "Notificaciones"}
-              title={notifications > 0 ? noticeLabel : undefined}
-              onClick={noticeTarget ? () => navigate(noticeTarget) : undefined}
-            >
-              <Icon name="bell" className="icon-button__icon" />
-              {notifications > 0 && (
-                <span className="icon-button__badge">{notifications > 9 ? "9+" : notifications}</span>
-              )}
-            </button>
+            {/* Avisos y alertas (Fase 80) */}
+            <AlertsBell />
 
             {/* Menú de usuario (tablet y portátil) */}
             <div className="user-menu" ref={userMenuRef}>
