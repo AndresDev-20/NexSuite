@@ -548,31 +548,83 @@
   border-color: #2563eb;
 }
 
-.offer-branches__all,
-.offer-branch {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 0.9rem;
-  cursor: pointer;
+/* Fase 83: la tarjeta dice de qué sucursal es y por qué no se puede cambiar */
+.offer-card__where {
+  font-weight: 700;
+  color: var(--color-primary);
 }
 
-.offer-branches {
+.offer-card__locked {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.offer-card__locked .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* Fase 83: en qué sucursales va, arriba del formulario */
+.offer-where {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.offer-branch {
-  padding: 8px 12px;
+.offer-where__option {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 42px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-text);
   background: var(--white);
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
 }
 
-.offer-branch.is-on {
+.offer-where__option:hover {
   border-color: var(--color-primary);
+}
+
+.offer-where__option:active {
+  transform: scale(0.97);
+}
+
+.offer-where__option.is-on {
+  color: var(--color-primary);
   background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.offer-where__option .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.offer-preview__where {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.offer-preview__where .icon {
+  width: 14px;
+  height: 14px;
 }
 
 /* ---------- Vista previa ---------- */

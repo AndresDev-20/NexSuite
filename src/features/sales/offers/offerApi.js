@@ -72,7 +72,8 @@ export const listRaffleEntries = async (id, params) => {
   return { ...data, offer: normalizeOffer(data.offer) };
 };
 /** Fase 57: la lista de participantes en PDF (carta), para imprimir el día del sorteo. */
-export const fetchRaffleList = (id) => fetchPdf(`${PATH}/${id}/entries/document`);
+// Fase 83: params { idbranch } para la lista de una sola sucursal
+export const fetchRaffleList = (id, params) => fetchPdf(`${PATH}/${id}/entries/document`, params);
 
 /** «24 de diciembre de 2026». */
 export const drawDayText = (value) => (value ? new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", dateStyle: "long" }).format(new Date(`${value}T00:00:00Z`)) : "");

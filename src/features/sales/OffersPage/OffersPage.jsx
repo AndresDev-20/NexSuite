@@ -67,7 +67,7 @@ const OfferCard = ({ offer, index, canManage, onEdit, onToggle, onDelete, onEntr
         </div>
         <div>
           <dt>Sucursales</dt>
-          <dd>{offer.allbranches ? "Todas" : offer.branches.map((branch) => branch.name).join(", ")}</dd>
+          <dd className={offer.allbranches ? "" : "offer-card__where"}>{offer.allbranches ? "Todas" : offer.branches.map((branch) => branch.name).join(", ")}</dd>
         </div>
         <div>
           <dt>{offer.type === "regalo" ? "Regalos entregados" : offer.type === "rifa" ? "Oportunidades dadas" : offer.type === "fidelidad" ? "Premios entregados" : "Usos"}</dt>
@@ -87,7 +87,13 @@ const OfferCard = ({ offer, index, canManage, onEdit, onToggle, onDelete, onEntr
           Ver participantes
         </Button>
       )}
-      {canManage && (
+      {canManage && offer.manageable === false && (
+        <p className="offer-card__locked">
+          <Icon name="lock" />
+          {offer.allbranches ? "Es de todas las sucursales: la cambia el administrador." : "Tiene otras sucursales: la cambia el administrador."}
+        </p>
+      )}
+      {canManage && offer.manageable !== false && (
         <footer className="offer-card__actions">
           <Button variant="outline" icon="edit" onClick={() => onEdit(offer)}>
             Editar
@@ -109,7 +115,7 @@ const OfferCard = ({ offer, index, canManage, onEdit, onToggle, onDelete, onEntr
 const OffersPage = () => {
   const { can } = usePermissions();
   const toast = useToast();
-  const { branches, activeBranchId } = useActiveBranch();
+  const { branches, activeBranchId, allBranches } = useActiveBranch();
   const canManage = can("offers.manage");
   const [state, setState] = useState("");
   const [type, setType] = useState("");
@@ -221,6 +227,7 @@ const OffersPage = () => {
         open={form.open}
         offer={form.offer}
         branches={branches.map((branch) => ({ id: branch.id, name: branch.name }))}
+        canAll={allBranches}
         products={products}
         onClose={() => setForm({ open: false, offer: null })}
         onSaved={(result) => {
@@ -230,7 +237,7 @@ const OffersPage = () => {
         }}
       />
 
-      <RaffleEntriesModal offer={raffle} onClose={() => setRaffle(null)} />
+      <RaffleEntriesModal offer={raffle} branches={branches} onClose={() => setRaffle(null)} />
 
       <ConfirmDialog
         open={Boolean(deleting)}

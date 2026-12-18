@@ -19,6 +19,7 @@ import useOpenRegisters, { pickSession, rememberSession, sessionOptions } from "
 import { useReservedQuantities } from "../../saleOrders/useSaleOrders";
 import useSales, { FINANCED_METHODS, FINANCED_PROBLEM, newSaleKey } from "../sales/useSales";
 import { isFinancedMethod, takesSurcharge, usePaymentMethods } from "../sales/paymentMethods";
+import MethodPicker from "../sales/MethodPicker";
 import { unwrap } from "../../../utils/apiResponse";
 import getErrorMessage from "../../../utils/getErrorMessage";
 import { formatCurrency } from "../../../utils/money";
@@ -34,7 +35,7 @@ import LayawayDetailModal from "../layaways/LayawayDetailModal";
 import { GiftLines, LoyaltyNotice, OfferBadge, OffersSummary, RaffleNotice } from "../offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../sales/imeiCustomer";
-import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financeInstallmentsPayload, financeInstallmentsProblems, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
+import { FinancePanel, PaymentAmountField, RealSurchargeNote, SurchargeTotals, financeInstallmentsPayload, financeInstallmentsProblems, financeRulesProblems, financePayments, overProblem, realSurchargeOf } from "../sales/surcharge";
 import ClaroSearch from "../../claro/pos/ClaroSearch";
 import ClaroCartLines from "../../claro/pos/ClaroCartLines";
 import ClaroSoon from "../../claro/pos/ClaroSoon";
@@ -47,6 +48,7 @@ import "./pos.css";
 import useProgressiveList from "../../../hooks/useProgressiveList";
 import ResultsCount from "../../../components/ui/ResultsCount/ResultsCount";
 import ClaroMark from "../../claro/ClaroMark";
+import CourtesyPicker from "./CourtesyPicker";
 
 // Pesos con 2 decimales exactos: se calcula en centavos
 const cents = (value) => Math.round(Number(value || 0) * 100);
@@ -87,6 +89,8 @@ const PosPage = () => {
   const { createSale } = useSales();
 
   const canDiscount = can("sales.discount");
+  // Fase 84: obsequio a mano (vidrio, silicona…): en $0 y la factura lo muestra con su precio normal
+  const canGift = can("sales.gift");
   // Fase 48: «Ganancia / Pierdes» por línea solo con «Ver ganancias»; el precio de compra, con «Ver precio de costo»
   const showProfit = can("profits.read");
   const canReadCustomers = can("customers.read");
@@ -101,6 +105,9 @@ const PosPage = () => {
   const [query, setQuery] = useState("");
   const [lines, setLines] = useState([]);
   const [claroLines, setClaroLines] = useState([]);
+  // Fase 86: obsequios a mano (vidrio, forro…): se eligen desde el producto que se vende y van debajo en $0
+  const [courtesies, setCourtesies] = useState([]); // { productId, parentId, name, sku, price, cost, quantity, available }
+  const [giftFor, setGiftFor] = useState(null); // línea para la que se elige el obsequio
   // Modo Claro: el mismo buscador busca equipos, SIM y kits de Claro (y deja agregar líneas y recargas)
   // Desde Pedido a caja («Venta por Claro» con el acceso activo) llega con la venta Claro abierta
   const location = useLocation();
@@ -351,11 +358,14 @@ const PosPage = () => {
     setLeaving((current) => [...current, productId]);
     setTimeout(() => {
       setLines((current) => current.filter((line) => line.productId !== productId));
+      // Fase 86: sus obsequios salen con él
+      setCourtesies((current) => current.filter((gift) => gift.parentId !== productId));
       setLeaving((current) => current.filter((id) => id !== productId));
     }, 200);
   };
 
   /* ---------- Ofertas (Fase 31): las calcula el servidor con lo que se compra ---------- */
+  // Fase 86: los obsequios a mano van aparte (courtesies) y no cuentan para las ofertas
   const boughtItems = useMemo(() => lines.map((line) => ({ idproduct: line.productId, quantity: lineQuantity(line), discount: line.discount })), [lines]);
   // Fase 78: con el cliente elegido salen sus premios por compras
   const { offers, ready: offersReady } = useCartOffers(branchId, boughtItems, customerId, discount);
@@ -369,9 +379,36 @@ const PosPage = () => {
   };
   const gifts = giftLinesOf(offers.gifts, giftChoices, freeOfId);
 
+  /* ---------- Obsequios a mano (Fase 86) ---------- */
+  // Los que se pueden regalar: sin IMEI y con existencias libres (lo que ya se vende no cuenta)
+  const courtesyOptions = useMemo(
+    () =>
+      giftFor
+        ? products.items
+            .filter((product) => !product.hasSerial)
+            .map((product) => ({ ...product, free: freeOfId(product.id) - (courtesies.find((gift) => gift.productId === product.id)?.quantity ?? 0) }))
+            .filter((product) => product.free > 0)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [giftFor, products.items, lines, courtesies]
+  );
+  const addCourtesy = (product) => {
+    const parentId = giftFor.productId;
+    setCourtesies((current) =>
+      current.some((gift) => gift.productId === product.id)
+        ? current.map((gift) => (gift.productId === product.id ? { ...gift, quantity: gift.quantity + 1 } : gift))
+        : [...current, { productId: product.id, parentId, name: product.name, sku: product.sku, price: product.salePrice, cost: product.costPrice, quantity: 1 }]
+    );
+    setGiftFor(null);
+  };
+  const changeCourtesy = (productId, quantity) =>
+    setCourtesies((current) => (quantity <= 0 ? current.filter((gift) => gift.productId !== productId) : current.map((gift) => (gift.productId === productId ? { ...gift, quantity } : gift))));
+
   /* ---------- Totales ---------- */
-  const subtotal = lines.reduce((sum, line) => sum + lineGross(line), 0);
-  const lineDiscounts = lines.reduce((sum, line) => sum + Math.min(cents(line.discount), lineGross(line)), 0);
+  // Fase 86: los obsequios suman al subtotal con su precio y salen completos en descuentos (quedan en $0)
+  const courtesyValue = courtesies.reduce((sum, gift) => sum + cents(gift.price) * gift.quantity, 0);
+  const subtotal = lines.reduce((sum, line) => sum + lineGross(line), 0) + courtesyValue;
+  const lineDiscounts = lines.reduce((sum, line) => sum + Math.min(cents(line.discount), lineGross(line)), 0) + courtesyValue;
   // Lo de Claro se suma aparte: no lleva descuentos ni ofertas
   const claroTotal = claroTotalCents(claroLines);
   const total = Math.max(subtotal - lineDiscounts - offers.savings - cents(discount), 0) + claroTotal;
@@ -387,16 +424,20 @@ const PosPage = () => {
   const effectivePayments = finance ? finance.payments : singlePayment && takesSurcharge(payments[0].method) && payments[0].custom ? [{ ...built[0], amount: payments[0].amount }] : built;
   const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount), 0);
   // Fase 54.2: lo que pase del precio con una financiera es su recargo (hasta su %): aparte, no entra a la ganancia
-  const surchargeInfo = realSurchargeOf(effectivePayments, total, finance ? finance.percent : null);
+  // Fase 86: el cobro de la tienda (venta por financiera) suma a la venta; el tope del recargo sigue sobre el precio
+  const storeFee = finance ? finance.storeFee : 0;
+  const saleTotal = total + storeFee;
+  const surchargeInfo = realSurchargeOf(effectivePayments, saleTotal, finance ? finance.percent : null, total);
   const surchargeTotal = surchargeInfo.surcharge;
-  const pending = total + surchargeTotal - paid;
+  const pending = saleTotal + surchargeTotal - paid;
 
   const customer = customers.find((item) => String(item.id) === customerId) ?? null;
   // Con cupo, o sin cupo con «Fiar sin cupo» (19.3)
   const { canCredit, overLimit, problem: creditProblem } = creditAccess(customer, can("sales.credit-override"));
   // Fase 40: los medios configurados (Efectivo, los activos y Crédito)
   const { saleMethods } = usePaymentMethods();
-  const methods = saleMethods.filter((method) => method.value !== "credito" || canCredit);
+  // Fase 86: la plata de Claro va aparte; una venta Claro no se cobra con las financieras del negocio
+  const methods = saleMethods.filter((method) => (method.value !== "credito" || canCredit) && !(claroMode && method.kind === "financiado"));
 
   const updatePayment = (key, changes) => setPayments((current) => current.map((payment) => (payment.key === key ? { ...payment, ...changes } : payment)));
   // Al pasar de uno a varios medios, el primero conserva el total para que se reparta a mano
@@ -420,6 +461,9 @@ const PosPage = () => {
   if (cartEmpty) problems.push("Agrega al menos un producto.");
   if (phones > 0 && !customer) problems.push(IMEI_NEEDS_CUSTOMER);
   problems.push(...claroProblems(claroLines, { customer, canDiscount }));
+  if (claroLines.length > 0 && payments.some((payment) => isFinancedMethod(payment.method))) {
+    problems.push("Lo de Claro no se cobra con las financieras del negocio: si es financiado por Claro, márcalo como Financiado en el equipo.");
+  }
   lines.forEach((line) => {
     const quantity = lineQuantity(line);
     if (quantity < 1) problems.push(`${line.name}: ${line.hasSerial ? "elige los IMEI" : "escribe la cantidad"}.`);
@@ -427,6 +471,7 @@ const PosPage = () => {
     if (cents(line.discount) > lineGross(line) - (offerOf(line)?.discount ?? 0)) problems.push(`${line.name}: el descuento supera lo que queda después de la oferta.`);
   });
   if (!offersReady) problems.push("Calculando las ofertas… un momento.");
+  for (const gift of courtesies) if (gift.quantity > freeOfId(gift.productId)) problems.push(`Obsequio ${gift.name}: solo hay ${freeOfId(gift.productId)}.`);
   problems.push(...gifts.problems);
   if (total > 0 && pending !== 0) problems.push(pending > 0 ? `Faltan ${formatCurrency(pesos(pending))} por pagar.` : overProblem(surchargeInfo));
   if (payments.some((payment) => payment.method === "credito") && !canCredit) problems.push("Para fiar elige un cliente con cupo.");
@@ -435,7 +480,7 @@ const PosPage = () => {
   problems.push(...downProblems(down, total, creditOnly));
   if (finance && total > 0 && finance.financed <= 0) problems.push("La cuota inicial cubre todo: si paga todo hoy, cambia el medio de pago.");
   // 2026-12-14: las cuotas de la financiera son obligatorias
-  if (finance) problems.push(...financeInstallmentsProblems(payments[0]));
+  if (finance) problems.push(...financeInstallmentsProblems(payments[0]), ...financeRulesProblems(payments[0], total, finance));
   if (cashPayment && cashPayment.received && change < 0) problems.push("Lo recibido en efectivo no alcanza.");
   if (!sellerId) problems.push("Elige quién hizo la venta (vendedor).");
   problems.push(...planProblems(plan, pesos(credit), customer?.creditDays));
@@ -472,6 +517,7 @@ const PosPage = () => {
 
   const resetSale = () => {
     setLines([]);
+    setCourtesies([]);
     setClaroLines([]);
     setCustomerId("");
     setDiscount("");
@@ -499,11 +545,15 @@ const PosPage = () => {
         iduser: Number(sellerId),
         ...(customer && { idcustomer: customer.id }),
         items: [
-          ...lines.map((line) => ({
-            idproduct: line.productId,
-            ...(line.hasSerial ? { unitIds: line.units.map((unit) => unit.id) } : { quantity: Number(line.quantity) }),
-            ...(canDiscount && cents(line.discount) > 0 && { discount: Number(line.discount) }),
-          })),
+          // Fase 86: cada obsequio va justo después del producto que se vende (así sale debajo en la factura)
+          ...lines.flatMap((line) => [
+            {
+              idproduct: line.productId,
+              ...(line.hasSerial ? { unitIds: line.units.map((unit) => unit.id) } : { quantity: Number(line.quantity) }),
+              ...(canDiscount && cents(line.discount) > 0 && { discount: Number(line.discount) }),
+            },
+            ...courtesies.filter((gift) => gift.parentId === line.productId).map((gift) => ({ idproduct: gift.productId, quantity: gift.quantity, courtesy: true })),
+          ]),
           // Regalos de las ofertas en $0 (el servidor revisa que le toquen)
           ...gifts.items,
         ],
@@ -518,7 +568,7 @@ const PosPage = () => {
             ...(payment.reference.trim() && { reference: payment.reference.trim() }),
           })),
         // Fase 54.3: el % de la financiera que se puso en la venta (el servidor lo usa de tope del recargo)
-        ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]) }),
+        ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]), ...(finance.storeFee > 0 && { storefee: pesos(finance.storeFee) }) }),
         ...planPayload(plan, pesos(credit), customer?.creditDays),
         ...(notes.trim() && { notes: notes.trim() }),
       });
@@ -915,11 +965,56 @@ const PosPage = () => {
                     </span>
                     <strong key={lineNet(line)}>{formatCurrency(pesos(lineNet(line)))}</strong>
                   </p>
+                  {/* Fase 86: sus obsequios (vidrio, forro…), debajo y en $0 */}
+                  {courtesies.some((gift) => gift.parentId === line.productId) && (
+                    <ul className="pos__gifts" aria-label={`Obsequios con ${line.name}`}>
+                      {courtesies
+                        .filter((gift) => gift.parentId === line.productId)
+                        .map((gift) => (
+                          <li className="pos__gift" key={gift.productId}>
+                            <span className="pos__gift-icon" aria-hidden="true">
+                              <Icon name="gift" />
+                            </span>
+                            <span className="pos__gift-name">
+                              <strong>{gift.name}</strong>
+                              <small>
+                                Obsequio · valía <s>{formatCurrency(gift.price * gift.quantity)}</s>
+                              </small>
+                            </span>
+                            <span className="pos__gift-qty">
+                              <button type="button" aria-label={`Uno menos de ${gift.name}`} onClick={() => changeCourtesy(gift.productId, gift.quantity - 1)}>
+                                −
+                              </button>
+                              <strong key={gift.quantity}>{gift.quantity}</strong>
+                              <button type="button" aria-label={`Uno más de ${gift.name}`} disabled={gift.quantity >= freeOfId(gift.productId)} onClick={() => changeCourtesy(gift.productId, gift.quantity + 1)}>
+                                +
+                              </button>
+                            </span>
+                            <strong className="pos__gift-price">$0</strong>
+                            <button type="button" className="pos__remove" aria-label={`Quitar el obsequio ${gift.name}`} onClick={() => changeCourtesy(gift.productId, 0)}>
+                              <Icon name="x" />
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                  {canGift && (
+                    <button type="button" className="pos__courtesy" onClick={() => setGiftFor(line)}>
+                      <Icon name="gift" />
+                      <span>
+                        <strong>Agregar obsequio</strong>
+                        <small>Elige qué se le regala (vidrio, forro…): sale en la factura debajo, con su precio y $0</small>
+                      </span>
+                      <Icon name="plus" />
+                    </button>
+                  )}
                   {/* 2026-12-14: la garantía que se lleva el cliente (la del IMEI elegido o la del producto) */}
                   <LineWarranty line={line} />
                   {/* Con «Ver precio de costo»: lo que costó; con «Ver ganancias», además lo que queda (hasta dónde descontar) */}
                   {line.cost !== null && line.cost !== undefined && (() => {
-                    const profit = lineNet(line) - cents(line.cost) * lineQuantity(line);
+                    // Fase 86: lo que cuestan sus obsequios también sale de la ganancia
+                    const giftCost = courtesies.filter((gift) => gift.parentId === line.productId).reduce((sum, gift) => sum + cents(gift.cost ?? 0) * gift.quantity, 0);
+                    const profit = lineNet(line) - cents(line.cost) * lineQuantity(line) - giftCost;
                     return (
                       <p className={`pos__line-cost ${showProfit && profit < 0 ? "pos__line-cost--loss" : ""}`.trim()}>
                         <span>Precio de compra {formatCurrency(line.cost)} c/u</span>
@@ -932,6 +1027,7 @@ const PosPage = () => {
               ))}
             </ul>
           )}
+          <CourtesyPicker line={giftFor} products={courtesyOptions} onPick={addCourtesy} onClose={() => setGiftFor(null)} />
           <ClaroCartLines lines={claroLines} startIndex={lines.length} leaving={leaving} onChange={updateClaroLine} onRemove={removeClaroLine} />
 
           {/* Regalos de las ofertas: entran solos; se cambian o se quitan */}
@@ -1006,17 +1102,29 @@ const PosPage = () => {
                 <dd>− {formatCurrency(pesos(offers.savings))}</dd>
               </div>
             )}
-            {lineDiscounts + cents(discount) > 0 && (
+            {courtesyValue > 0 && (
+              <div className="pos__offers-total">
+                <dt>Obsequios</dt>
+                <dd>− {formatCurrency(pesos(courtesyValue))}</dd>
+              </div>
+            )}
+            {lineDiscounts - courtesyValue + cents(discount) > 0 && (
               <div>
                 <dt>Descuentos</dt>
-                <dd>− {formatCurrency(pesos(lineDiscounts + cents(discount)))}</dd>
+                <dd>− {formatCurrency(pesos(lineDiscounts - courtesyValue + cents(discount)))}</dd>
+              </div>
+            )}
+            {storeFee > 0 && (
+              <div className="pos__offers-total">
+                <dt>Cobro de la tienda</dt>
+                <dd>+ {formatCurrency(pesos(storeFee))}</dd>
               </div>
             )}
             <div className="pos__grand">
               <dt>Total a cobrar</dt>
-              <dd key={total}>{formatCurrency(pesos(total))}</dd>
+              <dd key={saleTotal}>{formatCurrency(pesos(saleTotal))}</dd>
             </div>
-            <SurchargeTotals surcharge={surchargeTotal} total={total} />
+            <SurchargeTotals surcharge={surchargeTotal} total={saleTotal} />
           </dl>
 
           <OffersSummary offers={offers} />
@@ -1039,12 +1147,7 @@ const PosPage = () => {
               plan={plan}
               onPlanChange={setPlan}
               methodControl={
-                <Select
-                  label="Medio de pago"
-                  options={methods}
-                  value="credito"
-                  onChange={(event) => updatePayment(payments[0].key, { method: event.target.value, received: "", reference: "" })}
-                />
+                <MethodPicker options={methods} value="credito" onChange={(method) => updatePayment(payments[0].key, { method, received: "", reference: "" })} />
               }
             />
           ) : finance ? (
@@ -1056,11 +1159,10 @@ const PosPage = () => {
               onDownChange={setDown}
               onChange={(changes) => updatePayment(payments[0].key, changes)}
               methodControl={
-                <Select
-                  label="Medio de pago"
+                <MethodPicker
                   options={methods}
                   value={payments[0].method}
-                  onChange={(event) => updatePayment(payments[0].key, { method: event.target.value, received: "", reference: "", surcharge: undefined })}
+                  onChange={(method) => updatePayment(payments[0].key, { method, received: "", reference: "", surcharge: undefined })}
                 />
               }
             />
@@ -1068,11 +1170,11 @@ const PosPage = () => {
           <ul className="pos__payments">
             {effectivePayments.map((payment) => (
               <li className="pos__payment" key={payment.key}>
-                <Select
+                <MethodPicker
                   label="Medio"
                   options={methods}
                   value={payment.method}
-                  onChange={(event) => updatePayment(payment.key, { method: event.target.value, received: "", reference: "", custom: undefined })}
+                  onChange={(method) => updatePayment(payment.key, { method, received: "", reference: "", custom: undefined })}
                 />
                 <PaymentAmountField payment={payment} readOnly={singlePayment && !takesSurcharge(payment.method)} onChange={(changes) => updatePayment(payment.key, changes)} />
                 {payment.method === "efectivo" ? (
@@ -1162,7 +1264,7 @@ const PosPage = () => {
               onClick={charge}
               disabled={busy || cartEmpty}
             >
-              {busy ? "Registrando…" : `Cobrar ${formatCurrency(pesos(total + surchargeTotal))}`}
+              {busy ? "Registrando…" : `Cobrar ${formatCurrency(pesos(saleTotal + surchargeTotal))}`}
             </Button>
           </div>
         </div>

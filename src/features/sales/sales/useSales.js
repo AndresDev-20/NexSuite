@@ -81,6 +81,8 @@ export const normalizeSale = (sale) => ({
   total: toNumber(sale.total),
   // Fase 54: recargo de las financieras (aparte del total)
   surcharge: toNumber(sale.surcharge ?? 0),
+  // Fase 86: cobro de la tienda en la venta por financiera (ya va dentro del total)
+  storeFee: toNumber(sale.storefee ?? 0),
   costTotal: sale.costtotal === undefined ? null : toNumber(sale.costtotal),
   profit: sale.profit === undefined ? null : toNumber(sale.profit),
   creditAmount: toNumber(sale.creditamount),

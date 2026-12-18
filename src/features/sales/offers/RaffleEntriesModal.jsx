@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Modal from "../../../components/feadback/Modal/Modal";
 import Button from "../../../components/ui/Button/Button";
+import Select from "../../../components/forms/Select/Select";
 import SearchInput from "../../../components/forms/SearchInput/SearchInput";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import useToast from "../../../components/feadback/Toast/useToast";
@@ -14,11 +15,20 @@ const dateTime = (value) => new Intl.DateTimeFormat("es-CO", { timeZone: "Americ
 
 /**
  * Participantes de una rifa (Fase 57): quién compró, cuántas oportunidades tiene y en qué venta. El sistema no sortea:
- * esta lista (y su PDF) es para el día del sorteo, que se hace aparte. offer: la rifa.
+ * esta lista (y su PDF) es para el día del sorteo, que se hace aparte. offer: la rifa; branches: las del usuario
+ * (Fase 83: cada quien ve los participantes de sus sucursales y puede ver los de una sola).
  */
-const RaffleEntriesModal = ({ offer, onClose }) => {
+const RaffleEntriesModal = ({ offer, branches = [], onClose }) => {
   const toast = useToast();
   const [query, setQuery] = useState("");
+  const [branchId, setBranchId] = useState("");
+  // Las sucursales de la rifa que este usuario puede ver
+  const choices = offer ? branches.filter((branch) => offer.allbranches || offer.branches.some((row) => row.id === branch.id)) : [];
+  const params = { ...(query.trim() && { search: query.trim() }), ...(branchId && { idbranch: branchId }) };
+
+  useEffect(() => {
+    setBranchId("");
+  }, [offer]);
   const [data, setData] = useState({ entries: [], totals: { entries: 0, chances: 0 }, loading: true, error: "" });
   const [printing, setPrinting] = useState(false);
 
@@ -27,7 +37,7 @@ const RaffleEntriesModal = ({ offer, onClose }) => {
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const result = await listRaffleEntries(offer.id, query.trim() ? { search: query.trim() } : undefined);
+        const result = await listRaffleEntries(offer.id, { ...(query.trim() && { search: query.trim() }), ...(branchId && { idbranch: branchId }) });
         if (active) setData({ ...result, loading: false, error: "" });
       } catch (err) {
         if (active) setData((current) => ({ ...current, loading: false, error: getErrorMessage(err, "No se pudo cargar la lista.") }));
@@ -37,12 +47,12 @@ const RaffleEntriesModal = ({ offer, onClose }) => {
       active = false;
       clearTimeout(timer);
     };
-  }, [offer, query]);
+  }, [offer, query, branchId]);
 
   const withPdf = async (action) => {
     setPrinting(true);
     try {
-      action(await fetchRaffleList(offer.id));
+      action(await fetchRaffleList(offer.id, params.idbranch ? { idbranch: params.idbranch } : undefined));
     } catch (err) {
       toast.error(getErrorMessage(err, "No se pudo generar la lista."));
     } finally {
@@ -75,6 +85,14 @@ const RaffleEntriesModal = ({ offer, onClose }) => {
             <div className="list-page__search">
               <SearchInput label="Buscar participante" placeholder="Cliente, documento, teléfono o venta" value={query} onChange={setQuery} />
             </div>
+            {choices.length > 1 && (
+              <Select
+                label="Sucursal"
+                value={branchId}
+                onChange={(event) => setBranchId(event.target.value)}
+                options={[{ value: "", label: "Todas mis sucursales" }, ...choices.map((branch) => ({ value: String(branch.id), label: branch.name }))]}
+              />
+            )}
             <div className="raffle-entries__actions">
               <Button variant="outline" icon="printer" disabled={printing} onClick={() => withPdf(printPdf)}>
                 Imprimir lista

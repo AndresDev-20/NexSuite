@@ -258,6 +258,12 @@ const SaleSheet = ({ saleId, getSale, voidSale, changeSeller, onSellerChanged, o
             <span className="sheet__kpi-label">Recargo financieras · total {formatCurrency(sale.total + sale.surcharge)}</span>
           </div>
         )}
+        {sale.storeFee > 0 && (
+          <div className="sheet__kpi sheet__kpi--money sheet__kpi--ok">
+            <span className="sheet__kpi-value">+ {formatCurrency(sale.storeFee)}</span>
+            <span className="sheet__kpi-label">Cobro de la tienda (va en el total)</span>
+          </div>
+        )}
         {sale.discount > 0 && (
           <div className="sheet__kpi">
             <span className="sheet__kpi-value">{formatCurrency(sale.discount)}</span>
@@ -298,7 +304,7 @@ const SaleSheet = ({ saleId, getSale, voidSale, changeSeller, onSellerChanged, o
                     </span>
                   </span>
                 )}
-                {item.gift && <span className="sheet__row-meta sheet__offer">🎁 Obsequio · {item.offerName}</span>}
+                {item.gift && <span className="sheet__row-meta sheet__offer">🎁 Obsequio{item.offerName ? ` · ${item.offerName}` : ` · valía ${formatCurrency(item.unitPrice * item.quantity)}`}</span>}
                 {!item.gift && item.offerDiscount > 0 && (
                   <span className="sheet__row-meta sheet__offer">
                     Oferta {item.offerName} · − {formatCurrency(item.offerDiscount)}

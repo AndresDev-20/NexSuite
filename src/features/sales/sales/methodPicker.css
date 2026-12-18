@@ -1,0 +1,368 @@
+/* Fase 86: selector del medio de pago en Vender (pagos directos y, aparte, las financieras) */
+.mpick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mpick__trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 12px 6px 6px;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.mpick__trigger:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+}
+
+.mpick__trigger:active {
+  transform: scale(0.99);
+}
+
+.mpick.is-open .mpick__trigger,
+.mpick__trigger:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.mpick__trigger-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-radius: 10px;
+  animation: mpick-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mpick__trigger-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mpick__trigger.is-financed .mpick__trigger-icon {
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+.mpick__trigger-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mpick__trigger-text small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.mpick__chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+  transition: transform 0.25s ease;
+}
+
+.mpick.is-open .mpick__chevron {
+  transform: rotate(180deg);
+}
+
+/* El panel (va en el body, con posición fija) */
+.mpick__panel {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(70vh, 520px);
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+  transform-origin: top center;
+  animation: mpick-open 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.mpick__panel.is-up {
+  transform-origin: bottom center;
+}
+
+.mpick__group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 2px 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mpick__group svg {
+  width: 13px;
+  height: 13px;
+}
+
+.mpick__group--fin {
+  margin-top: 6px;
+  color: #2563eb;
+}
+
+/* Pagos directos: botones en rejilla */
+.mpick__direct {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.mpick__chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  background: var(--gray-50);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  animation: mpick-in 0.3s ease both;
+  animation-delay: var(--d, 0ms);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.mpick__chip > svg:first-child {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-primary);
+}
+
+.mpick__chip span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mpick__chip:hover,
+.mpick__chip:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--white));
+  border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  transform: translateY(-1px);
+}
+
+.mpick__chip.is-selected {
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--white));
+  border-color: var(--color-primary);
+}
+
+.mpick__tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-primary);
+  animation: mpick-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Financieras: tarjetas con su color, plazos y cobro de la tienda */
+.mpick__financiers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mpick__fin {
+  --fin-a: hsl(calc(220deg + var(--h, 0deg)) 80% 55%);
+  --fin-b: hsl(calc(265deg + var(--h, 0deg)) 75% 58%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  overflow: hidden;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fin-a) 8%, var(--white)), var(--white) 70%);
+  border: 1px solid color-mix(in srgb, var(--fin-a) 22%, var(--color-border));
+  border-radius: 12px;
+  animation: mpick-in 0.32s ease both;
+  animation-delay: var(--d, 0ms);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+/* Brillo que cruza la tarjeta al pasar el mouse */
+.mpick__fin::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+
+.mpick__fin:hover::after,
+.mpick__fin:focus-visible::after {
+  transition: transform 0.7s ease;
+  transform: translateX(120%);
+}
+
+.mpick__fin:hover,
+.mpick__fin:focus-visible {
+  outline: none;
+  border-color: var(--fin-a);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--fin-a) 22%, transparent);
+  transform: translateY(-2px);
+}
+
+.mpick__fin.is-selected {
+  border-color: var(--fin-a);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fin-a) 18%, transparent);
+}
+
+.mpick__fin-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--fin-a), var(--fin-b));
+  border-radius: 11px;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--fin-a) 35%, transparent);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mpick__fin:hover .mpick__fin-badge {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.mpick__fin-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mpick__fin-text strong {
+  font-size: 0.95rem;
+}
+
+.mpick__fin-text small {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.mpick__fin .mpick__tick {
+  color: var(--fin-a);
+}
+
+.mpick__go {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+  transform: rotate(-90deg);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.mpick__fin:hover .mpick__go {
+  color: var(--fin-a);
+  transform: rotate(-90deg) translateY(3px);
+}
+
+/* Modo oscuro */
+:root[data-theme="dark"] .mpick__panel {
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="dark"] .mpick__chip {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme="dark"] .mpick__fin {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fin-a) 18%, transparent), transparent 75%);
+}
+
+:root[data-theme="dark"] .mpick__fin::after {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.12) 50%, transparent 65%);
+}
+
+@keyframes mpick-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mpick-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mpick-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mpick__panel,
+  .mpick__chip,
+  .mpick__fin,
+  .mpick__tick,
+  .mpick__trigger-icon {
+    animation: none;
+  }
+
+  .mpick__fin::after {
+    display: none;
+  }
+}

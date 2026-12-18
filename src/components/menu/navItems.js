@@ -128,6 +128,8 @@ const NAV_ITEMS = [
       { label: "Cartera", to: "/ventas/cartera", permission: ["receivables.read", "receivables.pay"] },
       { label: "Apartados", to: "/ventas/apartados", permission: "layaways.read" },
       { label: "Ofertas", to: "/ventas/ofertas", permission: "offers.read" },
+      // Fase 85: Addi, Sistecrédito… con sus reglas y lo que tienen por consignar
+      { label: "Financieras", to: "/ventas/financieras", permission: "payment-methods.manage" },
       // Fase 56: comisiones por vendedor
       { label: "Comisiones", to: "/ventas/comisiones", permission: ["commissions.read", "commissions.read-all", "commissions.configure"] },
       { label: "Reportes", to: "/ventas/reportes", permission: ["sales.read", "sales.read-all"] },

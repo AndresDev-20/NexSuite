@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../../api/client";
 import Button from "../../components/ui/Button/Button";
 import Field from "../../components/forms/Field/Field";
@@ -187,7 +188,16 @@ const PaymentMethodsSettings = () => {
       <p className="pay-methods__note">
         <strong>Efectivo</strong> y <strong>Crédito (fiado)</strong> siempre están. Los demás aparecen al vender, al cobrar pedidos y en los abonos de
         crédito y de apartados (las financieras, solo al vender). Los que crees funcionan como Nequi: <strong>no entran a la caja</strong> y salen
-        con su nombre en el cuadre, Pagos y los reportes. No se borran: ocúltalos y los pagos viejos siguen mostrando su nombre. El <strong>% de recargo</strong> (ej. Addi 10 %) se suma a lo que paga ese medio al vender; no entra a la caja ni es ganancia, y el vendedor lo puede cambiar en cada venta.
+        con su nombre en el cuadre, Pagos y los reportes. No se borran: ocúltalos y los pagos viejos siguen mostrando su nombre.
+      </p>
+      {/* Fase 85: las financieras tienen su propio apartado */}
+      <p className="pay-methods__financiers">
+        Las financieras (
+        {methods
+          .filter((method) => method.kind === "financiado")
+          .map((method) => method.name)
+          .join(", ") || "Addi, Sistecrédito…"}
+        ) se crean y se configuran en <Link to="/ventas/financieras">Ventas → Financieras</Link>: recargo según cuotas, cuota inicial mínima, comisión y días para consignar.
       </p>
 
       <form className="pay-methods__new" onSubmit={create}>
@@ -200,7 +210,7 @@ const PaymentMethodsSettings = () => {
       </form>
 
       <ul className="pay-methods__list">
-        {methods.map((method) => (
+        {methods.filter((method) => method.kind !== "financiado").map((method) => (
           <MethodRow key={`${method.id}-${method.name}`} method={method} busy={busy} onSave={update} onToggle={(item, isactive) => update(item, { isactive })} />
         ))}
       </ul>

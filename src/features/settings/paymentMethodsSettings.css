@@ -4,6 +4,20 @@
   gap: 16px;
 }
 
+/* Fase 85: aviso de que las financieras están en su apartado */
+.pay-methods__financiers {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  background: var(--color-primary-soft);
+  border-radius: 12px;
+}
+
+.pay-methods__financiers a {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
 .pay-methods__note {
   margin: 0;
   font-size: 0.88rem;

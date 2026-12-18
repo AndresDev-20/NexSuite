@@ -42,6 +42,7 @@ const CommissionsPage = lazy(() => import("./features/sales/CommissionsPage/Comm
 const ReceivablesPage = lazy(() => import("./features/sales/ReceivablesPage/ReceivablesPage"));
 const LayawaysPage = lazy(() => import("./features/sales/LayawaysPage/LayawaysPage"));
 const OffersPage = lazy(() => import("./features/sales/OffersPage/OffersPage"));
+const FinanciersPage = lazy(() => import("./features/financiers/FinanciersPage"));
 const ReportsPage = lazy(() => import("./features/sales/ReportsPage/ReportsPage"));
 const AlertsPage = lazy(() => import("./features/alerts/AlertsPage/AlertsPage"));
 const BalancePage = lazy(() => import("./features/sales/BalancePage/BalancePage"));
@@ -178,6 +179,11 @@ function App() {
           {/* Chats de WhatsApp (Fase 16) */}
           <Route element={<PermissionRoute permission="chats.read" />}>
             <Route path="/ventas/chats" element={<ChatsPage />} />
+          </Route>
+
+          {/* Financieras (Fase 85): con «Configurar medios de pago» */}
+          <Route element={<PermissionRoute permission="payment-methods.manage" />}>
+            <Route path="/ventas/financieras" element={<FinanciersPage />} />
           </Route>
 
           {/* Ofertas (Fase 31): con «Consultar ofertas» */}

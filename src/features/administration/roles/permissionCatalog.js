@@ -27,6 +27,7 @@ export const PERMISSION_CATALOG = [
         description: "Filtros Ayer, 7 días, 30 días, 12 meses, Día y Mes en el Inicio, y fechas en Ventas → Reportes. Sin este permiso solo ve las ventas de hoy.",
       },
       { code: "sales.discount", label: "Dar descuentos", description: "Bajar el precio en una venta (por producto o a toda la venta)." },
+      { code: "sales.gift", label: "Dar obsequios", description: "Al vender, dar un producto de obsequio en $0 (el vidrio, la silicona…). La factura lo muestra con su precio normal y «OBSEQUIO». Lo traen caja y el administrador." },
       {
         code: "sales.credit-override",
         label: "Fiar sin cupo",

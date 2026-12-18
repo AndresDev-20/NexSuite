@@ -1,0 +1,562 @@
+/* Financieras (Fase 85): tarjetas, pestañas, lo por recibir y el formulario con su ejemplo */
+
+.financier-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.financier-tab {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.financier-tab .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.financier-tab strong {
+  padding: 1px 8px;
+  font-size: 0.8rem;
+  background: var(--gray-100);
+  border-radius: 999px;
+}
+
+.financier-tab.is-on {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.financier-tab.is-late strong {
+  color: var(--red-700);
+  background: var(--red-50);
+}
+
+:root[data-theme="dark"] .financier-tab strong {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Tarjetas ---------- */
+.financier-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .financier-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .financier-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.financier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  animation: financier-in 320ms ease both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.financier-card--off {
+  opacity: 0.7;
+}
+
+@keyframes financier-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.financier-card__head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.financier-card__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: 12px;
+}
+
+.financier-card__titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.financier-card__titles strong {
+  font-size: 1.05rem;
+}
+
+.financier-card__titles small {
+  overflow: hidden;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.financier-card__state {
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gray-700);
+  background: var(--gray-100);
+  border-radius: 999px;
+}
+
+.financier-card__state.is-on {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+:root[data-theme="dark"] .financier-card__state {
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .financier-card__state.is-on {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.16);
+}
+
+.financier-card__rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.financier-card__rules dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.financier-card__rules dd {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* Fase 86: el cobro de la tienda (ganancia), en verde y a lo ancho */
+.financier-card__gain {
+  grid-column: 1 / -1;
+}
+
+.financier-card__gain dd {
+  color: #15803d;
+}
+
+:root[data-theme="dark"] .financier-card__gain dd {
+  color: #86efac;
+}
+
+.financier-example__row--gain dd {
+  color: #15803d;
+}
+
+.financier-card__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+  background: var(--gray-50);
+  border-radius: 12px;
+}
+
+:root[data-theme="dark"] .financier-card__numbers {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.financier-card__numbers span,
+.financier-card__pending > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.financier-card__numbers small,
+.financier-card__pending small {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.financier-card__numbers strong {
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.financier-card__pending {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.financier-card__pending:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.financier-card__pending:disabled {
+  cursor: default;
+}
+
+.financier-card__pending strong {
+  font-size: 1.1rem;
+}
+
+.financier-card__pending-detail {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.financier-card__pending-detail .icon {
+  width: 14px;
+  height: 14px;
+  transform: rotate(-90deg);
+}
+
+.financier-card__pending.is-late {
+  border-color: var(--red-300);
+}
+
+.financier-card__pending.is-late .financier-card__pending-detail {
+  color: var(--red-700);
+}
+
+.financier-card__notes {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.financier-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* ---------- Por recibir ---------- */
+.financier-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+  margin: 4px 0 14px;
+}
+
+.financier-totals > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.financier-totals small {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.financier-totals strong {
+  font-size: 1rem;
+}
+
+.financier-totals__net strong {
+  font-size: 1.25rem;
+  color: var(--color-primary);
+}
+
+.financier-totals .button {
+  margin-left: auto;
+}
+
+.financier-table__wrap {
+  overflow-x: auto;
+}
+
+.financier-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.financier-table th {
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-align: left;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.financier-table td {
+  padding: 10px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.financier-table td small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.financier-table .is-number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.financier-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.financier-table tr.is-late td {
+  background: var(--red-50);
+}
+
+:root[data-theme="dark"] .financier-table tr.is-late td {
+  background: rgba(214, 24, 46, 0.1);
+}
+
+.financier-due {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.financier-due.is-late {
+  font-weight: 700;
+  color: var(--red-700);
+}
+
+.financier-due .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.financier-settle__lead {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Formulario ---------- */
+.financier-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 980px) {
+  .financier-form {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .financier-example {
+    position: sticky;
+    top: 0;
+  }
+}
+
+.financier-form__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Explicación de la comisión y los días para consignar */
+.financier-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  background: var(--gray-50);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 10px;
+}
+
+.financier-help p {
+  margin: 0;
+}
+
+.financier-help strong {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .financier-help {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.financier-rates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.financier-rates__title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.financier-rates__title small {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.financier-rates__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  width: 100%;
+}
+
+.financier-rates__remove {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 2px;
+  color: var(--red-700);
+  background: var(--red-50);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.financier-rates__remove .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.financier-example {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--red-200);
+  border-radius: 16px;
+}
+
+:root[data-theme="dark"] .financier-example {
+  border-color: rgba(214, 24, 46, 0.35);
+}
+
+.financier-example__title {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.financier-example__title .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary);
+}
+
+.financier-example dl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.financier-example__row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  font-size: 0.86rem;
+}
+
+.financier-example__row dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.financier-example__row--minus dd {
+  color: var(--red-700);
+}
+
+.financier-example__row--total {
+  padding-top: 6px;
+  border-top: 1px dashed var(--red-300);
+}
+
+.financier-example__row--total dd {
+  font-size: 1.05rem;
+  color: var(--color-primary);
+}
+
+.financier-example__note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}

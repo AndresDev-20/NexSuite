@@ -62,6 +62,22 @@ export const paymentLabel = (code) => snapshot.labels[code] ?? code;
 export const NO_SURCHARGE = ["efectivo", "credito", "apartado"];
 /** Fase 54: % de recargo configurado del medio (0 si no tiene). */
 export const surchargeOf = (code) => Number(snapshot.methods.find((method) => method.code === code)?.surchargepercent ?? 0);
+/**
+ * Fase 85: las reglas de una financiera (Ventas → Financieras): rates [{ installments, percent }] ordenadas,
+ * mindownpercent y mindownamount. null si el medio no es una financiera.
+ */
+export const financierRulesOf = (code) => {
+  const method = snapshot.methods.find((item) => item.code === code);
+  if (method?.kind !== "financiado") return null;
+  return {
+    name: method.name,
+    rates: [...(method.installmentrates ?? [])].sort((a, b) => a.installments - b.installments),
+    mindownpercent: Number(method.mindownpercent ?? 0),
+    mindownamount: Number(method.mindownamount ?? 0),
+    // Fase 86: cobro de la tienda que sale solo
+    storefee: Number(method.storefee ?? 0),
+  };
+};
 /** Fase 54.3: ¿es una financiera (crédito: Addi, Sistecrédito, Alocrédito…)? */
 export const isFinancedMethod = (code) => snapshot.methods.find((method) => method.code === code)?.kind === "financiado";
 /** Fase 54: ¿se le muestra el recargo? Las financieras siempre; los demás, si tienen un % configurado. */
@@ -71,7 +87,8 @@ export const takesSurcharge = (code) => {
   return method?.kind === "financiado" || Number(method?.surchargepercent ?? 0) > 0;
 };
 
-const toOption = (method) => ({ value: method.code, label: method.name });
+// kind: para el selector de Vender (Fase 86), que separa las financieras
+const toOption = (method) => ({ value: method.code, label: method.name, kind: method.kind });
 
 /**
  * saleMethods: para vender (Efectivo, los activos y Crédito al final).
@@ -87,7 +104,7 @@ export const usePaymentMethods = () => {
   const active = current.methods.map(toOption);
   const plain = current.methods.filter((method) => method.kind !== "financiado").map(toOption);
   return {
-    saleMethods: [{ value: "efectivo", label: "Efectivo" }, ...active, { value: "credito", label: "Crédito (fiado)" }],
+    saleMethods: [{ value: "efectivo", label: "Efectivo", kind: "efectivo" }, ...active, { value: "credito", label: "Crédito (fiado)", kind: "credito" }],
     payMethods: [{ value: "efectivo", label: "Efectivo" }, ...plain],
     outsideMethods: active,
     // Fase 67 (B.1): las cuentas de banco o billetera (de dónde sale una transferencia)

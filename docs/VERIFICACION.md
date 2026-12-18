@@ -1516,6 +1516,34 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Una compra que se vence en 7 días o menos sale en la campana, con el nombre, el proveedor y el valor.
 - [ ] Configuración → De qué avisar: cambia los días y la campana los respeta.
 
+### 14.102 Ofertas y rifas por sucursal (Fase 83, sin verificar por ti)
+
+- [ ] Ventas → Ofertas → Nueva oferta: lo primero es «¿En qué sucursales?». Con un usuario de una sola sucursal (Lady) no sale «Todas las sucursales».
+- [ ] Lady crea su rifa en su sucursal: Lorena (otra sucursal) no la ve, y la de Lorena no la ve Lady.
+- [ ] Como administrador se ven todas; las de todas las sucursales salen con candado para los demás.
+- [ ] En la rifa, «Participantes» con el filtro de sucursal; el PDF dice «Sucursal: …».
+
+### 14.103 Obsequios en la factura (Fase 84, sin verificar por ti)
+
+- [ ] Roles: «Dar obsequios» está en caja y en el administrador; un vendedor sin el permiso no ve el botón.
+- [ ] Vender: agrega un vidrio, toca «Dar de obsequio»: queda en $0 tachado y abajo sale «Obsequios».
+- [ ] La factura (tirilla y carta) muestra el vidrio con lo que valía y «OBSEQUIO»; un descuento sale como valor, descuento y valor final.
+- [ ] Reportes → Ofertas: los obsequios a mano salen aparte, con su costo.
+
+### 14.104 Financieras (Fase 85, sin verificar por ti)
+
+- [ ] Ventas → Financieras: salen Addi, Sistecrédito y Alocrédito; edita una y llena recargo según cuotas, cuota inicial mínima, comisión y días para consignar. El ejemplo de la derecha cambia.
+- [ ] Configuración → Medios de pago ya no lista las financieras y tiene el enlace al apartado.
+- [ ] Vender por esa financiera: salen los plazos como botones y el % se llena solo; con menos cuota inicial de la pedida no deja cobrar.
+- [ ] Financieras → Por recibir: sale la venta con lo que presta, la comisión y hasta cuándo consigna; márcala consignada y deshazlo.
+- [ ] Reportes → Ganancias: la comisión sale en los gastos y resta en la utilidad neta.
+### 14.105 Obsequio con buscador y cobro de la tienda (Fase 86, sin verificar por ti)
+
+- [ ] Vender: agrega un celular, toca «Agregar obsequio», busca «vidrio» y elígelo: queda debajo del celular en $0. El celular sigue con su precio.
+- [ ] La factura muestra el vidrio justo debajo del celular, con su valor y «OBSEQUIO».
+- [ ] Ventas → Financieras → Alocrédito → Editar: pon $120.000 en «Cobro de la tienda».
+- [ ] Vender por Alocrédito: el cobro sale solo (se puede cambiar o borrar), el panel muestra los pasos, la barra y el desglose; el total suma el cobro.
+- [ ] Reportes → Ganancias: el cobro suma a las ventas y a la utilidad. La comisión de $20.000 a los vendedores se pone en Comisiones → «Pagado con Alocrédito», valor fijo.
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

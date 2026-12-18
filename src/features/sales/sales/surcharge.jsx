@@ -1,10 +1,12 @@
 import Field from "../../../components/forms/Field/Field";
+import Icon from "../../../components/ui/Icon/Icon";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal, stripNonDigits } from "../../../utils/validators";
-import { paymentLabel, surchargeOf, takesSurcharge } from "./paymentMethods";
+import { financierRulesOf, paymentLabel, surchargeOf, takesSurcharge } from "./paymentMethods";
 import PaymentMethodSelect from "./PaymentMethodSelect";
 import "./installments.css";
 import "./surcharge.css";
+import "./finance.css";
 
 /*
  * Recargo de las financieras (Fase 54.2, 2026-11-28): el cajero mete los pagos reales —lo que dio el cliente y el
@@ -20,13 +22,14 @@ const cents = (value) => Math.round(Number(value || 0) * 100);
  * Devuelve { surcharge, over, percent, cap, names }: surcharge es lo que pasa del precio con una financiera (dentro del
  * tope); over, lo que pasa sin financiera o por encima del tope (no deja cobrar).
  */
-export const realSurchargeOf = (payments, total, percentOverride = null) => {
+export const realSurchargeOf = (payments, total, percentOverride = null, priceBase = total) => {
   const paid = payments.reduce((sum, payment) => sum + cents(payment.amount), 0);
   const extra = paid - total;
   const financed = payments.filter((payment) => takesSurcharge(payment.method));
   // Fase 54.3: con el % que se puso en la venta por financiera; si no, el configurado en el medio
   const percent = financed.length === 0 ? 0 : percentOverride !== null ? percentOverride : Math.max(...financed.map((payment) => surchargeOf(payment.method)));
-  const cap = Math.round((total * percent) / 100);
+  // Fase 86: el tope va sobre el precio (sin el cobro de la tienda)
+  const cap = Math.round((priceBase * percent) / 100);
   const names = [...new Set(financed.map((payment) => paymentLabel(payment.method)))].join(" y ");
   if (extra <= 0) return { surcharge: 0, over: 0, percent, cap, names };
   if (financed.length > 0 && extra <= cap) return { surcharge: extra, over: 0, percent, cap, names };
@@ -93,24 +96,58 @@ export const SurchargeTotals = ({ surcharge, total }) =>
  * recargo va aparte (no es ganancia).
  */
 
-/** % de recargo de la venta por financiera: el que escribió el vendedor o, si no, el del medio. */
+/** Fase 85: el % de la tabla de la financiera para ese número de cuotas (null si no tiene tabla o no está). */
+const ratePercentOf = (method, installments) => financierRulesOf(method)?.rates.find((rate) => rate.installments === Number(installments))?.percent ?? null;
+
+/** % que sale solo: el de la tabla según las cuotas o, si no, el del medio. */
+const defaultPercentOf = (payment) => ratePercentOf(payment.method, payment.installments) ?? surchargeOf(payment.method);
+
+/** % de recargo de la venta por financiera: el que escribió el vendedor o, si no, el que sale solo. */
 export const financePercentOf = (payment) => {
   if (payment.surcharge !== undefined && payment.surcharge !== "") return Math.min(Math.max(Number(payment.surcharge) || 0, 0), 100);
-  return surchargeOf(payment.method);
+  return defaultPercentOf(payment);
+};
+
+/** Fase 85: cuota inicial mínima de la financiera (centavos): la mayor entre el % del precio y el valor fijo. */
+export const minDownOf = (method, total) => {
+  const rules = financierRulesOf(method);
+  if (!rules) return 0;
+  return Math.max(Math.round((total * rules.mindownpercent) / 100), cents(rules.mindownamount));
+};
+
+/** Fase 85: lo que no cumple las reglas de la financiera (plazos y cuota inicial). total y plan en centavos. */
+export const financeRulesProblems = (payment, total, plan) => {
+  const rules = financierRulesOf(payment.method);
+  if (!rules) return [];
+  const allowed = rules.rates.map((rate) => rate.installments);
+  const minimum = minDownOf(payment.method, total);
+  return [
+    allowed.length > 0 && Number(payment.installments) > 0 && !allowed.includes(Number(payment.installments)) && `${rules.name} financia a ${allowed.join(", ")} cuotas.`,
+    minimum > 0 && plan.downCents < minimum && `${rules.name} pide una cuota inicial de mínimo ${formatCurrency(minimum / 100)}.`,
+  ].filter(Boolean);
 };
 
 /**
  * Los pagos de una venta por financiera con cuota inicial. total y todo en centavos. Devuelve { payments, percent,
  * surcharge, downCents, financed }: la cuota inicial (con su medio) y lo que paga la financiera (precio + recargo − cuota).
  */
+/** Fase 86: cobro de la tienda de la venta por financiera (centavos): el escrito o, si no, el de la financiera. */
+export const storeFeeOf = (payment) => {
+  if (payment.storefee !== undefined && payment.storefee !== "") return Math.max(cents(payment.storefee), 0);
+  return cents(financierRulesOf(payment.method)?.storefee ?? 0);
+};
+
 export const financePayments = (payment, total, down) => {
   const percent = financePercentOf(payment);
   const surcharge = Math.round((total * percent) / 100);
-  const downCents = Math.min(cents(down.amount), total + surcharge);
-  const financed = total + surcharge - downCents;
+  // Fase 86: el cobro de la tienda suma a la venta (el recargo sigue sobre el precio)
+  const storeFee = storeFeeOf(payment);
+  const downCents = Math.min(cents(down.amount), total + storeFee + surcharge);
+  const financed = total + storeFee + surcharge - downCents;
   return {
     percent,
     surcharge,
+    storeFee,
     downCents,
     financed,
     payments: [
@@ -139,101 +176,174 @@ export const financeInstallmentsPayload = (payment) => ({
 });
 
 /**
- * El bloque de la venta por financiera: % de recargo, cuota inicial (medio, valor, recibido o referencia), la
- * referencia de la financiera y las cuentas. methodControl: el selector del medio (para cambiarlo).
+ * El bloque de la venta por financiera (rediseño Fase 86): 1) plazo (los plazos de la financiera como botones, número
+ * y valor de las cuotas), 2) recargo y cobro de la tienda, 3) cuota inicial (con su mínimo), y el desglose con la
+ * barra de quién paga qué. methodControl: el selector del medio (para cambiarlo).
  */
 export const FinancePanel = ({ payment, total, plan, down, onDownChange, onChange, methodControl }) => {
   const name = paymentLabel(payment.method);
+  // Fase 85: los plazos de la financiera y su cuota inicial mínima
+  const rules = financierRulesOf(payment.method);
+  const rates = rules?.rates ?? [];
+  const minimum = minDownOf(payment.method, total);
+  const autoPercent = defaultPercentOf(payment);
+  const ratePercent = ratePercentOf(payment.method, payment.installments);
+  // Al cambiar las cuotas, el % vuelve a salir solo (de la tabla)
+  const setInstallments = (installments) => onChange({ installments, ...(rates.length > 0 && { surcharge: undefined }) });
+  const charged = total + plan.storeFee + plan.surcharge;
+  const downShare = charged > 0 ? Math.min((plan.downCents * 100) / charged, 100) : 0;
+  const short = minimum > 0 && plan.downCents < minimum;
+  const minShare = charged > 0 ? Math.min((minimum * 100) / charged, 100) : 0;
+
   return (
-    <section className="credit-panel finance-panel" aria-label={`Venta por ${name}`}>
-      <header className="credit-panel__head">
-        <div>
-          <p className="credit-panel__title">Venta por {name}</p>
-          <p className="credit-panel__meta">El recargo va sobre el precio y no es ganancia.</p>
+    <section className="fin" aria-label={`Venta por ${name}`}>
+      <header className="fin__head">
+        <span className="fin__badge" aria-hidden="true">
+          <Icon name="wallet" />
+        </span>
+        <div className="fin__titles">
+          <p className="fin__title">Venta por {name}</p>
+          <p className="fin__meta">
+            {rates.length > 0 ? `${rates.length} ${rates.length === 1 ? "plazo" : "plazos"}` : "Cualquier número de cuotas"}
+            {minimum > 0 && ` · inicial mín. ${formatCurrency(minimum / 100)}`}
+          </p>
         </div>
-        {methodControl}
+        <div className="fin__method">{methodControl}</div>
       </header>
 
-      <div className="credit-panel__row">
-        <Field
-          label="% recargo"
-          inputMode="decimal"
-          autoComplete="off"
-          maxLength={6}
-          placeholder={String(surchargeOf(payment.method))}
-          onInput={sanitizeDecimal}
-          value={payment.surcharge ?? String(surchargeOf(payment.method))}
-          onChange={(event) => onChange({ surcharge: event.target.value })}
-        />
-        <Field label={`Referencia de ${name}`} autoComplete="off" maxLength={100} placeholder="Nº del crédito" value={payment.reference} onChange={(event) => onChange({ reference: event.target.value })} />
-      </div>
-
-      <div className="credit-panel__row">
-        <Field
-          label="Número de cuotas"
-          required
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={3}
-          placeholder="Ej: 6"
-          onInput={stripNonDigits}
-          value={payment.installments ?? ""}
-          onChange={(event) => onChange({ installments: event.target.value })}
-        />
-        <Field
-          label="Valor de cada cuota"
-          prefix="$"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          maxLength={12}
-          placeholder="0"
-          hint="Obligatorio · sale en la factura y en el acta."
-          onInput={sanitizeDecimal}
-          value={payment.installmentvalue ?? ""}
-          onChange={(event) => onChange({ installmentvalue: event.target.value })}
-        />
-      </div>
-
-      <div className="credit-panel__step">
-        <p className="credit-panel__step-title">
-          Cuota inicial <span className="credit-panel__step-hint">lo que el cliente da hoy (entra a la caja)</span>
+      <div className="fin__step" style={{ "--d": 1 }}>
+        <p className="fin__step-title">
+          <span className="fin__num">1</span> Plazo
         </p>
-        <div className="credit-panel__row">
+        {rates.length > 0 && (
+          <div className="fin__terms" role="group" aria-label={`Plazos de ${name}`}>
+            {rates.map((rate) => {
+              const on = Number(payment.installments) === rate.installments;
+              return (
+                <button key={rate.installments} type="button" className={`fin__term ${on ? "is-on" : ""}`.trim()} aria-pressed={on} onClick={() => setInstallments(String(rate.installments))}>
+                  <strong>{rate.installments}</strong>
+                  <span>cuotas</span>
+                  <small>{Number(rate.percent).toLocaleString("es-CO")} %</small>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="fin__row">
+          <Field label="Número de cuotas" required inputMode="numeric" autoComplete="off" maxLength={3} placeholder="Ej: 6" onInput={stripNonDigits} value={payment.installments ?? ""} onChange={(event) => setInstallments(event.target.value)} />
+          <Field
+            label="Valor de cada cuota"
+            prefix="$"
+            inputMode="decimal"
+            autoComplete="off"
+            required
+            maxLength={12}
+            placeholder="0"
+            hint="Sale en la factura y en el acta."
+            onInput={sanitizeDecimal}
+            value={payment.installmentvalue ?? ""}
+            onChange={(event) => onChange({ installmentvalue: event.target.value })}
+          />
+        </div>
+      </div>
+
+      <div className="fin__step" style={{ "--d": 2 }}>
+        <p className="fin__step-title">
+          <span className="fin__num">2</span> Recargo y cobro
+        </p>
+        <div className="fin__row fin__row--3">
+          <Field
+            label="% recargo"
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={6}
+            placeholder={String(autoPercent)}
+            hint={rates.length > 0 ? (ratePercent !== null ? `El de ${payment.installments} cuotas` : "Sale solo con las cuotas") : "No es ganancia"}
+            onInput={sanitizeDecimal}
+            value={payment.surcharge ?? String(autoPercent)}
+            onChange={(event) => onChange({ surcharge: event.target.value })}
+          />
+          <Field
+            label="Cobro de la tienda"
+            prefix="$"
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={12}
+            placeholder="0"
+            hint="Opcional · sí es ganancia"
+            onInput={sanitizeDecimal}
+            value={payment.storefee ?? (Number(rules?.storefee) > 0 ? String(rules.storefee) : "")}
+            onChange={(event) => onChange({ storefee: event.target.value })}
+          />
+          <Field label={`Referencia de ${name}`} autoComplete="off" maxLength={100} placeholder="Nº del crédito" value={payment.reference} onChange={(event) => onChange({ reference: event.target.value })} />
+        </div>
+      </div>
+
+      <div className="fin__step" style={{ "--d": 3 }}>
+        <p className="fin__step-title">
+          <span className="fin__num">3</span> Cuota inicial <small>lo que el cliente da hoy (entra a la caja)</small>
+          {minimum > 0 && (
+            <span className={`fin__min ${short ? "is-short" : "is-ok"}`.trim()}>
+              <Icon name={short ? "alert" : "check"} /> {short ? `Mínimo ${formatCurrency(minimum / 100)}` : "Cumple el mínimo"}
+            </span>
+          )}
+        </p>
+        <div className="fin__row fin__row--3">
           <PaymentMethodSelect use="pay" label="Medio" value={down.method} onChange={(event) => onDownChange({ ...down, method: event.target.value, received: "", reference: "" })} />
-          <Field label="Valor" inputMode="decimal" autoComplete="off" maxLength={12} placeholder="0" onInput={sanitizeDecimal} value={down.amount} onChange={(event) => onDownChange({ ...down, amount: event.target.value })} />
+          <Field label="Valor" prefix="$" inputMode="decimal" autoComplete="off" maxLength={12} placeholder="0" onInput={sanitizeDecimal} value={down.amount} onChange={(event) => onDownChange({ ...down, amount: event.target.value })} />
           {down.method === "efectivo" ? (
-            <Field label="Recibido" inputMode="decimal" autoComplete="off" maxLength={12} placeholder="Con cuánto paga" onInput={sanitizeDecimal} value={down.received} onChange={(event) => onDownChange({ ...down, received: event.target.value })} />
+            <Field label="Recibido" prefix="$" inputMode="decimal" autoComplete="off" maxLength={12} placeholder="Con cuánto paga" onInput={sanitizeDecimal} value={down.received} onChange={(event) => onDownChange({ ...down, received: event.target.value })} />
           ) : (
             <Field label="Referencia" autoComplete="off" maxLength={100} placeholder="Nº de la transacción" value={down.reference} onChange={(event) => onDownChange({ ...down, reference: event.target.value })} />
           )}
         </div>
       </div>
 
-      <dl className="finance-panel__sums">
-        <div>
-          <dt>Precio (la venta)</dt>
-          <dd>{formatCurrency(total / 100)}</dd>
+      <div className="fin__summary" style={{ "--d": 4 }}>
+        <div className="fin__bar" aria-hidden="true">
+          <span className="fin__bar-down" style={{ width: `${downShare}%` }} />
+          <span className="fin__bar-financed" style={{ width: `${100 - downShare}%` }} />
+          {minimum > 0 && <span className="fin__bar-min" style={{ left: `${minShare}%` }} title="Cuota inicial mínima" />}
         </div>
-        <div>
-          <dt>Recargo {plan.percent} % · no es ganancia</dt>
-          <dd>+ {formatCurrency(plan.surcharge / 100)}</dd>
+        <div className="fin__legend">
+          <span>
+            <i className="fin__dot fin__dot--down" /> Cuota inicial <strong key={plan.downCents}>{formatCurrency(plan.downCents / 100)}</strong>
+          </span>
+          <span>
+            <i className="fin__dot fin__dot--financed" /> {name} <strong key={plan.financed}>{formatCurrency(plan.financed / 100)}</strong>
+          </span>
         </div>
-        <div>
-          <dt>Total con recargo</dt>
-          <dd>{formatCurrency((total + plan.surcharge) / 100)}</dd>
-        </div>
-        {plan.downCents > 0 && (
+        <dl className="fin__sums">
           <div>
-            <dt>Cuota inicial</dt>
-            <dd>− {formatCurrency(plan.downCents / 100)}</dd>
+            <dt>Precio (la venta)</dt>
+            <dd>{formatCurrency(total / 100)}</dd>
           </div>
-        )}
-        <div className="finance-panel__owed">
-          <dt>{name} paga</dt>
-          <dd key={plan.financed}>{formatCurrency(plan.financed / 100)}</dd>
+          {plan.storeFee > 0 && (
+            <div className="fin__sums-gain">
+              <dt>Cobro de la tienda · ganancia</dt>
+              <dd key={plan.storeFee}>+ {formatCurrency(plan.storeFee / 100)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Recargo {plan.percent.toLocaleString("es-CO")} % · no es ganancia</dt>
+            <dd key={plan.surcharge}>+ {formatCurrency(plan.surcharge / 100)}</dd>
+          </div>
+          <div className="fin__sums-total">
+            <dt>Paga el cliente</dt>
+            <dd key={charged}>{formatCurrency(charged / 100)}</dd>
+          </div>
+          {plan.downCents > 0 && (
+            <div>
+              <dt>Cuota inicial (hoy)</dt>
+              <dd>− {formatCurrency(plan.downCents / 100)}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="fin__owed">
+          <span>{name} paga</span>
+          <strong key={plan.financed}>{formatCurrency(plan.financed / 100)}</strong>
         </div>
-      </dl>
+      </div>
     </section>
   );
 };

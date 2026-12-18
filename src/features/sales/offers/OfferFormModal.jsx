@@ -18,15 +18,18 @@ const asCategory = (row) => ({ id: row.idcategory, name: row.name });
 // Fase 78: estos tipos aceptan categorías enteras (el combo no)
 const WITH_CATEGORIES = ["regalo", "rifa", "precio", "segundo", "porcentaje", "fidelidad"];
 
-/** El formulario desde una oferta (editar) o vacío (crear). */
-const toForm = (offer, type) => ({
+/**
+ * El formulario desde una oferta (editar) o vacío (crear). Fase 83: quien no ve todas las sucursales no tiene
+ * «Todas»; si tiene una sola, ya viene marcada.
+ */
+const toForm = (offer, type, { canAll = true, branches = [] } = {}) => ({
   type: offer?.type ?? type,
   name: offer?.name ?? "",
   description: offer?.description ?? "",
   startsat: offer?.startsat ?? "",
   endsat: offer?.endsat ?? "",
-  allBranches: offer ? offer.allbranches : true,
-  branches: offer?.branches.map((branch) => branch.id) ?? [],
+  allBranches: offer ? offer.allbranches && canAll : canAll,
+  branches: offer?.branches.map((branch) => branch.id) ?? (!canAll && branches.length === 1 ? [branches[0].id] : []),
   limit: offer?.limitqty ? String(offer.limitqty) : "",
   buyqty: String(offer?.buyqty ?? 1),
   giftqty: String(offer?.giftqty ?? 1),
@@ -131,7 +134,7 @@ const problemOf = (form) => {
     const list = form.items.reduce((sum, item) => sum + cents(item.product.salePrice) * (Number(item.quantity) || 1), 0);
     if (!(cents(form.price) > 0) || cents(form.price) >= list) return `El combo debe costar menos que ${formatCurrency(list / 100)}.`;
   }
-  if (!form.allBranches && form.branches.length === 0) return "Elige al menos una sucursal o deja «Todas las sucursales».";
+  if (!form.allBranches && form.branches.length === 0) return "Elige en qué sucursales va la oferta.";
   if (form.startsat && form.endsat && form.endsat < form.startsat) return "La fecha de fin no puede ser antes de la de inicio.";
   return "";
 };
@@ -154,8 +157,9 @@ const raffleText = (form, what) => {
 };
 
 /** Así lo ve el cliente (la etiqueta de la tienda y el aviso de Vender). */
-const Preview = ({ form }) => {
+const Preview = ({ form, branches }) => {
   const type = typeOf(form.type);
+  const where = form.allBranches ? "Todas las sucursales" : branches.filter((branch) => form.branches.includes(branch.id)).map((branch) => branch.name).join(", ") || "Elige la sucursal";
   const names = (list) => list.map((entry) => entry.name).join(" o ");
   const itemNames = [...form.items.map((item) => item.product), ...form.itemCategories.map((item) => ({ name: `toda la categoría ${item.category.name}` }))];
   let headline = "";
@@ -228,6 +232,10 @@ const Preview = ({ form }) => {
         <strong className="offer-preview__name">{form.name.trim() || "Nombre de la oferta"}</strong>
         <span className="offer-preview__headline">{headline}</span>
         <span className="offer-preview__detail">{detail}</span>
+        <span className="offer-preview__where">
+          <Icon name="pin" />
+          {where}
+        </span>
       </div>
     </aside>
   );
@@ -284,8 +292,8 @@ const CategoryChooser = ({ label = "O una categoría entera", categories, select
   );
 };
 
-const OfferForm = ({ offer, type, branches, products, onCancel, onSaved }) => {
-  const [form, setForm] = useState(() => toForm(offer, type));
+const OfferForm = ({ offer, type, branches, canAll, products, onCancel, onSaved }) => {
+  const [form, setForm] = useState(() => toForm(offer, type, { canAll, branches }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (changes) => setForm((current) => ({ ...current, ...changes }));
@@ -368,6 +376,36 @@ const OfferForm = ({ offer, type, branches, products, onCancel, onSaved }) => {
     <FormLayout onSubmit={submit} error={error}>
       <div className="offer-form">
         <div className="offer-form__main">
+          <FormSection
+            icon="store"
+            title="¿En qué sucursales?"
+            description={canAll ? "Una rifa u oferta puede ser de una sola tienda: cada tienda arma la suya con sus productos." : "Solo puedes elegir tus sucursales. Una oferta para todas la crea el administrador."}
+          >
+            <div className="offer-where" role="group" aria-label="Sucursales de la oferta">
+              {canAll && (
+                <button type="button" className={`offer-where__option ${form.allBranches ? "is-on" : ""}`.trim()} aria-pressed={form.allBranches} onClick={() => set({ allBranches: true, branches: [] })}>
+                  <Icon name={form.allBranches ? "check" : "globe"} />
+                  Todas las sucursales
+                </button>
+              )}
+              {branches.map((branch) => {
+                const on = !form.allBranches && form.branches.includes(branch.id);
+                return (
+                  <button
+                    key={branch.id}
+                    type="button"
+                    className={`offer-where__option ${on ? "is-on" : ""}`.trim()}
+                    aria-pressed={on}
+                    onClick={() => set({ allBranches: false, branches: on ? form.branches.filter((id) => id !== branch.id) : [...(form.allBranches ? [] : form.branches), branch.id] })}
+                  >
+                    <Icon name={on ? "check" : "pin"} />
+                    {branch.name}
+                  </button>
+                );
+              })}
+            </div>
+          </FormSection>
+
           <FormSection icon={meta.icon} title={meta.label} description={meta.hint}>
             <Field
               label="Nombre de la oferta"
@@ -613,7 +651,7 @@ const OfferForm = ({ offer, type, branches, products, onCancel, onSaved }) => {
             )}
           </FormSection>
 
-          <FormSection icon="bell" title="Cuándo y dónde" description={form.type === "rifa" ? "Las fechas son hasta cuándo se puede participar (normalmente hasta el día del sorteo)." : "Sin fechas, empieza ya y no vence. El límite es opcional."}>
+          <FormSection icon="bell" title="Cuándo" description={form.type === "rifa" ? "Las fechas son hasta cuándo se puede participar (normalmente hasta el día del sorteo)." : "Sin fechas, empieza ya y no vence. El límite es opcional."}>
             <div className="form-layout__row">
               <Field label="Desde" type="date" value={form.startsat} onChange={(event) => set({ startsat: event.target.value })} />
               <Field label="Hasta" type="date" value={form.endsat} onChange={(event) => set({ endsat: event.target.value })} />
@@ -641,28 +679,10 @@ const OfferForm = ({ offer, type, branches, products, onCancel, onSaved }) => {
               value={form.limit}
               onChange={(event) => set({ limit: event.target.value })}
             />
-            <label className="offer-branches__all">
-              <input type="checkbox" checked={form.allBranches} onChange={(event) => set({ allBranches: event.target.checked })} />
-              Todas las sucursales
-            </label>
-            {!form.allBranches && (
-              <div className="offer-branches">
-                {branches.map((branch) => (
-                  <label key={branch.id} className={`offer-branch ${form.branches.includes(branch.id) ? "is-on" : ""}`.trim()}>
-                    <input
-                      type="checkbox"
-                      checked={form.branches.includes(branch.id)}
-                      onChange={(event) => set({ branches: event.target.checked ? [...form.branches, branch.id] : form.branches.filter((id) => id !== branch.id) })}
-                    />
-                    {branch.name}
-                  </label>
-                ))}
-              </div>
-            )}
             <Field label="Nota (opcional)" maxLength={255} placeholder="Ej: hasta agotar existencias" value={form.description} onChange={(event) => set({ description: event.target.value })} />
           </FormSection>
         </div>
-        <Preview form={form} />
+        <Preview form={form} branches={branches} />
       </div>
       <FormActions>
         <Button variant="outline" onClick={onCancel} disabled={busy}>
@@ -677,10 +697,11 @@ const OfferForm = ({ offer, type, branches, products, onCancel, onSaved }) => {
 };
 
 /**
- * Crear o editar una oferta (Fase 31). offer: la que se edita (null = nueva); branches: [{ id, name }];
+ * Crear o editar una oferta (Fase 31). offer: la que se edita (null = nueva); branches: [{ id, name }] (las del
+ * usuario); canAll: ve todas las sucursales (Fase 83: solo así hace ofertas para todas);
  * products: los activos para elegir (Fase 78: de ellos salen las categorías). onSaved({ message, data }).
  */
-const OfferFormModal = ({ open, offer, branches, products, onClose, onSaved }) => {
+const OfferFormModal = ({ open, offer, branches, canAll = true, products, onClose, onSaved }) => {
   const [type, setType] = useState(null);
   const close = () => {
     setType(null);
@@ -696,6 +717,7 @@ const OfferFormModal = ({ open, offer, branches, products, onClose, onSaved }) =
             offer={offer}
             type={chosen}
             branches={branches}
+            canAll={canAll}
             products={products}
             onCancel={offer ? close : () => setType(null)}
             onSaved={(result) => {

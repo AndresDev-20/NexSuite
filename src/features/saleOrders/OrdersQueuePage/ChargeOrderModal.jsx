@@ -8,6 +8,7 @@ import { FormActions } from "../../../components/forms/FormLayout/FormLayout";
 import { pickSession, rememberSession, sessionOptions } from "../../sales/sales/useOpenRegisters";
 import { FINANCED_METHODS, FINANCED_PROBLEM, newSaleKey } from "../../sales/sales/useSales";
 import { isFinancedMethod, takesSurcharge, usePaymentMethods } from "../../sales/sales/paymentMethods";
+import MethodPicker from "../../sales/sales/MethodPicker";
 import { emptyPlan, planPayload, planProblems } from "../../sales/sales/InstallmentsEditor";
 import { CreditPanel, buildPayments, creditAccess, downProblems, emptyDown } from "../../sales/sales/downPayment";
 import usePermissions from "../../auth/usePermissions";
@@ -19,7 +20,7 @@ import UnitPickerModal from "../../sales/PosPage/UnitPickerModal";
 import { GiftLines, LoyaltyNotice, OfferBadge, OffersSummary, RaffleNotice } from "../../sales/offers/cartOffers";
 import { giftLinesOf, useCartOffers } from "../../sales/offers/cartOffersLogic";
 import { IMEI_NEEDS_CUSTOMER, countPhones } from "../../sales/sales/imeiCustomer";
-import { FinancePanel, PaymentAmountField, financeInstallmentsPayload, financeInstallmentsProblems, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
+import { FinancePanel, PaymentAmountField, financeInstallmentsPayload, financeInstallmentsProblems, financeRulesProblems, financePayments, RealSurchargeNote, overProblem, realSurchargeOf } from "../../sales/sales/surcharge";
 
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const pesos = (value) => value / 100;
@@ -171,9 +172,12 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   const effectivePayments = finance ? finance.payments : singlePayment && takesSurcharge(payments[0].method) && payments[0].custom ? [{ ...built[0], amount: payments[0].amount }] : built;
   const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount), 0);
   // Fase 54.2: lo que pase del precio con una financiera es su recargo (hasta su %): aparte, no entra a la ganancia
-  const surchargeInfo = realSurchargeOf(effectivePayments, total, finance ? finance.percent : null);
+  // Fase 86: el cobro de la tienda (venta por financiera) suma a la venta; el tope del recargo sigue sobre el precio
+  const storeFee = finance ? finance.storeFee : 0;
+  const saleTotal = total + storeFee;
+  const surchargeInfo = realSurchargeOf(effectivePayments, saleTotal, finance ? finance.percent : null, total);
   const surchargeTotal = surchargeInfo.surcharge;
-  const pending = total + surchargeTotal - paid;
+  const pending = saleTotal + surchargeTotal - paid;
 
   const customer = customers.find((item) => String(item.id) === customerId) ?? null;
   const { canCredit, overLimit, problem: creditProblem } = creditAccess(customer, can("sales.credit-override"));
@@ -207,7 +211,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   problems.push(...downProblems(down, total, creditOnly));
   if (finance && total > 0 && finance.financed <= 0) problems.push("La cuota inicial cubre todo: si paga todo hoy, cambia el medio de pago.");
   // 2026-12-14: las cuotas de la financiera son obligatorias
-  if (finance) problems.push(...financeInstallmentsProblems(payments[0]));
+  if (finance) problems.push(...financeInstallmentsProblems(payments[0]), ...financeRulesProblems(payments[0], total, finance));
   if (cashPayment && cashPayment.received && change < 0) problems.push("Lo recibido en efectivo no alcanza.");
   problems.push(...planProblems(plan, pesos(credit), customer?.creditDays));
 
@@ -231,7 +235,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
             })),
           ...(gifts.items.length > 0 && { gifts: gifts.items }),
           // Fase 65: el % de la financiera que se puso al cobrar (el servidor lo usa de tope del recargo)
-          ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]) }),
+          ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]), ...(finance.storeFee > 0 && { storefee: pesos(finance.storeFee) }) }),
           ...planPayload(plan, pesos(credit), customer?.creditDays),
           ...(notes.trim() && { notes: notes.trim() }),
           ...(discountAmount > 0 && { chargediscount: pesos(discountAmount), ...(discountState.reason.trim() && { chargediscountreason: discountState.reason.trim() }) }),
@@ -253,9 +257,14 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
         </span>
         <strong className="orders-charge__total">{formatCurrency(pesos(total))}</strong>
       </div>
+      {storeFee > 0 && (
+        <p className="orders-charge__surcharge">
+          Cobro de la tienda + {formatCurrency(pesos(storeFee))}
+        </p>
+      )}
       {surchargeTotal > 0 && (
         <p className="orders-charge__surcharge">
-          Recargo de financieras + {formatCurrency(pesos(surchargeTotal))} · total con recargo <strong>{formatCurrency(pesos(total + surchargeTotal))}</strong>
+          Recargo de financieras + {formatCurrency(pesos(surchargeTotal))} · total con recargo <strong>{formatCurrency(pesos(saleTotal + surchargeTotal))}</strong>
         </p>
       )}
       <ul className="orders-card__items">
@@ -332,12 +341,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
           plan={plan}
           onPlanChange={setPlan}
           methodControl={
-            <Select
-              label="Medio de pago"
-              options={methods}
-              value="credito"
-              onChange={(event) => updatePayment(payments[0].key, { method: event.target.value, received: "", reference: "" })}
-            />
+            <MethodPicker options={methods} value="credito" onChange={(method) => updatePayment(payments[0].key, { method, received: "", reference: "" })} />
           }
         />
       ) : finance ? (
@@ -349,19 +353,14 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
           onDownChange={setDown}
           onChange={(changes) => updatePayment(payments[0].key, changes)}
           methodControl={
-            <Select
-              label="Medio de pago"
-              options={methods}
-              value={payments[0].method}
-              onChange={(event) => updatePayment(payments[0].key, { method: event.target.value, received: "", reference: "", surcharge: undefined })}
-            />
+            <MethodPicker options={methods} value={payments[0].method} onChange={(method) => updatePayment(payments[0].key, { method, received: "", reference: "", surcharge: undefined })} />
           }
         />
       ) : (
       <ul className="pos__payments">
         {effectivePayments.map((payment) => (
           <li className="pos__payment" key={payment.key}>
-            <Select label="Medio" options={methods} value={payment.method} onChange={(event) => updatePayment(payment.key, { method: event.target.value, received: "", reference: "", custom: undefined })} />
+            <MethodPicker label="Medio" options={methods} value={payment.method} onChange={(method) => updatePayment(payment.key, { method, received: "", reference: "", custom: undefined })} />
             <PaymentAmountField payment={payment} readOnly={singlePayment && !takesSurcharge(payment.method)} onChange={(changes) => updatePayment(payment.key, changes)} />
             {payment.method === "efectivo" ? (
               <Field
@@ -430,7 +429,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
           Volver
         </Button>
         <Button icon="check" onClick={submit} disabled={busy || branchSessions.length === 0}>
-          {busy ? "Cobrando…" : `Cobrar ${formatCurrency(pesos(total + surchargeTotal))}`}
+          {busy ? "Cobrando…" : `Cobrar ${formatCurrency(pesos(saleTotal + surchargeTotal))}`}
         </Button>
       </FormActions>
 
