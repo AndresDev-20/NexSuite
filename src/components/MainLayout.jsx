@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import ErrorBoundary from "./feadback/ErrorBoundary/ErrorBoundary";
 import Header from "../components/header/Header";
 import Menu from "../components/menu/Menu";
 import ToastProvider from "../components/feadback/Toast/ToastProvider";
@@ -23,6 +24,12 @@ const LoadPaymentMethods = () => {
   return null;
 };
 
+// Si una pantalla falla se ve el aviso (no la pantalla en blanco); al ir a otra pantalla se vuelve a intentar
+const PageBoundary = ({ children }) => {
+  const location = useLocation();
+  return <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>;
+};
+
 const MainLayout = () => (
   <ToastProvider>
     <PermissionsProvider>
@@ -39,9 +46,11 @@ const MainLayout = () => (
 
           <main className="main-layout__content">
             {/* Mientras llega el código de la pantalla (se carga al abrirla) */}
-            <Suspense fallback={<p className="main-layout__loading" role="status">Cargando…</p>}>
-              <Outlet />
-            </Suspense>
+            <PageBoundary>
+              <Suspense fallback={<p className="main-layout__loading" role="status">Cargando…</p>}>
+                <Outlet />
+              </Suspense>
+            </PageBoundary>
           </main>
         </div>  
         <LoadPaymentMethods />

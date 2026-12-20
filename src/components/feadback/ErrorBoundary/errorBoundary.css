@@ -1,0 +1,42 @@
+.error-boundary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 20px;
+  color: var(--color-text);
+  background: var(--color-surface, #fff);
+  border: 1px solid color-mix(in srgb, #dc2626 35%, transparent);
+  border-radius: 16px;
+}
+
+.error-boundary__title {
+  font-size: 1.1rem;
+  color: #dc2626;
+}
+
+.error-boundary__text {
+  margin: 0;
+}
+
+.error-boundary__detail {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  background: color-mix(in srgb, #dc2626 8%, transparent);
+  border-radius: 8px;
+}
+
+.error-boundary__button {
+  padding: 10px 16px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  background: #dc2626;
+  border: 0;
+  border-radius: 10px;
+}

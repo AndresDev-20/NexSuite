@@ -233,6 +233,8 @@ const MovementsSection = ({ movements, onViewMovements }) => (
 /* ---------- Ficha ---------- */
 const ProductSheet = ({ listed, onChanged, canEdit, canDelete, showCost, onClose, onEdit, onDelete, onRestore, onViewChanges, onAssign, onViewMovements, onViewUnits }) => {
   const { overview, loading, error, reload } = useProductOverview(listed.id);
+  // 2026-12-20: hace falta para los permisos de ajustar existencias (quitarlo dejó la ficha en blanco)
+  const { can } = usePermissions();
   const toast = useToast();
   const [adjusting, setAdjusting] = useState(null); // fila de existencias que se ajusta
   // Mientras carga se muestra lo que ya trae la lista
