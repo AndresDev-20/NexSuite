@@ -3,54 +3,69 @@ import Icon from "../../../components/ui/Icon/Icon";
 import { formatCurrency } from "../../../utils/money";
 import { sanitizeDecimal, stripNonDigits } from "../../../utils/validators";
 import { financierRulesOf, isFinancedMethod, paymentLabel } from "./paymentMethods";
-import { financePercentOf, minDownOf, storeFeeOf } from "./surcharge";
+import { defaultPercentOf, minDownOf, storeFeeOf } from "./surcharge";
 import "./finance.css";
 
 /*
- * Fase 87.5 (Carlos, 2026-12-20): «pagó con crédito, ADDI y efectivo… tiene que salir el recargo de cada financiera;
- * todo tiene que dar». Con varios medios de pago, cada financiera lleva lo suyo:
- *   su parte de la venta (lo que escribe el cajero) · su plazo · su % de recargo sobre su parte · su cobro de la tienda
- *   · su cuota inicial mínima sobre su parte (se paga hoy: el fiado no cuenta).
- * A la financiera se le cobra su parte + su cobro de la tienda + su recargo. El servidor hace la misma cuenta.
+ * Fase 87.5 (Carlos, 2026-12-20): fiado + varias financieras + efectivo en una venta, cada financiera con su plazo,
+ * sus cuotas, su cobro de la tienda y su cuota inicial mínima (se paga hoy: el fiado no cuenta).
+ * Fase 87.6 (Carlos, 2026-12-20): «el 12 % en 958 daría 1.073.000». El recargo es UNO SOLO para la venta y va sobre
+ * TODO el precio (empieza con el más alto de las financieras y se puede cambiar). En cada financiera se escribe el
+ * cupo que usa (lo que paga, ya con su parte del recargo y su cobro de la tienda):
+ *   total = precio + precio × % + cobros de la tienda, y los pagos deben sumar eso.
+ * El servidor hace la misma cuenta: lo que pase del precio es el recargo, con tope del % sobre el precio.
  */
 const cents = (value) => Math.round(Number(value || 0) * 100);
 
 /** Hay varias filas de pago y alguna es de financiera: cada una lleva su bloque. */
 export const isMultiFinance = (payments) => payments.length > 1 && payments.some((payment) => isFinancedMethod(payment.method));
 
-/** Lo de cada financiera (centavos), por key del pago, y las sumas. */
-export const multiFinanceOf = (payments) => {
+/**
+ * Lo de cada financiera (centavos), por key del pago, y las sumas. price: el precio de la venta (sin recargo ni
+ * cobros); percentText: el % que escribió el cajero ("" = el que sale solo).
+ */
+export const multiFinanceOf = (payments, price, percentText = "") => {
+  const financed = payments.filter((payment) => isFinancedMethod(payment.method));
+  const autoPercent = Math.max(0, ...financed.map((payment) => Number(defaultPercentOf(payment)) || 0));
+  const typed = percentText !== undefined && percentText !== null && String(percentText).trim() !== "";
+  const percent = typed ? Math.min(Math.max(Number(percentText) || 0, 0), 100) : autoPercent;
+  const surcharge = Math.round((price * percent) / 100);
+  // El recargo lo pagan las financieras, repartido según lo que pone cada una (sin su cobro de la tienda)
+  const nets = financed.map((payment) => Math.max(cents(payment.amount) - storeFeeOf(payment), 0));
+  const netTotal = nets.reduce((sum, value) => sum + value, 0);
   const rows = new Map();
   let storeFee = 0;
-  let surcharge = 0;
   let required = 0;
-  payments.filter((payment) => isFinancedMethod(payment.method)).forEach((payment) => {
-    const part = cents(payment.amount);
-    const percent = financePercentOf(payment);
-    const rowSurcharge = Math.round((part * percent) / 100);
+  let left = surcharge;
+  financed.forEach((payment, index) => {
+    const cupo = cents(payment.amount);
     const fee = storeFeeOf(payment);
+    const share = netTotal <= 0 ? 0 : index === financed.length - 1 ? left : Math.round((surcharge * nets[index]) / netTotal);
+    left -= share;
+    // Su parte del precio: el cupo sin su cobro y sin su parte del recargo
+    const part = Math.max(nets[index] - share, 0);
     const minimum = part > 0 ? minDownOf(payment.method, part) : 0;
-    const owed = part + fee + rowSurcharge;
     const count = Number(payment.installments) || 0;
-    // Valor de cada cuota sugerido (lo que paga la financiera / cuotas), por si el cajero no lo escribe
-    const suggested = count > 0 && owed > 0 ? Math.ceil(owed / count / 100) : 0;
-    rows.set(payment.key, { part, percent, surcharge: rowSurcharge, fee, minimum, owed, suggested });
+    // Valor de cada cuota sugerido (el cupo / cuotas), por si el cajero no lo escribe
+    const suggested = count > 0 && cupo > 0 ? Math.ceil(cupo / count / 100) : 0;
+    rows.set(payment.key, { cupo, fee, share, part, minimum, suggested });
     storeFee += fee;
-    surcharge += rowSurcharge;
     required += minimum;
   });
   const today = payments.filter((payment) => !isFinancedMethod(payment.method) && payment.method !== "credito").reduce((sum, payment) => sum + cents(payment.amount), 0);
-  return { rows, storeFee, surcharge, required, today };
+  const names = [...new Set(financed.map((payment) => paymentLabel(payment.method)))].join(" y ");
+  return { rows, storeFee, surcharge, percent, autoPercent, typed, required, today, price, names };
 };
 
-/** Lo que falta para cobrar (plazos, cuotas y la cuota inicial mínima de todas). */
+/** Lo que falta para cobrar (cupos, plazos, cobros y la cuota inicial mínima de todas). */
 export const multiFinanceProblems = (payments, info) => {
   const problems = [];
   payments.filter((payment) => isFinancedMethod(payment.method)).forEach((payment) => {
     const name = paymentLabel(payment.method);
     const row = info.rows.get(payment.key);
     const allowed = (financierRulesOf(payment.method)?.rates ?? []).map((rate) => rate.installments);
-    if (!(row?.part > 0)) problems.push(`Escribe la parte de la venta que paga ${name}.`);
+    if (!(row?.cupo > 0)) problems.push(`Escribe el cupo que usa ${name}.`);
+    else if (row.fee >= row.cupo) problems.push(`${name}: el cobro de la tienda no puede ser todo su cupo.`);
     if (!(Number(payment.installments) > 0)) problems.push(`Elige el número de cuotas de ${name}.`);
     else if (allowed.length > 0 && !allowed.includes(Number(payment.installments))) problems.push(`${name} financia a ${allowed.join(", ")} cuotas.`);
   });
@@ -60,22 +75,53 @@ export const multiFinanceProblems = (payments, info) => {
   return problems;
 };
 
-/** El pago para el servidor: su parte + su cobro de la tienda, con su %, sus cuotas y su cobro. */
+/** Lo que va en el pago de cada financiera además del cupo (amount): sus cuotas y su cobro de la tienda. */
 export const multiFinancePayload = (payment, row) => ({
-  amount: (row.part + row.fee) / 100,
-  surchargepercent: row.percent,
   installments: Number(payment.installments),
   installmentvalue: Number(payment.installmentvalue) > 0 ? Number(payment.installmentvalue) : row.suggested,
   ...(row.fee > 0 && { storefee: row.fee / 100 }),
 });
+
+/** El % de la venta (uno solo, sobre todo el precio) y la cuenta del total. */
+export const MultiFinanceSummary = ({ info, value, onChange }) => {
+  const total = info.price + info.surcharge + info.storeFee;
+  return (
+    <section className="fin fin--row fin--sum" aria-label="Recargo de la venta">
+      <div className="fin__row fin__row--sum">
+        <Field
+          label="% de recargo de la venta"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={6}
+          placeholder={String(info.autoPercent)}
+          hint={`Sobre todo el precio. Sale solo: ${info.autoPercent.toLocaleString("es-CO")} % (el más alto de ${info.names})`}
+          onInput={sanitizeDecimal}
+          value={value ?? ""}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <p className="fin__rowsum fin__rowsum--total" role="status">
+          <span>
+            Precio <strong>{formatCurrency(info.price / 100)}</strong>
+          </span>
+          <span>
+            + recargo {info.percent.toLocaleString("es-CO")} % {formatCurrency(info.surcharge / 100)}
+          </span>
+          {info.storeFee > 0 && <span>+ cobros de la tienda {formatCurrency(info.storeFee / 100)}</span>}
+          <span className="fin__rowsum-owed">
+            <Icon name="wallet" /> Total <strong key={total}>{formatCurrency(total / 100)}</strong>
+          </span>
+        </p>
+      </div>
+    </section>
+  );
+};
 
 /** El bloque de una financiera dentro de la fila de su pago. onChange(cambios del pago). */
 export const FinancierRow = ({ payment, row, onChange }) => {
   const name = paymentLabel(payment.method);
   const rules = financierRulesOf(payment.method);
   const rates = rules?.rates ?? [];
-  // Al cambiar las cuotas el % vuelve a salir solo (de la tabla)
-  const setInstallments = (installments) => onChange({ installments, ...(rates.length > 0 && { surcharge: undefined }) });
+  const setInstallments = (installments) => onChange({ installments });
   return (
     <div className="fin fin--row" aria-label={`Lo de ${name}`}>
       {rates.length > 0 && (
@@ -92,7 +138,7 @@ export const FinancierRow = ({ payment, row, onChange }) => {
           })}
         </div>
       )}
-      <div className="fin__row fin__row--4">
+      <div className="fin__row fin__row--3">
         <Field label="Cuotas" required inputMode="numeric" autoComplete="off" maxLength={3} placeholder="Ej: 6" onInput={stripNonDigits} value={payment.installments ?? ""} onChange={(event) => setInstallments(event.target.value)} />
         <Field
           label="Valor de la cuota"
@@ -107,22 +153,13 @@ export const FinancierRow = ({ payment, row, onChange }) => {
           onChange={(event) => onChange({ installmentvalue: event.target.value })}
         />
         <Field
-          label="% recargo"
-          inputMode="decimal"
-          autoComplete="off"
-          maxLength={6}
-          hint="Sobre su parte"
-          onInput={sanitizeDecimal}
-          value={payment.surcharge ?? String(row.percent)}
-          onChange={(event) => onChange({ surcharge: event.target.value })}
-        />
-        <Field
           label="Cobro de la tienda"
           prefix="$"
           inputMode="decimal"
           autoComplete="off"
           maxLength={12}
           placeholder="0"
+          hint="Va dentro del cupo"
           onInput={sanitizeDecimal}
           value={payment.storefee ?? (Number(rules?.storefee) > 0 ? String(rules.storefee) : "")}
           onChange={(event) => onChange({ storefee: event.target.value })}
@@ -130,14 +167,12 @@ export const FinancierRow = ({ payment, row, onChange }) => {
       </div>
       <p className="fin__rowsum" role="status">
         <span>
-          Su parte <strong>{formatCurrency(row.part / 100)}</strong>
+          Del precio <strong>{formatCurrency(row.part / 100)}</strong>
         </span>
+        <span>+ recargo {formatCurrency(row.share / 100)}</span>
         {row.fee > 0 && <span>+ cobro {formatCurrency(row.fee / 100)}</span>}
-        <span>
-          + recargo {row.percent.toLocaleString("es-CO")} % {formatCurrency(row.surcharge / 100)}
-        </span>
         <span className="fin__rowsum-owed">
-          <Icon name="wallet" /> {name} paga <strong key={row.owed}>{formatCurrency(row.owed / 100)}</strong>
+          <Icon name="wallet" /> {name} paga <strong key={row.cupo}>{formatCurrency(row.cupo / 100)}</strong>
         </span>
         {row.minimum > 0 && <span className="fin__rowsum-min">Inicial mín. {formatCurrency(row.minimum / 100)}</span>}
       </p>

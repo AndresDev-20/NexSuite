@@ -1555,6 +1555,7 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Venta por Claro con Alocrédito: se deja cobrar. En Claro → Utilidad salen «Recargo y cobro de la tienda» y «Comisión de las financieras»; Reportes → Ganancias del negocio no cambia.
 - [ ] Vender un celular con fiado + Addi + Alocrédito + efectivo: cada financiera muestra su parte, cuotas, % de recargo, cobro de la tienda y cuota inicial mínima. Si el efectivo no alcanza la inicial, no deja cobrar.
 - [ ] La factura muestra cada pago con sus cuotas y su cobro; salen dos actas, una por financiera, cada una con sus cuotas.
+- [ ] (87.6) Celular de $958.000 con dos financieras al 12 % y Nequi: el total sale $1.072.960 (12 % sobre todo el precio). Escribe en cada financiera el cupo que usa ($500.000 y $400.000) y en Nequi $172.960: no falta ni sobra. El % de la venta se puede cambiar en «% de recargo de la venta».
 
 ## 15. Producción (cuando montes el VPS)
 

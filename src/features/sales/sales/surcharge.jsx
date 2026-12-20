@@ -100,7 +100,7 @@ export const SurchargeTotals = ({ surcharge, total }) =>
 const ratePercentOf = (method, installments) => financierRulesOf(method)?.rates.find((rate) => rate.installments === Number(installments))?.percent ?? null;
 
 /** % que sale solo: el de la tabla según las cuotas o, si no, el del medio. */
-const defaultPercentOf = (payment) => ratePercentOf(payment.method, payment.installments) ?? surchargeOf(payment.method);
+export const defaultPercentOf = (payment) => ratePercentOf(payment.method, payment.installments) ?? surchargeOf(payment.method);
 
 /** % de recargo de la venta por financiera: el que escribió el vendedor o, si no, el que sale solo. */
 export const financePercentOf = (payment) => {

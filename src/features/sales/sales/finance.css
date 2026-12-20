@@ -464,3 +464,28 @@
   font-weight: 600;
   color: var(--color-text);
 }
+
+/* ---------- Fase 87.6: un solo % de recargo para la venta (sobre todo el precio) ---------- */
+@media (min-width: 560px) {
+  .fin__row--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fin--sum {
+  margin-top: 4px;
+}
+
+.fin__row--sum {
+  align-items: end;
+}
+
+@media (min-width: 760px) {
+  .fin__row--sum {
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  }
+}
+
+.fin__rowsum--total {
+  padding-bottom: 6px;
+}

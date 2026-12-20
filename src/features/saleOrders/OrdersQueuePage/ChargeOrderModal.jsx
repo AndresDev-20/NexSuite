@@ -8,7 +8,7 @@ import { FormActions } from "../../../components/forms/FormLayout/FormLayout";
 import { pickSession, rememberSession, sessionOptions } from "../../sales/sales/useOpenRegisters";
 import { newSaleKey } from "../../sales/sales/useSales";
 import { isFinancedMethod, paymentLabel, takesSurcharge, usePaymentMethods } from "../../sales/sales/paymentMethods";
-import { FinancierRow, isMultiFinance, multiFinanceOf, multiFinancePayload, multiFinanceProblems } from "../../sales/sales/MultiFinance";
+import { FinancierRow, isMultiFinance, MultiFinanceSummary, multiFinanceOf, multiFinancePayload, multiFinanceProblems } from "../../sales/sales/MultiFinance";
 import MethodPicker from "../../sales/sales/MethodPicker";
 import { emptyPlan, planPayload, planProblems } from "../../sales/sales/InstallmentsEditor";
 import { CreditPanel, buildPayments, creditAccess, downProblems, emptyDown } from "../../sales/sales/downPayment";
@@ -138,6 +138,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   const [sessionId, setSessionId] = useState(() => String(pickSession(branchSessions, me)?.id ?? ""));
   const [customerId, setCustomerId] = useState("");
   const [payments, setPayments] = useState([emptyPayment()]);
+  const [multiPercent, setMultiPercent] = useState(""); // Fase 87.6: % de la venta con varias financieras
   const [notes, setNotes] = useState("");
   // Hasta cuándo se fía: una fecha o en cuotas (Fase 19)
   const [plan, setPlan] = useState(emptyPlan);
@@ -172,15 +173,17 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   // Fase 54.2: con un solo pago de otro medio con recargo se escribe el valor real
   const effectivePayments = finance ? finance.payments : singlePayment && takesSurcharge(payments[0].method) && payments[0].custom ? [{ ...built[0], amount: payments[0].amount }] : built;
   // Fase 87.5: con varios medios y alguna financiera, cada una con su parte, plazo, % y cobro de la tienda
-  const multi = isMultiFinance(effectivePayments) ? multiFinanceOf(effectivePayments) : null;
-  const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount) + (multi?.rows.get(payment.key)?.fee ?? 0), 0);
+  // Fase 87.6: un solo % para la venta, sobre todo el precio; en cada financiera se escribe el cupo que usa
+  // Una sola financiera con cuota inicial también lleva dos pagos: esa es «finance», no «varias financieras»
+  const multi = !finance && isMultiFinance(effectivePayments) ? multiFinanceOf(effectivePayments, total, multiPercent) : null;
+  const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount), 0);
   // Fase 54.2: lo que pase del precio con una financiera es su recargo (hasta su %): aparte, no entra a la ganancia
   // Fase 86: el cobro de la tienda (venta por financiera) suma a la venta; el tope del recargo sigue sobre el precio
   const storeFee = finance ? finance.storeFee : multi ? multi.storeFee : 0;
   const saleTotal = total + storeFee;
   const surchargeInfo = multi ? { surcharge: 0, over: 0, percent: 0, cap: 0, names: "" } : realSurchargeOf(effectivePayments, saleTotal, finance ? finance.percent : null, total);
   const surchargeTotal = multi ? multi.surcharge : surchargeInfo.surcharge;
-  const pending = multi ? saleTotal - paid : saleTotal + surchargeTotal - paid;
+  const pending = saleTotal + surchargeTotal - paid;
 
   const customer = customers.find((item) => String(item.id) === customerId) ?? null;
   const { canCredit, overLimit, problem: creditProblem } = creditAccess(customer, can("sales.credit-override"));
@@ -241,6 +244,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
             })),
           ...(gifts.items.length > 0 && { gifts: gifts.items }),
           // Fase 65: el % de la financiera que se puso al cobrar (el servidor lo usa de tope del recargo)
+          ...(multi && { financepercent: multi.percent }),
           ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]), ...(finance.storeFee > 0 && { storefee: pesos(finance.storeFee) }) }),
           ...planPayload(plan, pesos(credit), customer?.creditDays),
           ...(notes.trim() && { notes: notes.trim() }),
@@ -369,13 +373,13 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
             <MethodPicker label="Medio" options={methods} value={payment.method} onChange={(method) => updatePayment(payment.key, { method, received: "", reference: "", custom: undefined })} />
             {multi?.rows.has(payment.key) ? (
               <Field
-                label={`Parte de la venta con ${paymentLabel(payment.method)}`}
+                label={`Cupo que usa ${paymentLabel(payment.method)}`}
                 prefix="$"
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={12}
                 placeholder="0"
-                hint="Sin recargo ni cobro: eso se suma solo"
+                hint="Lo que paga, con recargo y cobro de la tienda"
                 onInput={sanitizeDecimal}
                 value={payment.amount}
                 onChange={(event) => updatePayment(payment.key, { amount: event.target.value })}
@@ -420,6 +424,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
         ))}
       </ul>
       )}
+      {multi && <MultiFinanceSummary info={multi} value={multiPercent} onChange={setMultiPercent} />}
       {credit > 0 && customer && !creditOnly && (
         <CreditPanel customer={customer} overLimit={overLimit} credit={credit} showDown={false} plan={plan} onPlanChange={setPlan} />
       )}
