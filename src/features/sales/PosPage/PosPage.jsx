@@ -15,7 +15,7 @@ import useCustomers from "../customers/useCustomers";
 import NewCustomerButton from "../customers/NewCustomerButton";
 import { emptyPlan, planPayload, planProblems } from "../sales/InstallmentsEditor";
 import { CreditPanel, buildPayments, creditAccess, downProblems, emptyDown } from "../sales/downPayment";
-import useOpenRegisters, { pickSession, rememberSession, sessionOptions } from "../sales/useOpenRegisters";
+import useOpenRegisters, { pickSession, rememberedSession, rememberSession, sessionOptions } from "../sales/useOpenRegisters";
 import { useReservedQuantities } from "../../saleOrders/useSaleOrders";
 import useSales, { newSaleKey } from "../sales/useSales";
 import { FinancierRow, isMultiFinance, MultiFinanceSummary, multiFinanceOf, multiFinancePayload, multiFinanceProblems } from "../sales/MultiFinance";
@@ -157,7 +157,14 @@ const PosPage = () => {
 
   // La caja elegida; si no, la recordada en el equipo, el turno propio o la única abierta
   const normalSession = sessions.find((item) => item.id === chosenSession) ?? pickSession(sessions, me);
-  const claroSession = claroSessions.find((item) => item.id === chosenClaroSession) ?? pickSession(claroSessions, me, true);
+  // Fase 88 (2026-12-20): con varias Cajas Claro abiertas, la de la misma sede que la caja de la tienda (es el mismo cajón)
+  // (antes, con varias abiertas y ninguna a tu nombre, no elegía ninguna y decía «No hay Caja Claro abierta»)
+  const sameDrawer = normalSession ? claroSessions.filter((item) => item.branchId === normalSession.branchId) : [];
+  const claroSession =
+    claroSessions.find((item) => item.id === chosenClaroSession) ??
+    claroSessions.find((item) => item.id === rememberedSession(true)) ??
+    (sameDrawer.length === 1 ? sameDrawer[0] : null) ??
+    pickSession(claroSessions, me, true);
   // En modo Claro se cobra en la Caja Claro (puede no haber ninguna abierta: se avisa y no deja cobrar)
   const session = claroMode ? claroSession : normalSession;
   const branchSellers = useMemo(() => (session ? (claroMode ? claroSellers : sellers)[session.branchId] ?? [] : []), [session, sellers, claroSellers, claroMode]);
@@ -463,7 +470,7 @@ const PosPage = () => {
 
   const parkedCount = parked ? parked.lines.length + parked.claroLines.length : 0;
   const problems = [];
-  if (!session) problems.push("No hay Caja Claro abierta: abre su turno en Claro → Caja para cobrar lo de Claro.");
+  if (!session) problems.push(claroSessions.length > 0 ? "Elige la Caja Claro en la que vas a cobrar." : "No hay Caja Claro abierta: abre su turno en Claro → Caja para cobrar lo de Claro.");
   if (cartEmpty) problems.push("Agrega al menos un producto.");
   if (phones > 0 && !customer) problems.push(IMEI_NEEDS_CUSTOMER);
   problems.push(...claroProblems(claroLines, { customer, canDiscount }));
@@ -705,12 +712,13 @@ const PosPage = () => {
         <div>
           <h1 className="list-page__title">Vender</h1>
           <p className="list-page__subtitle">
-            {session ? `${session.branchName} · ${session.registerName} · ${session.userName ? `turno de ${session.userName}` : "abrió sola"}` : "Sin Caja Claro abierta"}
+            {session ? `${session.branchName} · ${session.registerName} · ${session.userName ? `turno de ${session.userName}` : "abrió sola"}` : claroSessions.length > 0 ? "Elige la Caja Claro" : "Sin Caja Claro abierta"}
           </p>
         </div>
       </header>
 
-      {claroMode && !session ? (
+      {/* El aviso, solo si de verdad no hay ninguna Caja Claro abierta; si hay varias, se elige abajo */}
+      {claroMode && claroSessions.length === 0 ? (
         <div className="list-page__card pos__context pos__context--claro-missing" role="status">
           <ClaroMark size="sm" tone="red" />
           <div className="claro-pos-missing">
@@ -728,13 +736,14 @@ const PosPage = () => {
           </span>
           <Select
             label={claroMode ? "Caja Claro" : "Caja"}
+            placeholder={claroMode ? "Elige la Caja Claro" : undefined}
             options={sessionOptions(claroMode ? claroSessions : sessions)}
-            value={String(session.id)}
+            value={session ? String(session.id) : ""}
             hint={claroMode ? "Lo de Claro entra a esta caja, aparte de la tienda." : "El efectivo entra a esta caja."}
             onChange={(event) => {
               const next = (claroMode ? claroSessions : sessions).find((item) => String(item.id) === event.target.value);
               // Otra sucursal: los productos y existencias cambian, el carrito empieza de nuevo
-              if (next && next.branchId !== session.branchId && !cartEmpty) {
+              if (next && session && next.branchId !== session.branchId && !cartEmpty) {
                 resetSale();
                 toast.success("Cambiaste de sucursal: la venta empezó de nuevo.");
               }
@@ -749,7 +758,7 @@ const PosPage = () => {
             placeholder="Elige quién vendió"
             options={branchSellers.map((seller) => ({ value: String(seller.id), label: seller.id === me ? `${seller.name} (tú)` : seller.name }))}
             value={sellerId}
-            hint={branchSellers.length === 0 ? "Nadie con permiso «Vender» o «Enviar pedidos a caja» está asignado a esta sucursal." : "La venta queda a su nombre."}
+            hint={!session ? "Elige primero la caja." : branchSellers.length === 0 ? "Nadie con permiso «Vender» o «Enviar pedidos a caja» está asignado a esta sucursal." : "La venta queda a su nombre."}
             onChange={(event) => setChosenSeller(event.target.value)}
           />
         </div>
