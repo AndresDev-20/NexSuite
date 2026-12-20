@@ -10,7 +10,6 @@ const SALES_PATH = "/sales";
 
 /** Sistecrédito, Addi y Alocrédito (Fase 34): no se combinan con una venta fiada. */
 export const FINANCED_METHODS = ["sistecredito", "addi", "alocredito"];
-export const FINANCED_PROBLEM = "Sistecrédito, Addi y Alocrédito no se combinan con una venta fiada.";
 
 // Fase 40: los nombres salen de Configuración → Medios de pago (también «Bancolombia» y los que cree el negocio);
 // «apartado» (Fase 30): la venta que entrega un apartado, pagada con sus abonos
@@ -123,6 +122,11 @@ export const normalizeSale = (sale) => ({
     received: payment.received == null ? null : toNumber(payment.received),
     change: payment.change == null ? null : toNumber(payment.change),
     reference: payment.reference ?? "",
+    // Fase 87.5: con varias financieras, lo de cada una
+    installments: payment.installments ?? null,
+    installmentValue: payment.installmentvalue == null ? null : toNumber(payment.installmentvalue),
+    surchargePercent: payment.surchargepercent == null ? null : toNumber(payment.surchargepercent),
+    storeFee: toNumber(payment.storefee ?? 0),
   })),
 });
 

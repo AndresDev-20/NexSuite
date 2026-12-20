@@ -403,3 +403,64 @@
     animation: none;
   }
 }
+
+/* ---------- Fase 87.5: el bloque de cada financiera dentro de su fila de pago (varios medios) ---------- */
+.fin--row {
+  grid-column: 1 / -1;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+@media (min-width: 560px) {
+  .fin__row--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .fin__row--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.fin__rowsum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.fin__rowsum strong {
+  color: var(--color-text);
+}
+
+.fin__rowsum-owed {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  padding: 3px 10px;
+  color: var(--fin-blue);
+  background: var(--fin-blue-soft);
+  border-radius: 999px;
+}
+
+.fin__rowsum-owed strong {
+  color: inherit;
+  animation: fin-pop 320ms ease both;
+}
+
+.fin__rowsum-owed svg {
+  width: 15px;
+  height: 15px;
+}
+
+.fin__rowsum-min {
+  font-weight: 600;
+  color: var(--color-text);
+}

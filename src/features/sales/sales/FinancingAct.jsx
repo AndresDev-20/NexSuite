@@ -47,16 +47,18 @@ const toPayload = (form) => ({
   other: form.other.trim() || undefined,
 });
 
-const ActForm = ({ sale, act, onSaved, onClose }) => {
+// payment (Fase 87.5): con varias financieras, el pago de la financiera de esta acta
+const ActForm = ({ sale, act, payment, onSaved, onClose }) => {
   const toast = useToast();
   const [form, setForm] = useState(() => toForm(act));
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const set = (changes) => setForm((current) => ({ ...current, ...changes }));
 
-  const financed = financedOf(sale);
+  const financed = payment ? [payment] : financedOf(sale);
   const credit = financed.reduce((sum, payment) => sum + payment.amount, 0);
-  const down = sale.payments.filter((payment) => !isFinancedMethod(payment.method)).reduce((sum, payment) => sum + payment.amount, 0);
+  // Fase 87.5: la inicial es lo que se paga hoy (el fiado de la tienda no cuenta)
+  const down = sale.payments.filter((payment) => !isFinancedMethod(payment.method) && payment.method !== "credito").reduce((sum, payment) => sum + payment.amount, 0);
   const financier = [...new Set(financed.map((payment) => paymentLabel(payment.method)))].join(" / ");
   const imeis = sale.items.flatMap((item) => (item.serials ?? []).map((unit) => unit.serial)).filter(Boolean);
 
@@ -64,11 +66,12 @@ const ActForm = ({ sale, act, onSaved, onClose }) => {
     setBusy(key);
     setError("");
     try {
-      const saved = (await api.put(`/sales/${sale.id}/financing-act`, toPayload(form))).data?.data ?? null;
+      const params = payment ? { params: { payment: payment.id } } : undefined;
+      const saved = (await api.put(`/sales/${sale.id}/financing-act`, toPayload(form), params)).data?.data ?? null;
       onSaved(saved);
-      const pdf = await fetchPdf(`/sales/${sale.id}/financing-act`);
+      const pdf = await fetchPdf(`/sales/${sale.id}/financing-act`, payment ? { payment: payment.id } : undefined);
       if (key === "print") printPdf(pdf);
-      else downloadPdf(pdf, `Acta-${sale.number}.pdf`);
+      else downloadPdf(pdf, `Acta-${sale.number}${payment ? `-${paymentLabel(payment.method)}` : ""}.pdf`);
       toast.success(key === "print" ? "Acta lista para imprimir." : "Acta descargada.");
       onClose();
     } catch (err) {
@@ -162,18 +165,45 @@ const ActForm = ({ sale, act, onSaved, onClose }) => {
   );
 };
 
-/** El botón «Acta de financiamiento» (solo si la venta se pagó con una financiera) y su ventanita. */
+/** Fase 87.5: lo escrito del acta de una financiera o, si no hay, sus cuotas de la venta. */
+const actOfPayment = (sale, payment, saved) =>
+  saved?.[payment.id] ?? sale.financingAct?.payments?.[payment.id] ?? { installments: payment.installments, installmentvalue: payment.installmentValue };
+
+/**
+ * El botón «Acta de financiamiento» (solo si la venta se pagó con una financiera) y su ventanita. Fase 87.5: con
+ * varias financieras (cada una con sus cuotas), un botón por financiera.
+ */
 const FinancingActButton = ({ sale }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(null);
   const [act, setAct] = useState(sale?.financingAct ?? null);
+  const [byPayment, setByPayment] = useState({});
   if (!hasFinancingAct(sale)) return null;
+  const perPayment = financedOf(sale).filter((payment) => Number(payment.installments) > 0);
+  const choices = perPayment.length > 1 ? perPayment : [null];
+  const current = open === null ? undefined : choices.find((payment) => (payment?.id ?? 0) === open);
   return (
     <>
-      <Button variant="outline" icon="ticket" className="financing-act__trigger" onClick={() => setOpen(true)}>
-        Acta de financiamiento
-      </Button>
-      <Modal icon="ticket" open={open} title="Acta de financiamiento" subtitle="Opcional · sale en carta, lista para firmar." onClose={() => setOpen(false)}>
-        {open && <ActForm sale={sale} act={act} onSaved={setAct} onClose={() => setOpen(false)} />}
+      {choices.map((payment) => (
+        <Button key={payment?.id ?? 0} variant="outline" icon="ticket" className="financing-act__trigger" onClick={() => setOpen(payment?.id ?? 0)}>
+          {payment ? `Acta ${paymentLabel(payment.method)}` : "Acta de financiamiento"}
+        </Button>
+      ))}
+      <Modal
+        icon="ticket"
+        open={current !== undefined}
+        title={current ? `Acta de financiamiento · ${paymentLabel(current.method)}` : "Acta de financiamiento"}
+        subtitle="Opcional · sale en carta, lista para firmar."
+        onClose={() => setOpen(null)}
+      >
+        {current !== undefined && (
+          <ActForm
+            sale={sale}
+            payment={current}
+            act={current ? actOfPayment(sale, current, byPayment) : act}
+            onSaved={(saved) => (current ? setByPayment((value) => ({ ...value, [current.id]: saved })) : setAct(saved))}
+            onClose={() => setOpen(null)}
+          />
+        )}
       </Modal>
     </>
   );

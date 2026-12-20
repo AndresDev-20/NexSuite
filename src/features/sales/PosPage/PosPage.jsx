@@ -17,8 +17,9 @@ import { emptyPlan, planPayload, planProblems } from "../sales/InstallmentsEdito
 import { CreditPanel, buildPayments, creditAccess, downProblems, emptyDown } from "../sales/downPayment";
 import useOpenRegisters, { pickSession, rememberSession, sessionOptions } from "../sales/useOpenRegisters";
 import { useReservedQuantities } from "../../saleOrders/useSaleOrders";
-import useSales, { FINANCED_METHODS, FINANCED_PROBLEM, newSaleKey } from "../sales/useSales";
-import { isFinancedMethod, takesSurcharge, usePaymentMethods } from "../sales/paymentMethods";
+import useSales, { newSaleKey } from "../sales/useSales";
+import { FinancierRow, isMultiFinance, multiFinanceOf, multiFinancePayload, multiFinanceProblems } from "../sales/MultiFinance";
+import { isFinancedMethod, paymentLabel, takesSurcharge, usePaymentMethods } from "../sales/paymentMethods";
 import MethodPicker from "../sales/MethodPicker";
 import { unwrap } from "../../../utils/apiResponse";
 import getErrorMessage from "../../../utils/getErrorMessage";
@@ -422,22 +423,26 @@ const PosPage = () => {
   const finance = singlePayment && isFinancedMethod(payments[0].method) ? financePayments(payments[0], total, down) : null;
   // Fase 54.2: con un solo pago de otro medio con recargo se escribe el valor real
   const effectivePayments = finance ? finance.payments : singlePayment && takesSurcharge(payments[0].method) && payments[0].custom ? [{ ...built[0], amount: payments[0].amount }] : built;
-  const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount), 0);
+  // Fase 87.5: con varios medios y alguna financiera, cada una con su parte, plazo, % y cobro de la tienda
+  const multi = isMultiFinance(effectivePayments) ? multiFinanceOf(effectivePayments) : null;
+  // Con varias financieras se escribe su parte de la venta: el cobro de la tienda de cada una se suma aquí
+  const paid = effectivePayments.reduce((sum, payment) => sum + cents(payment.amount) + (multi?.rows.get(payment.key)?.fee ?? 0), 0);
   // Fase 54.2: lo que pase del precio con una financiera es su recargo (hasta su %): aparte, no entra a la ganancia
   // Fase 86: el cobro de la tienda (venta por financiera) suma a la venta; el tope del recargo sigue sobre el precio
-  const storeFee = finance ? finance.storeFee : 0;
+  const storeFee = finance ? finance.storeFee : multi ? multi.storeFee : 0;
   const saleTotal = total + storeFee;
-  const surchargeInfo = realSurchargeOf(effectivePayments, saleTotal, finance ? finance.percent : null, total);
-  const surchargeTotal = surchargeInfo.surcharge;
-  const pending = saleTotal + surchargeTotal - paid;
+  const surchargeInfo = multi ? { surcharge: 0, over: 0, percent: 0, cap: 0, names: "" } : realSurchargeOf(effectivePayments, saleTotal, finance ? finance.percent : null, total);
+  const surchargeTotal = multi ? multi.surcharge : surchargeInfo.surcharge;
+  // Con varias financieras el recargo va aparte de lo escrito (cada una lo suma a lo suyo)
+  const pending = multi ? saleTotal - paid : saleTotal + surchargeTotal - paid;
 
   const customer = customers.find((item) => String(item.id) === customerId) ?? null;
   // Con cupo, o sin cupo con «Fiar sin cupo» (19.3)
   const { canCredit, overLimit, problem: creditProblem } = creditAccess(customer, can("sales.credit-override"));
   // Fase 40: los medios configurados (Efectivo, los activos y Crédito)
   const { saleMethods } = usePaymentMethods();
-  // Fase 86: la plata de Claro va aparte; una venta Claro no se cobra con las financieras del negocio
-  const methods = saleMethods.filter((method) => (method.value !== "credito" || canCredit) && !(claroMode && method.kind === "financiado"));
+  // Fase 87.4: una venta Claro también se cobra con las financieras (su recargo, cobro y comisión quedan en Claro)
+  const methods = saleMethods.filter((method) => method.value !== "credito" || canCredit);
 
   const updatePayment = (key, changes) => setPayments((current) => current.map((payment) => (payment.key === key ? { ...payment, ...changes } : payment)));
   // Al pasar de uno a varios medios, el primero conserva el total para que se reparta a mano
@@ -461,9 +466,6 @@ const PosPage = () => {
   if (cartEmpty) problems.push("Agrega al menos un producto.");
   if (phones > 0 && !customer) problems.push(IMEI_NEEDS_CUSTOMER);
   problems.push(...claroProblems(claroLines, { customer, canDiscount }));
-  if (claroLines.length > 0 && payments.some((payment) => isFinancedMethod(payment.method))) {
-    problems.push("Lo de Claro no se cobra con las financieras del negocio: si es financiado por Claro, márcalo como Financiado en el equipo.");
-  }
   lines.forEach((line) => {
     const quantity = lineQuantity(line);
     if (quantity < 1) problems.push(`${line.name}: ${line.hasSerial ? "elige los IMEI" : "escribe la cantidad"}.`);
@@ -476,7 +478,8 @@ const PosPage = () => {
   if (total > 0 && pending !== 0) problems.push(pending > 0 ? `Faltan ${formatCurrency(pesos(pending))} por pagar.` : overProblem(surchargeInfo));
   if (payments.some((payment) => payment.method === "credito") && !canCredit) problems.push("Para fiar elige un cliente con cupo.");
   if (credit > 0 && creditProblem) problems.push(creditProblem);
-  if (credit > 0 && effectivePayments.some((payment) => FINANCED_METHODS.includes(payment.method))) problems.push(FINANCED_PROBLEM);
+  // Fase 87.5: el fiado ya se combina con las financieras; cada una con su plazo y su cuota inicial mínima
+  if (multi) problems.push(...multiFinanceProblems(effectivePayments, multi));
   problems.push(...downProblems(down, total, creditOnly));
   if (finance && total > 0 && finance.financed <= 0) problems.push("La cuota inicial cubre todo: si paga todo hoy, cambia el medio de pago.");
   // 2026-12-14: las cuotas de la financiera son obligatorias
@@ -566,6 +569,8 @@ const PosPage = () => {
             amount: Number(payment.amount),
             ...(payment.method === "efectivo" && payment.received && { received: Number(payment.received) }),
             ...(payment.reference.trim() && { reference: payment.reference.trim() }),
+            // Fase 87.5: lo de cada financiera (su parte + su cobro, su %, sus cuotas)
+            ...(multi?.rows.has(payment.key) && multiFinancePayload(payment, multi.rows.get(payment.key))),
           })),
         // Fase 54.3: el % de la financiera que se puso en la venta (el servidor lo usa de tope del recargo)
         ...(finance && { financepercent: finance.percent, ...financeInstallmentsPayload(payments[0]), ...(finance.storeFee > 0 && { storefee: pesos(finance.storeFee) }) }),
@@ -1176,7 +1181,22 @@ const PosPage = () => {
                   value={payment.method}
                   onChange={(method) => updatePayment(payment.key, { method, received: "", reference: "", custom: undefined })}
                 />
-                <PaymentAmountField payment={payment} readOnly={singlePayment && !takesSurcharge(payment.method)} onChange={(changes) => updatePayment(payment.key, changes)} />
+                {multi?.rows.has(payment.key) ? (
+                  <Field
+                    label={`Parte de la venta con ${paymentLabel(payment.method)}`}
+                    prefix="$"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={12}
+                    placeholder="0"
+                    hint="Sin recargo ni cobro: eso se suma solo"
+                    onInput={sanitizeDecimal}
+                    value={payment.amount}
+                    onChange={(event) => updatePayment(payment.key, { amount: event.target.value })}
+                  />
+                ) : (
+                  <PaymentAmountField payment={payment} readOnly={singlePayment && !takesSurcharge(payment.method)} onChange={(changes) => updatePayment(payment.key, changes)} />
+                )}
                 {payment.method === "efectivo" ? (
                   <Field
                     label="Recibido"
@@ -1202,7 +1222,8 @@ const PosPage = () => {
                     Queda fiado a {customer?.name}.{overLimit && " Sin cupo: con tu permiso «Fiar sin cupo»."}
                   </p>
                 )}
-                {/* Fase 54: el recargo de la financiera (el % del medio; el vendedor lo puede cambiar) */}
+                {/* Fase 87.5: plazo, cuotas, % y cobro de la tienda de esa financiera */}
+                {multi?.rows.has(payment.key) && <FinancierRow payment={payment} row={multi.rows.get(payment.key)} onChange={(changes) => updatePayment(payment.key, changes)} />}
 
                 {!singlePayment && (
                   <button type="button" className="pos__remove" aria-label="Quitar este pago" onClick={() => removePayment(payment.key)}>
@@ -1226,7 +1247,7 @@ const PosPage = () => {
                 <strong>{formatCurrency(pesos(change))}</strong>
               </p>
             )}
-            {!finance && <RealSurchargeNote info={surchargeInfo} total={total} />}
+            {!finance && !multi && <RealSurchargeNote info={surchargeInfo} total={total} />}
             {!singlePayment && pending !== 0 && (
               <p className={`pos__pending ${pending < 0 ? "pos__pending--over" : ""}`.trim()}>
                 {pending > 0 ? `Falta ${formatCurrency(pesos(pending))}` : `Sobra ${formatCurrency(pesos(-pending))}`}

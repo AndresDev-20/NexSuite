@@ -127,19 +127,50 @@ const RULES = {
   },
 };
 
-/** Ganancia y margen en vivo (no bloquea el guardado). */
-const MarginCard = ({ cost, sale }) => {
+/** «75 %», «42,9 %» */
+const pctText = (value) => `${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 }).format(value)} %`;
+
+/**
+ * Ganancia y margen en vivo (no bloquea el guardado). Fase 87.2 (pedido de Carlos): el % principal es sobre el costo
+ * (costo $20.000 y venta $35.000 = 75 %); el % del precio de venta va al lado, más pequeño. Con «% que quieres ganar»
+ * calcula el precio de venta (redondeado a la centena); onPrice(precio).
+ */
+const MarginCard = ({ cost, sale, onPrice }) => {
+  const [wanted, setWanted] = useState("");
   const margin = sale ? calculateMargin(cost, sale) : null;
-  if (!margin) {
-    return <p className="product-form__margin">Escribe el costo y el precio de venta para ver la ganancia por unidad.</p>;
-  }
-  const losing = margin.profit < 0;
+  const costNumber = Number(cost) || 0;
+  const suggested = costNumber > 0 && Number(wanted) > 0 ? Math.round((costNumber * (1 + Number(wanted) / 100)) / 100) * 100 : null;
+  const losing = margin && margin.profit < 0;
   return (
-    <p className={`product-form__margin product-form__margin--${losing ? "bad" : "good"}`} role="status">
-      <span className="product-form__margin-label">{losing ? "Vendes por debajo del costo" : "Ganancia por unidad"}</span>
-      <strong className="product-form__margin-value">{formatCurrency(margin.profit)}</strong>
-      <span className="product-form__margin-chip">{margin.percent.toFixed(1)} %</span>
-    </p>
+    <div className="product-form__margin-box">
+      {margin ? (
+        <p className={`product-form__margin product-form__margin--${losing ? "bad" : "good"}`} role="status">
+          <span className="product-form__margin-label">{losing ? "Vendes por debajo del costo" : "Ganas por unidad"}</span>
+          <strong className="product-form__margin-value">{formatCurrency(margin.profit)}</strong>
+          {margin.markup !== null && <span className="product-form__margin-chip">{pctText(margin.markup)} sobre el costo</span>}
+          <small className="product-form__margin-sub">{pctText(margin.percent)} del precio de venta</small>
+        </p>
+      ) : (
+        <p className="product-form__margin">Escribe el costo y el precio de venta para ver cuánto ganas.</p>
+      )}
+      {costNumber > 0 && (
+        <div className="product-form__wanted">
+          <Field
+            label="% que quieres ganar"
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={6}
+            placeholder="Ej: 75"
+            onInput={sanitizeDecimal}
+            value={wanted}
+            onChange={(event) => setWanted(event.target.value)}
+          />
+          <Button variant="outline" icon="calculator" disabled={!suggested} onClick={() => onPrice(suggested)}>
+            {suggested ? `Vender a ${formatCurrency(suggested)}` : "Calcular precio"}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -550,8 +581,8 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
                     {...register("sale_price", RULES.sale_price)}
                   />
                 </div>
-                {/* Fase 48: el margen, además con «Ver ganancias» */}
-                {showCost && can("profits.read") && <MarginCard cost={cost} sale={sale} />}
+                {/* Fase 87.2: lo ve quien ve el costo (antes también pedía «Ver ganancias») */}
+                {showCost && <MarginCard cost={cost} sale={sale} onPrice={(price) => setValue("sale_price", String(price), { shouldDirty: true, shouldValidate: true })} />}
               </FormSection>
 
               <FormSection icon="shield" title="Serial y garantía" description="Cómo se identifica cada unidad y qué garantía tiene el cliente.">

@@ -49,10 +49,10 @@ const columns = [
 ];
 
 /**
- * canEdit / canDelete: muestran cada acción.
+ * canEdit / canDelete: muestran cada acción. onMove (Fase 87.1): cambiarla de producto (disponible o de baja).
  * Una unidad vendida no se elimina: su historia la manejan Ventas y Devoluciones.
  */
-const ProductUnitsTable = ({ units, canEdit, canDelete, onView, onEdit, onDelete }) => (
+const ProductUnitsTable = ({ units, canEdit, canDelete, onView, onEdit, onMove, onDelete }) => (
   <DataTable
     caption="Unidades con serial"
     columns={columns}
@@ -62,6 +62,9 @@ const ProductUnitsTable = ({ units, canEdit, canDelete, onView, onEdit, onDelete
       <RowActions>
         <RowAction icon="eye" label={`Ver la unidad ${unit.serial}`} onClick={() => onView(unit)} />
         {canEdit && <RowAction icon="edit" label={`Editar la unidad ${unit.serial}`} onClick={() => onEdit(unit)} />}
+        {canEdit && onMove && ["disponible", "baja"].includes(unit.status) && !unit.reserved && (
+          <RowAction icon="refresh" label={`Cambiar de producto la unidad ${unit.serial}`} onClick={() => onMove(unit)} />
+        )}
         {canDelete && (
           <RowAction
             icon="trash"

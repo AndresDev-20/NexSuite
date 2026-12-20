@@ -200,3 +200,17 @@
     flex-shrink: 0;
   }
 }
+
+/* Fase 87.2: % de utilidad sobre el costo */
+.product-cell__markup {
+  font-weight: 700;
+  color: #13693a;
+}
+
+.product-cell__markup.is-bad {
+  color: var(--danger);
+}
+
+:root[data-theme="dark"] .product-cell__markup {
+  color: #6fdc9b;
+}

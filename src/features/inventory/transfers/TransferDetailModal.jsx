@@ -3,10 +3,13 @@ import { FormActions } from "../../../components/forms/FormLayout/FormLayout";
 import Modal from "../../../components/feadback/Modal/Modal";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
 import { formatDay } from "../../purchases/orders/orderOptions";
+import { formatCurrency } from "../../../utils/money";
+import PrintButtons from "../../sales/commissions/PrintButtons";
 import "./transfers.css";
 
 /**
- * Traslado completo: de dónde a dónde, quién, y cada producto con sus IMEI.
+ * Traslado completo: de dónde a dónde, quién, y cada producto con sus IMEI y su precio de venta (Fase 87.3, para el
+ * sticker), con el comprobante en tirilla o carta.
  * state: { transfer, loading, error }.
  */
 const TransferDetailModal = ({ open, state, onClose, onRetry, onViewChanges }) => {
@@ -51,7 +54,10 @@ const TransferDetailModal = ({ open, state, onClose, onRetry, onViewChanges }) =
                   <strong>{item.productName}</strong>
                   <span className="transfer-line__sku">{item.productSku}</span>
                 </div>
-                <strong>{item.quantity}</strong>
+                <span className="transfer-detail__qty">
+                  <strong>{item.quantity}</strong>
+                  {item.salePrice !== null && <small className="transfer-detail__price">Venta {formatCurrency(item.salePrice)}</small>}
+                </span>
               </div>
               {item.serials.length > 0 && (
                 <ul className="transfer-detail__serials">
@@ -69,6 +75,8 @@ const TransferDetailModal = ({ open, state, onClose, onRetry, onViewChanges }) =
             Ver en la auditoría
           </button>
         )}
+
+        <PrintButtons path={`/transfers/${transfer.id}/document`} tirillaLabel="Imprimir (tirilla)" cartaLabel="Imprimir (carta)" />
 
         <FormActions>
           <Button variant="outline" data-autofocus onClick={onClose}>

@@ -13,6 +13,8 @@ const normalizeItem = (item) => ({
   productName: item.product?.nameproduct ?? "",
   productSku: item.product?.sku ?? "",
   hasSerial: Boolean(item.product?.hasserial),
+  // Fase 87.3: el precio de venta, para el sticker de lo que llega
+  salePrice: item.product?.sale_price ?? null,
   quantity: toNumber(item.quantity),
   serials: (item.serials ?? []).map((unit) => unit.serial),
 });

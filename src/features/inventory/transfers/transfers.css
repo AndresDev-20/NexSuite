@@ -505,3 +505,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Fase 87.3: cantidad y precio de venta de cada producto del traslado */
+.transfer-detail__qty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.transfer-detail__price {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
+}

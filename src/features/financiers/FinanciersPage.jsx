@@ -285,6 +285,8 @@ const PaymentsPanel = ({ financiers, method, setMethod, onChanged }) => {
                   )}
                   <td>
                     <strong>{row.sale.number}</strong>
+                    {/* Fase 87.4: la plata de una venta Claro es de Claro */}
+                    {row.sale.claro && <span className="financier-claro-tag">Claro</span>}
                     <small>
                       {saleDay(row.sale.createdat)} · {row.sale.branch}
                     </small>

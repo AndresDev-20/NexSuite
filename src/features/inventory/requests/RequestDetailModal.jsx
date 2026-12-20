@@ -10,6 +10,7 @@ import getErrorMessage from "../../../utils/getErrorMessage";
 import { stripNonDigits } from "../../../utils/validators";
 import { formatDateTime } from "../../administration/audit/auditOptions";
 import { printPdf } from "../../sales/sales/receipt";
+import { formatCurrency } from "../../../utils/money";
 import { STATUS_LABELS, dispatchOptions, fetchRequestDocument, getRequest, requestAction } from "./requestsApi";
 import "./requests.css";
 
@@ -306,6 +307,7 @@ const RequestDetailModal = ({ open, requestId, mine, canCreate, canDispatch, onC
               </div>
               <div className="request-items__counts">
                 <span>Pedido {item.quantity}</span>
+                {item.salePrice !== null && <span className="request-items__price">Venta {formatCurrency(item.salePrice)}</span>}
                 {request.status !== "pendiente" && (
                   <span className={item.sent < item.quantity ? "request-items__short" : undefined}>
                     Enviado {item.sent}

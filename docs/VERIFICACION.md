@@ -1545,6 +1545,17 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Ventas → Financieras → Alocrédito → Editar: pon $120.000 en «Cobro de la tienda».
 - [ ] Vender por Alocrédito: el cobro sale solo (se puede cambiar o borrar), el panel muestra los pasos, la barra y el desglose; el total suma el cobro.
 - [ ] Reportes → Ganancias: el cobro suma a las ventas y a la utilidad. La comisión de $20.000 a los vendedores se pone en Comisiones → «Pagado con Alocrédito», valor fijo.
+### 14.106 IMEI de baja, % de utilidad, traslados, Claro con financieras y varias financieras (Fase 87, sin verificar por ti)
+
+- [ ] Inventarios → Unidades con serial → «Dadas de baja»: en el IMEI mal cargado toca «Cambiar de producto», elige el celular correcto y deja «Dejarla disponible» prendido. Queda en el producto correcto y disponible; las existencias de los dos productos cambian.
+- [ ] Compras: carga un IMEI que ya existe. El mensaje dice en qué producto y sede está (y si está de baja) y qué hacer.
+- [ ] Inventarios → Productos → Nuevo producto → Precios: costo 20.000 y venta 35.000 muestra «$15.000 · 75 % sobre el costo» (42,9 % del precio). Escribe 60 en «% que quieres ganar» y toca «Vender a $32.000».
+- [ ] La lista de productos muestra la columna «% utilidad».
+- [ ] Traslados y Pedidos entre sedes: cada producto muestra «Venta $…». Abre un traslado e imprime el comprobante en tirilla y en carta.
+- [ ] Venta por Claro con Alocrédito: se deja cobrar. En Claro → Utilidad salen «Recargo y cobro de la tienda» y «Comisión de las financieras»; Reportes → Ganancias del negocio no cambia.
+- [ ] Vender un celular con fiado + Addi + Alocrédito + efectivo: cada financiera muestra su parte, cuotas, % de recargo, cobro de la tienda y cuota inicial mínima. Si el efectivo no alcanza la inicial, no deja cobrar.
+- [ ] La factura muestra cada pago con sus cuotas y su cobro; salen dos actas, una por financiera, cada una con sus cuotas.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

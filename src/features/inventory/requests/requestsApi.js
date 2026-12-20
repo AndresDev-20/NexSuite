@@ -59,6 +59,8 @@ export const normalizeRequest = (row) => ({
       name: item.product?.nameproduct ?? "",
       sku: item.product?.sku ?? "",
       hasSerial: Boolean(item.product?.hasserial),
+      // Fase 87.3: el precio de venta, para el sticker de lo que llega
+      salePrice: item.product?.sale_price ?? null,
       quantity: item.quantity,
       sent: item.sent,
       serials: (sent?.serials ?? []).map((unit) => unit.serial),

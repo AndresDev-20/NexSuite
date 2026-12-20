@@ -56,7 +56,10 @@ const Section = ({ title, count, children }) => (
 
 const marginText = (product) => {
   const margin = calculateMargin(product.costPrice, product.salePrice);
-  return margin ? `${formatCurrency(margin.profit)} · ${margin.percent.toFixed(1)}%` : EMPTY;
+  // Fase 87.2: el % sobre el costo primero (el que se dice en la tienda), y el del precio entre paréntesis
+  if (!margin) return EMPTY;
+  const pct = (value) => `${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 }).format(value)} %`;
+  return margin.markup !== null ? `${formatCurrency(margin.profit)} · ${pct(margin.markup)} sobre el costo (${pct(margin.percent)} del precio)` : `${formatCurrency(margin.profit)} · ${pct(margin.percent)} del precio`;
 };
 
 /* ---------- Existencias en cada sucursal ---------- */
@@ -230,7 +233,6 @@ const MovementsSection = ({ movements, onViewMovements }) => (
 /* ---------- Ficha ---------- */
 const ProductSheet = ({ listed, onChanged, canEdit, canDelete, showCost, onClose, onEdit, onDelete, onRestore, onViewChanges, onAssign, onViewMovements, onViewUnits }) => {
   const { overview, loading, error, reload } = useProductOverview(listed.id);
-  const { can } = usePermissions();
   const toast = useToast();
   const [adjusting, setAdjusting] = useState(null); // fila de existencias que se ajusta
   // Mientras carga se muestra lo que ya trae la lista
@@ -288,7 +290,7 @@ const ProductSheet = ({ listed, onChanged, canEdit, canDelete, showCost, onClose
           {showCost && <Item label="Precio de costo">{formatCurrency(product.costPrice)}</Item>}
           <Item label="Precio de venta">{formatCurrency(product.salePrice)}</Item>
           {/* Fase 48: la ganancia por unidad, además con «Ver ganancias» */}
-          {showCost && can("profits.read") && <Item label="Ganancia por unidad">{marginText(product)}</Item>}
+          {showCost && <Item label="Ganancia por unidad">{marginText(product)}</Item>}
           {showCost && total > 0 && (
             <Item label="Inventario a costo">{formatCurrency((product.costPrice ?? 0) * total)}</Item>
           )}

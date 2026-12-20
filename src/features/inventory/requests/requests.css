@@ -543,3 +543,10 @@
     animation: none;
   }
 }
+
+/* Fase 87.3: el precio de venta de cada producto del pedido */
+.request-items__price {
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
+}

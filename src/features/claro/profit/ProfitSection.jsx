@@ -27,6 +27,9 @@ const Waterfall = ({ total }) => {
     { label: "Bajas", hint: "Costo de las unidades dadas de baja en el mes", value: -total.writeOffs },
     // Fase 68: Gastos Claro (GC-) vigentes del mes
     ...(total.expenses ? [{ label: "Gastos Claro", hint: "Lo registrado en Gastos Claro este mes", value: -total.expenses }] : []),
+    // Fase 87.4: ventas Claro cobradas con financiera (Addi, Alocrédito…)
+    ...(total.financeIncome ? [{ label: "Recargo y cobro de la tienda", hint: "De las ventas Claro con financiera", value: total.financeIncome }] : []),
+    ...(total.financierFees ? [{ label: "Comisión de las financieras", hint: "Lo que la financiera le descuenta a la tienda en ventas Claro", value: -total.financierFees }] : []),
   ];
   const max = Math.max(1, ...steps.map((step) => Math.abs(step.value)), Math.abs(total.profit));
   return (

@@ -1,0 +1,101 @@
+/* Fase 87.1: cambiar una unidad de producto */
+.change-product {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.change-product__lead {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.change-product__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.change-product__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  background: var(--gray-50);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.change-product__item:hover,
+.change-product__item:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+.change-product__item.is-chosen {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--white));
+  border-color: var(--color-primary);
+}
+
+.change-product__item svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary);
+}
+
+.change-product__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.change-product__name small {
+  color: var(--color-text-muted);
+}
+
+.change-product__empty,
+.change-product__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.change-product__summary {
+  padding: 10px 12px;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  border-radius: 10px;
+}
+
+.change-product__empty svg,
+.change-product__summary svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.change-product__problem {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-danger, #dc2626);
+}
+
+:root[data-theme="dark"] .change-product__item {
+  background: rgba(255, 255, 255, 0.05);
+}

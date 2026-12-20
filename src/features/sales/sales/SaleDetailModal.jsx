@@ -334,6 +334,14 @@ const SaleSheet = ({ saleId, getSale, voidSale, changeSeller, onSellerChanged, o
               <div className="sheet__row-main">
                 <span className="sheet__row-title">{getMethodLabel(payment.method)}</span>
                 {payment.reference && <span className="sheet__row-meta">Referencia {payment.reference}</span>}
+                {/* Fase 87.5: con varias financieras, las cuotas, el % y el cobro de la tienda de cada una */}
+                {payment.installments > 0 && (
+                  <span className="sheet__row-meta">
+                    {payment.installments} cuotas{payment.installmentValue > 0 ? ` de ${formatCurrency(payment.installmentValue)}` : ""}
+                    {payment.surchargePercent > 0 ? ` · recargo ${payment.surchargePercent} %` : ""}
+                    {payment.storeFee > 0 ? ` · cobro de la tienda ${formatCurrency(payment.storeFee)}` : ""}
+                  </span>
+                )}
                 {payment.surcharge > 0 && (
                   <span className="sheet__row-meta sale-surcharge__tag">Incluye recargo {formatCurrency(payment.surcharge)} · no entra a la caja ni es ganancia</span>
                 )}

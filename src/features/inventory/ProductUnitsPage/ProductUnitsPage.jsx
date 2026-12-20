@@ -11,6 +11,7 @@ import useActiveBranch from "../../../features/branches/useActiveBranch";
 import PrintButtons from "../../sales/commissions/PrintButtons";
 import ProductUnitDetailModal from "../../../features/inventory/productUnits/ProductUnitDetailModal";
 import ProductUnitFormModal from "../../../features/inventory/productUnits/ProductUnitFormModal";
+import ChangeProductModal from "../../../features/inventory/productUnits/ChangeProductModal";
 import ProductUnitsTable from "../../../features/inventory/productUnits/ProductUnitsTable";
 import { UNIT_STATUSES } from "../../../features/inventory/productUnits/productUnitOptions";
 import useProductUnits from "../../../features/inventory/productUnits/useProductUnits";
@@ -37,6 +38,9 @@ const ProductUnitsPage = () => {
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  // Fase 87.1: la unidad que se cambia de producto; reload vuelve a pedir la lista después
+  const [moving, setMoving] = useState(null);
+  const [reload, setReload] = useState(0);
 
   // La búsqueda la hace el servidor (puede haber miles de unidades); se espera a que dejes de escribir
   useEffect(() => {
@@ -47,7 +51,7 @@ const ProductUnitsPage = () => {
     };
     const timer = setTimeout(() => getUnits({ params }), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [query, activeBranchId, statusFilter, getUnits]);
+  }, [query, activeBranchId, statusFilter, getUnits, reload]);
 
   // Los proveedores alimentan el formulario de corregir una unidad: sin permiso no se piden
   const canReadSuppliers = can(["suppliers.read", "suppliers.pick"]);
@@ -77,6 +81,12 @@ const ProductUnitsPage = () => {
     await updateUnit(editing.id, payload);
     toast.success("Unidad actualizada correctamente.");
     setEditing(null);
+  };
+
+  const handleMoved = (_response, product) => {
+    toast.success(`${moving.serial} quedó en ${product.nameproduct}.`);
+    setMoving(null);
+    setReload((value) => value + 1);
   };
 
   const handleDelete = async () => {
@@ -140,6 +150,7 @@ const ProductUnitsPage = () => {
         canDelete={canDelete}
         onView={setViewing}
         onEdit={setEditing}
+        onMove={setMoving}
         onDelete={setDeleting}
       />
     );
@@ -178,6 +189,11 @@ const ProductUnitsPage = () => {
             onChange={(event) => setStatusFilter(event.target.value)}
           />
 
+          {/* Fase 87.1: las dadas de baja de un toque (para corregirlas o eliminarlas) */}
+          <Button variant={statusFilter === "baja" ? "primary" : "outline"} icon="alert" onClick={() => setStatusFilter(statusFilter === "baja" ? "" : "baja")}>
+            Dadas de baja
+          </Button>
+
           {!loading && !error && <span className="list-page__count">{countLabel}</span>}
         </div>
 
@@ -195,6 +211,8 @@ const ProductUnitsPage = () => {
       />
 
       <ProductUnitFormModal unit={editing} suppliers={editSuppliers} onClose={() => setEditing(null)} onSubmit={handleUpdate} />
+
+      <ChangeProductModal unit={moving} onClose={() => setMoving(null)} onSaved={handleMoved} />
 
       <ConfirmDialog
         open={Boolean(deleting)}

@@ -21,5 +21,7 @@ export const calculateMargin = (cost, sale) => {
   if (saleNumber <= 0) return null;
 
   const profit = saleNumber - toNumber(cost);
-  return { profit, percent: (profit / saleNumber) * 100 };
+  // Fase 87.2: markup = % sobre el costo («le gano el 75 %»); percent = % del precio de venta
+  const costNumber = toNumber(cost);
+  return { profit, percent: (profit / saleNumber) * 100, markup: costNumber > 0 ? (profit / costNumber) * 100 : null };
 };

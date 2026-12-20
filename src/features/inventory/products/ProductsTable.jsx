@@ -1,6 +1,6 @@
 import DataTable from "../../../components/tables/DataTable/DataTable";
 import { RowAction, RowActions } from "../../../components/tables/RowActions/RowActions";
-import { formatCurrency } from "../../../utils/money";
+import { calculateMargin, formatCurrency } from "../../../utils/money";
 import { getUnitShort } from "./productOptions";
 import "./productsTable.css";
 
@@ -72,6 +72,17 @@ const buildColumns = (branchName) => [
     render: (product) => (
       <span className="product-cell__price product-cell__price--sale">{formatCurrency(product.salePrice)}</span>
     ),
+  },
+  // Fase 87.2: el % de utilidad sobre el costo (quien ve costos)
+  {
+    key: "markup",
+    header: "% utilidad",
+    costs: true,
+    render: (product) => {
+      const margin = calculateMargin(product.costPrice, product.salePrice);
+      if (!margin || margin.markup === null) return EMPTY;
+      return <span className={`product-cell__markup${margin.profit < 0 ? " is-bad" : ""}`}>{new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 }).format(margin.markup)} %</span>;
+    },
   },
   {
     key: "stock",

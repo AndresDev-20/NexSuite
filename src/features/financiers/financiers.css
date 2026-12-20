@@ -560,3 +560,16 @@
   font-size: 0.76rem;
   color: var(--color-text-muted);
 }
+
+/* Fase 87.4: venta Claro en Por recibir (su plata es de Claro) */
+.financier-claro-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  vertical-align: middle;
+  background: #da291c;
+  border-radius: 999px;
+}
