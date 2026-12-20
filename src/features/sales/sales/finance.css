@@ -489,3 +489,30 @@
 .fin__rowsum--total {
   padding-bottom: 6px;
 }
+
+/* Varias financieras (2026-12-20, «se ve todo feo»): cuotas, valor, cobro y referencia en una cuadrícula pareja según el
+   ancho del recuadro (no de la pantalla): 2 × 2 en la columna de la venta, 4 en fila si hay espacio */
+.fin--row {
+  container-type: inline-size;
+}
+
+.fin--row .fin__row--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+@container (max-width: 380px) {
+  .fin--row .fin__row--4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (min-width: 760px) {
+  .fin--row .fin__row--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.fin__sum-percent {
+  max-width: 340px;
+}

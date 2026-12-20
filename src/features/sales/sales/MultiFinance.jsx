@@ -87,30 +87,41 @@ export const MultiFinanceSummary = ({ info, value, onChange }) => {
   const total = info.price + info.surcharge + info.storeFee;
   return (
     <section className="fin fin--row fin--sum" aria-label="Recargo de la venta">
-      <div className="fin__row fin__row--sum">
+      {/* 2026-12-20: el % arriba y el desglose en filas, como con una sola financiera (antes iba todo de lado y se veía feo) */}
+      <div className="fin__sum-percent">
         <Field
           label="% de recargo de la venta"
           inputMode="decimal"
           autoComplete="off"
           maxLength={6}
           placeholder={String(info.autoPercent)}
-          hint={`Sobre todo el precio. Sale solo: ${info.autoPercent.toLocaleString("es-CO")} % (el más alto de ${info.names})`}
+          hint={`Sobre todo el precio. Sale solo el más alto de ${info.names} (${info.autoPercent.toLocaleString("es-CO")} %); cámbialo si es otro.`}
           onInput={sanitizeDecimal}
           value={value ?? ""}
           onChange={(event) => onChange(event.target.value)}
         />
-        <p className="fin__rowsum fin__rowsum--total" role="status">
-          <span>
-            Precio <strong>{formatCurrency(info.price / 100)}</strong>
-          </span>
-          <span>
-            + recargo {info.percent.toLocaleString("es-CO")} % {formatCurrency(info.surcharge / 100)}
-          </span>
-          {info.storeFee > 0 && <span>+ cobros de la tienda {formatCurrency(info.storeFee / 100)}</span>}
-          <span className="fin__rowsum-owed">
-            <Icon name="wallet" /> Total <strong key={total}>{formatCurrency(total / 100)}</strong>
-          </span>
-        </p>
+      </div>
+      <div className="fin__summary">
+        <dl className="fin__sums">
+          <div>
+            <dt>Precio (la venta)</dt>
+            <dd>{formatCurrency(info.price / 100)}</dd>
+          </div>
+          <div>
+            <dt>Recargo {info.percent.toLocaleString("es-CO")} % · no es ganancia</dt>
+            <dd key={info.surcharge}>+ {formatCurrency(info.surcharge / 100)}</dd>
+          </div>
+          {info.storeFee > 0 && (
+            <div className="fin__sums-gain">
+              <dt>Cobros de la tienda · ganancia</dt>
+              <dd key={info.storeFee}>+ {formatCurrency(info.storeFee / 100)}</dd>
+            </div>
+          )}
+          <div className="fin__sums-total">
+            <dt>Paga el cliente</dt>
+            <dd key={total}>{formatCurrency(total / 100)}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   );
@@ -138,7 +149,7 @@ export const FinancierRow = ({ payment, row, onChange }) => {
           })}
         </div>
       )}
-      <div className="fin__row fin__row--3">
+      <div className="fin__row fin__row--4">
         <Field label="Cuotas" required inputMode="numeric" autoComplete="off" maxLength={3} placeholder="Ej: 6" onInput={stripNonDigits} value={payment.installments ?? ""} onChange={(event) => setInstallments(event.target.value)} />
         <Field
           label="Valor de la cuota"
@@ -159,10 +170,18 @@ export const FinancierRow = ({ payment, row, onChange }) => {
           autoComplete="off"
           maxLength={12}
           placeholder="0"
-          hint="Va dentro del cupo"
           onInput={sanitizeDecimal}
           value={payment.storefee ?? (Number(rules?.storefee) > 0 ? String(rules.storefee) : "")}
           onChange={(event) => onChange({ storefee: event.target.value })}
+        />
+        {/* La referencia del crédito va aquí, con lo demás de la financiera (no suelta al lado del medio) */}
+        <Field
+          label={`Referencia de ${name}`}
+          autoComplete="off"
+          maxLength={100}
+          placeholder="Nº del crédito"
+          value={payment.reference ?? ""}
+          onChange={(event) => onChange({ reference: event.target.value })}
         />
       </div>
       <p className="fin__rowsum" role="status">

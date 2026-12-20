@@ -378,7 +378,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
       ) : (
       <ul className="pos__payments">
         {effectivePayments.map((payment) => (
-          <li className="pos__payment" key={payment.key}>
+          <li className={`pos__payment ${multi?.rows.has(payment.key) ? "pos__payment--fin" : ""}`.trim()} key={payment.key}>
             <MethodPicker label="Medio" options={methods} value={payment.method} onChange={(method) => updatePayment(payment.key, { method, received: "", reference: "", custom: undefined })} />
             {multi?.rows.has(payment.key) ? (
               <Field
@@ -388,7 +388,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
                 autoComplete="off"
                 maxLength={12}
                 placeholder="0"
-                hint="Lo que paga, con recargo y cobro de la tienda"
+                hint="Con su parte del recargo y el cobro de la tienda"
                 onInput={sanitizeDecimal}
                 value={payment.amount}
                 onChange={(event) => updatePayment(payment.key, { amount: event.target.value })}
@@ -407,7 +407,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
                 value={payment.received}
                 onChange={(event) => updatePayment(payment.key, { received: event.target.value })}
               />
-            ) : payment.method !== "credito" ? (
+            ) : payment.method !== "credito" && !multi?.rows.has(payment.key) ? (
               <Field
                 label="Referencia"
                 autoComplete="off"
@@ -416,11 +416,11 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
                 value={payment.reference}
                 onChange={(event) => updatePayment(payment.key, { reference: event.target.value })}
               />
-            ) : (
+            ) : payment.method === "credito" ? (
               <p className="pos__hint">
                 Queda fiado a {customer?.name}.{overLimit && " Sin cupo: con tu permiso «Fiar sin cupo»."}
               </p>
-            )}
+            ) : null}
             {/* Fase 87.5: plazo, cuotas, % y cobro de la tienda de esa financiera */}
             {multi?.rows.has(payment.key) && <FinancierRow payment={payment} row={multi.rows.get(payment.key)} onChange={(changes) => updatePayment(payment.key, changes)} />}
 

@@ -1507,3 +1507,8 @@
     animation: none;
   }
 }
+
+/* Pago con financiera (varias financieras): medio y cupo arriba, alineados por arriba; lo demás en su recuadro */
+.pos__payment--fin {
+  align-items: start;
+}
