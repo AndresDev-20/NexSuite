@@ -162,7 +162,7 @@ const SessionsPage = () => {
     setClosing(null);
     setDetail({ open: true, session: closed, loading: false, error: "" });
     toast.success(
-      `${closed.registerName} contada${closed.difference === 0 ? ": cuadró" : `: ${closed.difference > 0 ? "sobraron" : "faltaron"} ${formatCurrency(Math.abs(closed.difference))}`}. Entrega ${formatCurrency(closed.handoverAmount ?? 0)}.`
+      `${closed.registerName} contada${closed.difference === 0 ? ": cuadró" : `: ${closed.difference > 0 ? "sobraron" : "faltaron"} ${formatCurrency(Math.abs(closed.difference))}`}. Entrega ${formatCurrency(closed.handoverAmount ?? 0)}.${closed.claroDrawer?.handover != null ? ` A Claro: ${formatCurrency(closed.claroDrawer.handover)}.` : ""}`
     );
     getSessions(params);
   };

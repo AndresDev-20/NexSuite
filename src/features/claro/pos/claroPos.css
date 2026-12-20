@@ -250,6 +250,15 @@
   border: 1.5px solid color-mix(in srgb, var(--red-500) 35%, var(--color-border));
   background: color-mix(in srgb, var(--red-500) 4%, var(--color-surface));
 }
+/* El sello de Claro es más ancho que el cuadro del ícono: va solo, sin el cuadro rojo, para no montarse en el campo */
+.pos__context--claro .pos__context-icon {
+  width: auto;
+  height: auto;
+  margin-top: 26px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
 .claro-pos-missing__seal {
   font: 700 20px/1 var(--font-brand);
   color: #fff;

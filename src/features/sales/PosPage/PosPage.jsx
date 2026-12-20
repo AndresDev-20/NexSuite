@@ -536,9 +536,16 @@ const PosPage = () => {
     searchRef.current?.focus();
   };
 
+  // Siempre se ve por qué no se pudo cobrar: aviso flotante y la pantalla baja hasta el mensaje (pedido del 2026-12-20)
+  const showChargeError = (message) => {
+    setError(message);
+    toast.error(message);
+    requestAnimationFrame(() => document.querySelector(".pos__error[role='alert']")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+
   const charge = async () => {
     if (problems.length > 0) {
-      setError(problems[0]);
+      showChargeError(problems[0]);
       return;
     }
     setBusy(true);
@@ -589,7 +596,7 @@ const PosPage = () => {
       refreshRegisters();
       refreshClaroRegisters();
     } catch (err) {
-      setError(getErrorMessage(err, "No se pudo registrar la venta. Inténtalo de nuevo."));
+      showChargeError(getErrorMessage(err, "No se pudo registrar la venta. Inténtalo de nuevo."));
     } finally {
       setBusy(false);
     }

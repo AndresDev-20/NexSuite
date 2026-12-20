@@ -1557,6 +1557,17 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] La factura muestra cada pago con sus cuotas y su cobro; salen dos actas, una por financiera, cada una con sus cuotas.
 - [ ] (87.6) Celular de $958.000 con dos financieras al 12 % y Nequi: el total sale $1.072.960 (12 % sobre todo el precio). Escribe en cada financiera el cupo que usa ($500.000 y $400.000) y en Nequi $172.960: no falta ni sobra. El % de la venta se puede cambiar en «% de recargo de la venta».
 
+### 14.107 Un solo cajón: caja de la tienda y Caja Claro (Fase 88, sin verificar por ti)
+
+- [ ] (87.6) Vender con una sola financiera y cuota inicial (Sistecrédito 10 %, $200.000 en efectivo): arriba y abajo sale el mismo recargo, sobre el precio, y la venta se cobra.
+- [ ] En Vender, intenta cobrar con un dato faltante (por ejemplo, sin las cuotas): sale un aviso flotante con el motivo y la pantalla baja hasta el mensaje rojo.
+- [ ] Caja → Mi caja → «Abrir una caja a mano»: elige la caja de una sede que tiene Caja Claro. Sale «Base de la Caja Claro»; al abrir, la Caja Claro de esa sede queda abierta también.
+- [ ] Vende algo por Claro en efectivo y algo normal. En Mi caja, la tarjeta de la caja dice «Mismo cajón que la Caja Claro» y cuánto debería haber de Claro.
+- [ ] Claro → Caja Claro: no sale «Cerrar turno»; dice que se cuenta junto con la caja de la tienda.
+- [ ] Cuenta la caja de la tienda por billetes con TODA la plata del cajón. Antes de guardar se ve «Entregar a Claro», lo que se le entrega al administrador y lo que queda en el cajón (base de la tienda + base de Claro).
+- [ ] Al guardar, el resumen y la tirilla dicen «ENTREGAR A CLARO» aparte de la entrega de la tienda; las dos Cajas quedan cerradas. Si sobró o faltó, la diferencia queda en la tienda; a Claro le toca exacto lo suyo.
+- [ ] En Vender, modo Claro: el sello de Claro ya no se monta sobre el campo «Caja Claro», y se puede elegir el vendedor de la venta.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

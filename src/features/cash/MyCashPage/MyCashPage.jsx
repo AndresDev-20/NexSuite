@@ -32,14 +32,20 @@ const OpenSessionForm = ({ registers, onOpen }) => {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm({
     defaultValues: {
       idregister: registers.length === 1 ? String(registers[0].id) : "",
       openingamount: registers.length === 1 ? String(registers[0].openingBase) : "",
+      claroopeningamount: registers.length === 1 && registers[0].claroPair ? String(registers[0].claroPair.openingBase) : "",
       openingnotes: "",
     },
   });
+  // Fase 88: la Caja Claro de la sede se abre con esta caja (un solo cajón), con su propia base
+  const chosenRegister = registers.find((item) => String(item.id) === watch("idregister"));
+  const claroPair = chosenRegister?.claroPair ?? null;
+  const askClaro = Boolean(claroPair && !claroPair.open);
 
   const submit = handleSubmit(async (values) => {
     setServerError("");
@@ -48,6 +54,7 @@ const OpenSessionForm = ({ registers, onOpen }) => {
       await onOpen({
         idregister: Number(values.idregister),
         openingamount: Number(values.openingamount),
+        ...(askClaro && { claroopeningamount: Number(values.claroopeningamount) }),
         openingnotes: values.openingnotes.trim() || null,
       });
     } catch (error) {
@@ -73,6 +80,7 @@ const OpenSessionForm = ({ registers, onOpen }) => {
             registerField.onChange(event);
             const chosen = registers.find((item) => String(item.id) === event.target.value);
             if (chosen) setValue("openingamount", String(chosen.openingBase));
+            if (chosen?.claroPair) setValue("claroopeningamount", String(chosen.claroPair.openingBase));
           }}
         />
         <Field
@@ -86,6 +94,21 @@ const OpenSessionForm = ({ registers, onOpen }) => {
           error={errors.openingamount?.message}
           {...register("openingamount", { validate: (value) => (value !== "" && Number(value) >= 0) || "Escribe la base (puede ser 0)." })}
         />
+        {askClaro && (
+          <Field
+            label={`Base de la ${claroPair.name}`}
+            required
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={15}
+            placeholder="0"
+            onInput={sanitizeDecimal}
+            hint="Se abre junto con esta caja: es el mismo cajón. La plata de Claro va aparte en el sistema."
+            error={errors.claroopeningamount?.message}
+            {...register("claroopeningamount", { validate: (value) => !askClaro || (value !== "" && Number(value) >= 0) || "Escribe la base de Claro (puede ser 0)." })}
+          />
+        )}
+        {claroPair?.open && <p className="my-cash__since">La {claroPair.name} ya está abierta: queda en el mismo cajón que esta caja.</p>}
         <Field label="Notas" maxLength={255} placeholder="Opcional. Ej: abre el domingo por temporada" {...register("openingnotes")} />
         <div>
           <Button type="submit" icon="wallet" disabled={busy}>
@@ -117,6 +140,13 @@ const TodayCard = ({ session, index = 0, canCount, canMove, canResume, onCount, 
         </div>
         <span className={`cash-tag ${selling ? "cash-tag--open" : "cash-tag--pending"}`}>{selling ? "Vendiendo" : "Por contar"}</span>
       </header>
+      {/* Fase 88: un solo cajón con la Caja Claro de la sede; se cuentan juntas */}
+      {session.claroDrawer && !session.claroDrawer.sharedWith && (
+        <p className="today-cash__claro">
+          Mismo cajón que la {session.claroDrawer.registerName}: al contar, cuenta también la plata de Claro.
+          {session.claroDrawer.expected != null && ` De Claro debería haber ${formatCurrency(session.claroDrawer.expected)}.`}
+        </p>
+      )}
 
       {selling ? (
         <p className="today-cash__note">
@@ -308,13 +338,23 @@ const MyCashPage = () => {
               <div>
                 <p className="my-cash__register">{lastCount.registerName}: caja contada</p>
                 <p className="my-cash__since">
-                  Contaste {formatCurrency(lastCount.countedAmount)}
+                  {/* Fase 88: con la Caja Claro en el cajón, lo contado fue todo el cajón */}
+                  {lastCount.claroDrawer?.handover != null
+                    ? `Contaste ${formatCurrency(lastCount.countedAmount + lastCount.claroDrawer.counted)} en el cajón: ${formatCurrency(lastCount.claroDrawer.counted)} de Claro y ${formatCurrency(lastCount.countedAmount)} de la tienda`
+                    : `Contaste ${formatCurrency(lastCount.countedAmount)}`}
                   {lastCount.difference !== null && lastCount.difference !== 0 && (lastCount.totals || canCloseAny)
                     ? ` (${lastCount.difference > 0 ? "sobraron" : "faltaron"} ${formatCurrency(Math.abs(lastCount.difference))})`
                     : ""}
-                  . Quedan {formatCurrency(lastCount.keptAmount)} en la caja para mañana.
+                  . Quedan {formatCurrency(lastCount.keptAmount + (lastCount.claroDrawer?.kept ?? 0))} en la caja para mañana
+                  {lastCount.claroDrawer?.handover != null ? ` (base de la tienda ${formatCurrency(lastCount.keptAmount)} y de Claro ${formatCurrency(lastCount.claroDrawer.kept)})` : ""}.
                 </p>
               </div>
+              {lastCount.claroDrawer?.handover != null && (
+                <div className="handover-card__amount handover-card__amount--claro">
+                  <span>Entregar a Claro</span>
+                  <strong>{formatCurrency(lastCount.claroDrawer.handover)}</strong>
+                </div>
+              )}
               <div className="handover-card__amount">
                 <span>Entrega al administrador</span>
                 <strong>{formatCurrency(lastCount.handoverAmount)}</strong>

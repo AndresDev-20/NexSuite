@@ -91,11 +91,35 @@ const KeptBillsTable = ({ plan, base }) => {
   );
 };
 
-const CloseForm = ({ session, base, busy, onCancel, onSubmit }) => {
+/**
+ * Fase 88: con la Caja Claro en el mismo cajón, de lo contado (todo el cajón) a Claro le toca exacto lo suyo: deja su
+ * base y el resto se le entrega; lo demás es de la tienda (la diferencia queda en la tienda). Igual que el servidor.
+ */
+const drawerSplitOf = ({ counted, keptTotal, claroExpected, claroBase }) => {
+  const total = toCents(counted);
+  const claroCounted = Math.min(toCents(claroExpected), total);
+  const claroKept = Math.min(claroCounted, toCents(claroBase), toCents(keptTotal));
+  const storeCounted = total - claroCounted;
+  const storeKept = Math.min(toCents(keptTotal) - claroKept, storeCounted);
+  return {
+    claroKept: claroKept / 100,
+    claroHandover: (claroCounted - claroKept) / 100,
+    storeKept: storeKept / 100,
+    storeHandover: (storeCounted - storeKept) / 100,
+  };
+};
+
+const CloseForm = ({ session, base: storeBase, busy, onCancel, onSubmit }) => {
   const [serverError, setServerError] = useState("");
   // Sin el esperado (el vendedor), cuenta sin saber cuánto debería haber
   const blind = !session.totals;
-  const expected = session.totals?.expected ?? 0;
+  // Fase 88: la Caja Claro del mismo cajón se cuenta junto con esta caja (un solo conteo de todo el cajón)
+  const drawer = session.claroDrawer && !session.claroDrawer.sharedWith && session.claroDrawer.counted == null ? session.claroDrawer : null;
+  const claroExpected = drawer?.expected ?? 0;
+  const storeExpected = session.totals?.expected ?? 0;
+  const expected = storeExpected + claroExpected;
+  // Lo que queda en el cajón: la base de la tienda y la de Claro
+  const base = storeBase == null ? null : Number(storeBase) + (drawer ? drawer.base : 0);
   const {
     register,
     handleSubmit,
@@ -130,6 +154,7 @@ const CloseForm = ({ session, base, busy, onCancel, onSubmit }) => {
   const split = plan
     ? { kept: plan.keptAmount, handover: plan.handoverAmount, short: plan.missing > 0 }
     : splitOf(counted, base);
+  const drawerSplit = drawer && !blind && split ? drawerSplitOf({ counted, keptTotal: split.kept, claroExpected, claroBase: drawer.base }) : null;
 
   const submit = handleSubmit(async (values) => {
     setServerError("");
@@ -150,9 +175,20 @@ const CloseForm = ({ session, base, busy, onCancel, onSubmit }) => {
 
   return (
     <FormLayout onSubmit={submit} error={serverError}>
+      {drawer && (
+        <p className="cash-drawer__note" role="note">
+          <strong>Un solo cajón con la {drawer.registerName}.</strong> Cuenta toda la plata del cajón, también la de Claro: el sistema dice cuánto se le entrega a Claro y cuánto es de la tienda, y la base de las dos queda en el cajón.
+        </p>
+      )}
       {blind ? (
         <p className="my-cash__since">
           {session.registerName} · {session.branchName}. Cuenta todo el efectivo de la caja: escribe cuántos billetes y monedas hay de cada uno (o escribe el total).
+        </p>
+      ) : drawer ? (
+        <p className="my-cash__since">
+          {session.registerName} · {session.userName}. En el cajón debería haber <strong>{formatCurrency(expected)}</strong>: de la tienda{" "}
+          {formatCurrency(storeExpected)} (base {formatCurrency(session.totals.opening)} + ingresos {formatCurrency(session.totals.income)} + ventas en efectivo{" "}
+          {formatCurrency(session.totals.sales)} − retiros {formatCurrency(session.totals.withdrawals)}) y de Claro {formatCurrency(claroExpected)}.
         </p>
       ) : (
         <p className="my-cash__since">
@@ -212,14 +248,36 @@ const CloseForm = ({ session, base, busy, onCancel, onSubmit }) => {
         })}
       />
       {plan && <KeptBillsTable plan={plan} base={Number(base)} />}
-      {split && (
+      {drawerSplit && (
+        <dl className="cash-split cash-split--drawer">
+          <div className="cash-split__claro">
+            <dt>Entregar a Claro</dt>
+            <dd>{formatCurrency(drawerSplit.claroHandover)}</dd>
+          </div>
+          <div className="cash-split__main">
+            <dt>Se le entrega al administrador (tienda)</dt>
+            <dd>{formatCurrency(drawerSplit.storeHandover)}</dd>
+          </div>
+          <div>
+            <dt>Queda en el cajón para mañana</dt>
+            <dd>
+              {formatCurrency(drawerSplit.storeKept + drawerSplit.claroKept)}
+              <small>
+                tienda {formatCurrency(drawerSplit.storeKept)} · Claro {formatCurrency(drawerSplit.claroKept)}
+              </small>
+            </dd>
+          </div>
+          {split.short && !plan && <p className="cash-split__warn">No alcanza para las bases ({formatCurrency(base)}): avísale al administrador.</p>}
+        </dl>
+      )}
+      {split && !drawerSplit && (
         <dl className="cash-split">
           <div>
-            <dt>Queda en la caja para mañana</dt>
+            <dt>{drawer ? "Queda en el cajón (base de la tienda y de Claro)" : "Queda en la caja para mañana"}</dt>
             <dd>{formatCurrency(split.kept)}</dd>
           </div>
           <div className="cash-split__main">
-            <dt>Se le entrega al administrador</dt>
+            <dt>{drawer ? "Se entrega (tienda y Claro: la tirilla dice cuánto es de cada una)" : "Se le entrega al administrador"}</dt>
             <dd>{formatCurrency(split.handover)}</dd>
           </div>
           {split.short && !plan && <p className="cash-split__warn">No alcanza para la base de {formatCurrency(base)}: avísale al administrador.</p>}

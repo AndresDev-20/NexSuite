@@ -1,3 +1,4 @@
+import useToast from "../../../components/feadback/Toast/useToast";
 import { useEffect, useMemo, useState } from "react";
 import Button from "../../../components/ui/Button/Button";
 import Icon from "../../../components/ui/Icon/Icon";
@@ -133,6 +134,7 @@ const discountCents = (discount, base) => {
 
 /** Contenido del cobro (solo existe mientras el modal está abierto). */
 const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustomerCreated, onCancel, onCharge }) => {
+  const toast = useToast();
   // Solo las cajas abiertas de la sucursal del pedido
   const branchSessions = sessions.filter((session) => session.branchId === order.branchId);
   const [sessionId, setSessionId] = useState(() => String(pickSession(branchSessions, me)?.id ?? ""));
@@ -222,8 +224,15 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
   if (cashPayment && cashPayment.received && change < 0) problems.push("Lo recibido en efectivo no alcanza.");
   problems.push(...planProblems(plan, pesos(credit), customer?.creditDays));
 
+  // Siempre se ve por qué no se pudo cobrar: aviso flotante y la ventana baja hasta el mensaje (pedido del 2026-12-20)
+  const showChargeError = (message) => {
+    setError(message);
+    toast.error(message);
+    requestAnimationFrame(() => document.querySelector(".pos__error[role='alert']")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+
   const submit = async () => {
-    if (problems.length > 0) return setError(problems[0]);
+    if (problems.length > 0) return showChargeError(problems[0]);
     setBusy(true);
     setError("");
     try {
@@ -254,7 +263,7 @@ const ChargeForm = ({ order, sessions, me, customers, canReadCustomers, onCustom
       );
       rememberSession(Number(sessionId));
     } catch (err) {
-      setError(getErrorMessage(err, "No se pudo cobrar el pedido. Inténtalo de nuevo."));
+      showChargeError(getErrorMessage(err, "No se pudo cobrar el pedido. Inténtalo de nuevo."));
       setBusy(false);
     }
   };

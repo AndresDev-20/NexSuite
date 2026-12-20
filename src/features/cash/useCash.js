@@ -34,7 +34,28 @@ export const normalizeRegister = (register) => ({
       }
     : null,
   pendingSessions: (register.pendingSessions ?? []).map((session) => ({ id: session.id, openedAt: session.openedat, salesClosedAt: session.salesclosedat })),
+  // Fase 88: la Caja Claro de la sede (se abre con esta caja, mismo cajón)
+  claroPair: register.claroPair
+    ? { id: register.claroPair.id, name: register.claroPair.name, openingBase: toNumber(register.claroPair.openingbase ?? 0), open: Boolean(register.claroPair.open) }
+    : null,
 });
+
+/** Fase 88: la Caja Claro del mismo cajón de un turno (null si no hay). Vivo: lo esperado (null a ciegas); contado: el reparto. */
+const normalizeClaroDrawer = (drawer) => {
+  if (!drawer) return null;
+  if (drawer.sharedWith) return { sharedWith: { id: drawer.sharedWith.id, registerName: drawer.sharedWith.registerName } };
+  const amount = (value) => (value == null ? null : toNumber(value));
+  return {
+    id: drawer.id,
+    registerName: drawer.registerName ?? "Caja Claro",
+    status: drawer.status,
+    base: toNumber(drawer.base ?? 0),
+    expected: amount(drawer.expected),
+    counted: amount(drawer.counted),
+    kept: amount(drawer.kept),
+    handover: amount(drawer.handover),
+  };
+};
 
 const normalizeTotals = (totals = {}) => ({
   opening: toNumber(totals.opening),
@@ -95,6 +116,7 @@ export const normalizeSession = (session) => ({
   // null en la caja de hoy del vendedor: cuenta sin saber cuánto debería haber
   totals: session.totals === null ? null : normalizeTotals(session.totals),
   openingAmount: toNumber(session.openingamount),
+  claroDrawer: normalizeClaroDrawer(session.claroDrawer),
   // Lo que entró fuera de la caja (tarjeta, Nequi, Daviplata, transferencia, financieras y lo fiado)
   outsideCash: (session.outsideCash ?? []).map((row) => ({ method: row.method, count: row.count, amount: toNumber(row.amount) })),
   movements: (session.movements ?? []).map((movement) => ({

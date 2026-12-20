@@ -88,6 +88,14 @@ const SessionView = ({ session, actions }) => (
             </span>
           </div>
         </div>
+        {/* Fase 88: la Caja Claro se contó en el mismo cajón: lo de Claro se entrega aparte */}
+        {session.claroDrawer?.handover != null && (
+          <p className="cash-drawer__note" role="note">
+            <strong>Mismo cajón que la {session.claroDrawer.registerName}.</strong> Se contaron juntas: de Claro había{" "}
+            {formatCurrency(session.claroDrawer.counted)}, quedó su base de {formatCurrency(session.claroDrawer.kept)} en el cajón y se le entregan a Claro{" "}
+            <strong>{formatCurrency(session.claroDrawer.handover)}</strong>. Lo de abajo es solo de la tienda.
+          </p>
+        )}
         {session.handoverAmount !== null && (
           <div className="my-cash__cards">
             <div className="my-cash__card">
@@ -117,8 +125,9 @@ const SessionView = ({ session, actions }) => (
               </div>
             ))}
             <div className="cash-split__main">
-              <dt>Contado por billetes y monedas</dt>
-              <dd>{formatCurrency(session.countedAmount)}</dd>
+              {/* Fase 88: con la Caja Claro en el cajón, los billetes son de todo el cajón */}
+              <dt>{session.claroDrawer?.counted != null ? "Contado en todo el cajón (tienda y Claro)" : "Contado por billetes y monedas"}</dt>
+              <dd>{formatCurrency(session.countedAmount + (session.claroDrawer?.counted ?? 0))}</dd>
             </div>
           </dl>
         )}
@@ -140,7 +149,11 @@ const SessionView = ({ session, actions }) => (
                 );
               })}
               <div className="cash-split__main">
-                <dt>Base {formatCurrency(session.keptAmount)} · entrega {formatCurrency(session.handoverAmount)}</dt>
+                <dt>
+                  {session.claroDrawer?.handover != null
+                    ? `Base ${formatCurrency(session.keptAmount + session.claroDrawer.kept)} (tienda y Claro) · entrega ${formatCurrency(session.handoverAmount)} de la tienda y ${formatCurrency(session.claroDrawer.handover)} a Claro`
+                    : `Base ${formatCurrency(session.keptAmount)} · entrega ${formatCurrency(session.handoverAmount)}`}
+                </dt>
                 <dd />
               </div>
             </dl>

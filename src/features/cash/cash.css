@@ -754,3 +754,55 @@
     animation: none;
   }
 }
+
+/* Fase 88: caja de la tienda y Caja Claro en el mismo cajón */
+.cash-drawer__note {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--red-500) 6%, var(--color-surface));
+  border-left: 3px solid var(--red-500);
+  border-radius: 8px;
+}
+
+.cash-split--drawer dd small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.cash-split--drawer dd {
+  text-align: right;
+}
+
+.cash-split__claro {
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--red-500) 45%, transparent);
+  background: color-mix(in srgb, var(--red-500) 7%, var(--color-surface));
+}
+
+.cash-split__claro dt,
+.cash-split__claro dd {
+  color: var(--red-700);
+}
+
+.cash-split__claro dd {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.today-cash__claro {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--red-700);
+}
+
+.handover-card__amount--claro strong,
+.handover-card__amount--claro span {
+  color: var(--red-700);
+}

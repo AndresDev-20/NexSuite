@@ -174,6 +174,8 @@ const MySession = ({ session, onMove, onClose }) => {
   const totals = session.totals;
   const sales = session.sales ?? [];
   const sold = sales.filter((sale) => sale.status === "completada");
+  // Fase 88: mismo cajón que una caja de la tienda: se cuenta con ella (un solo conteo), no aquí
+  const sharedWith = session.claroDrawer?.sharedWith ?? null;
   const columns = [
     {
       key: "number",
@@ -222,11 +224,18 @@ const MySession = ({ session, onMove, onClose }) => {
           <Button variant="outline" icon="wallet" onClick={() => onMove("retiro")}>
             Retiro
           </Button>
-          <Button icon="lock" onClick={onClose}>
-            Cerrar turno
-          </Button>
+          {!sharedWith && (
+            <Button icon="lock" onClick={onClose}>
+              Cerrar turno
+            </Button>
+          )}
         </div>
       </header>
+      {sharedWith && (
+        <p className="cash-drawer__note" role="note">
+          <strong>Mismo cajón que {sharedWith.registerName}.</strong> Esta caja se cuenta junto con ella, en un solo conteo de todo el cajón: al contarla, el sistema dice cuánto se le entrega a Claro y deja la base de Claro en el cajón.
+        </p>
+      )}
 
       {totals ? (
         <dl className="claro-kpis claro-cash__kpis">
