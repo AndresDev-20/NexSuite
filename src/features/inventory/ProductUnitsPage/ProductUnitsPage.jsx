@@ -13,6 +13,7 @@ import ProductUnitDetailModal from "../../../features/inventory/productUnits/Pro
 import ProductUnitFormModal from "../../../features/inventory/productUnits/ProductUnitFormModal";
 import ChangeProductModal from "../../../features/inventory/productUnits/ChangeProductModal";
 import ProductUnitsTable from "../../../features/inventory/productUnits/ProductUnitsTable";
+import SerialCheckPanel from "../../../features/inventory/productUnits/SerialCheckPanel";
 import { UNIT_STATUSES } from "../../../features/inventory/productUnits/productUnitOptions";
 import useProductUnits from "../../../features/inventory/productUnits/useProductUnits";
 import useSuppliers from "../../../features/purchases/suppliers/useSuppliers";
@@ -24,7 +25,7 @@ const SEARCH_DELAY_MS = 300;
 const ProductUnitsPage = () => {
   const { units, loading, error, getUnits, updateUnit, deleteUnit } = useProductUnits();
   // Sucursal activa del encabezado; el servidor solo devuelve las sucursales del usuario
-  const { status: branchStatus, hasBranches, activeBranchId, activeBranch } = useActiveBranch();
+  const { status: branchStatus, hasBranches, branches, activeBranchId, activeBranch } = useActiveBranch();
   const { suppliers, getAllSuppliers } = useSuppliers();
   const toast = useToast();
   const { can } = usePermissions();
@@ -32,6 +33,11 @@ const ProductUnitsPage = () => {
   // El backend también los exige: ocultar botones es solo comodidad
   const canEdit = can("product-units.update");
   const canDelete = can("product-units.delete");
+
+  // Fase 89: «Inventariar» es de una sola sucursal; con «Todas mis sucursales» arriba se elige aquí
+  const [tab, setTab] = useState("lista");
+  const [chosenBranch, setChosenBranch] = useState("");
+  const checkBranch = activeBranch ?? branches.find((branch) => String(branch.id) === chosenBranch) ?? null;
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -166,10 +172,42 @@ const ProductUnitsPage = () => {
             {activeBranch ? ` · ${activeBranch.name}` : ""}.
           </p>
         </div>
-        {units.length > 0 && <PrintButtons path="/product-units/print" params={printParams} tirillaLabel="Imprimir lista (tirilla)" cartaLabel="Imprimir lista (carta)" />}
+        {tab === "lista" && units.length > 0 && <PrintButtons path="/product-units/print" params={printParams} tirillaLabel="Imprimir lista (tirilla)" cartaLabel="Imprimir lista (carta)" />}
       </header>
 
-      <div className="list-page__card">
+      <div className="units-tabs" role="tablist" aria-label="Unidades con serial">
+        {[
+          ["lista", "Lista"],
+          ["inventariar", "Inventariar"],
+        ].map(([value, label]) => (
+          <button key={value} type="button" role="tab" aria-selected={tab === value} className="units-tabs__tab" onClick={() => setTab(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "inventariar" && (
+        <div className="list-page__card">
+          {branchStatus === "ready" && !hasBranches ? (
+            <NoBranchesMessage />
+          ) : (
+            <>
+              {!activeBranch && (
+                <Select
+                  label="¿Qué sucursal vas a inventariar?"
+                  placeholder="Elige la sucursal"
+                  options={branches.map((branch) => ({ value: String(branch.id), label: branch.name }))}
+                  value={chosenBranch}
+                  onChange={(event) => setChosenBranch(event.target.value)}
+                />
+              )}
+              {checkBranch && <SerialCheckPanel key={checkBranch.id} branchId={checkBranch.id} branchName={checkBranch.name} />}
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="list-page__card" hidden={tab !== "lista"}>
         <div className="list-page__bar">
           <div className="list-page__search">
             <SearchInput

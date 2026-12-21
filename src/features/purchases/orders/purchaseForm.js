@@ -132,6 +132,8 @@ export const validate = ({ header, products }) => {
   products.forEach((line) => {
     const messages = [];
     if (line.unitCost === "" || !(Number(line.unitCost) >= 0)) messages.push("Escribe el costo unitario.");
+    // Fase 89: el precio de venta nuevo no puede quedar por debajo de lo que costó en esta compra
+    if (priceChanged(line) && Number(line.salePrice) < Number(line.unitCost)) messages.push("El precio de venta no puede ser menor que el costo.");
     if (lineQuantity(line) === 0) messages.push("Indica cuántas unidades van al menos a una sucursal.");
     // Lo ya cargado cuenta dentro de la cantidad de cada sucursal
     Object.keys(line.loaded ?? {}).forEach((branchId) => {

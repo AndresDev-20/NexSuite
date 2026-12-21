@@ -127,6 +127,15 @@ const RULES = {
   },
 };
 
+/** Fase 89: ¿queda por debajo del costo? Un producto que ya estaba así se deja guardar si no se tocan sus precios. */
+const isBelowCost = (values, product) => {
+  const cost = Number(values.cost_price) || 0;
+  const sale = Number(values.sale_price) || 0;
+  const untouched = product && cost === Number(product.costPrice) && sale === Number(product.salePrice);
+  return sale > 0 && sale < cost && !untouched;
+};
+const BELOW_COST = "No puede ser menor que el precio de costo. Revisa los dos valores.";
+
 /** «75 %», «42,9 %» */
 const pctText = (value) => `${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 }).format(value)} %`;
 
@@ -145,7 +154,7 @@ const MarginCard = ({ cost, sale, onPrice }) => {
     <div className="product-form__margin-box">
       {margin ? (
         <p className={`product-form__margin product-form__margin--${losing ? "bad" : "good"}`} role="status">
-          <span className="product-form__margin-label">{losing ? "Vendes por debajo del costo" : "Ganas por unidad"}</span>
+          <span className="product-form__margin-label">{losing ? "El precio de venta está por debajo del costo" : "Ganas por unidad"}</span>
           <strong className="product-form__margin-value">{formatCurrency(margin.profit)}</strong>
           {margin.markup !== null && <span className="product-form__margin-chip">{pctText(margin.markup)} sobre el costo</span>}
           <small className="product-form__margin-sub">{pctText(margin.percent)} del precio de venta</small>
@@ -565,7 +574,7 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
                       placeholder="0"
                       onInput={sanitizeDecimal}
                       error={errors.cost_price?.message}
-                      {...register("cost_price", RULES.cost_price)}
+                      {...register("cost_price", { ...RULES.cost_price, deps: ["sale_price"] })}
                     />
                   )}
                   <Field
@@ -578,7 +587,12 @@ const ProductForm = ({ product, categories, categoryHint, showCost, branchStep, 
                     placeholder="0"
                     onInput={sanitizeDecimal}
                     error={errors.sale_price?.message}
-                    {...register("sale_price", RULES.sale_price)}
+                    {...register("sale_price", {
+                      validate: (value, values) => {
+                        const basic = RULES.sale_price.validate(value);
+                        return basic !== true ? basic : !(showCost && isBelowCost(values, product)) || BELOW_COST;
+                      },
+                    })}
                   />
                 </div>
                 {/* Fase 87.2: lo ve quien ve el costo (antes también pedía «Ver ganancias») */}

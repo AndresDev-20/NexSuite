@@ -1568,6 +1568,15 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Al guardar, el resumen y la tirilla dicen «ENTREGAR A CLARO» aparte de la entrega de la tienda; las dos Cajas quedan cerradas. Si sobró o faltó, la diferencia queda en la tienda; a Claro le toca exacto lo suyo.
 - [ ] En Vender, modo Claro: el sello de Claro ya no se monta sobre el campo «Caja Claro», y se puede elegir el vendedor de la venta.
 
+### 14.108 Cliente en la rifa, precio bajo el costo e Inventariar por seriales (Fase 89, sin verificar por ti)
+
+- [ ] Vende un producto de una rifa con cliente: en la tirilla y en la carta, el recuadro de la rifa dice «A nombre de: …». Sin cliente sale una raya para escribirlo.
+- [ ] Productos → Nuevo producto: costo 35.000 y venta 13.000. No deja seguir y lo dice en rojo; con 35.000 o más sí.
+- [ ] Edita un producto y baja el precio por debajo del costo: no deja guardar. En una compra, «Vender a» por debajo del costo tampoco.
+- [ ] Inventarios → Unidades con serial → «Inventariar»: pistolea los equipos. Sube «Pistoleadas», baja «Faltan» y abajo queda el producto y el IMEI de cada uno que falta.
+- [ ] Pistolea uno ya vendido o de otra sede: dice qué pasó con él. Lo prestado sale en «Están afuera, no las busques».
+- [ ] Recarga la página: lo pistoleado sigue. «Empezar de nuevo» lo borra; las existencias no cambian.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:
