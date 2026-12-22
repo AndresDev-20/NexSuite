@@ -56,6 +56,16 @@ const Kpi = ({ label, value, detail, tone, index }) => (
   </div>
 );
 
+/** Fase 93: qué turnos suma el efectivo entregado y qué falta por contar o por recibir. */
+const handoverDetail = ({ counted, toCount, toReceive }) =>
+  [
+    counted > 0 && `${counted} ${counted === 1 ? "turno contado" : "turnos contados"}`,
+    toCount > 0 && `${toCount === 1 ? "falta" : "faltan"} ${toCount} por contar`,
+    toReceive > 0 && `${toReceive} por recibir`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 const Section = ({ title, subtitle, index = 0, children }) => (
   <section className="list-page__card reports-section" style={{ "--i": index }}>
     <header className="reports-section__head">
@@ -388,12 +398,15 @@ const ReportsPage = () => {
     const profitDetail = deductions.length
       ? `Ventas ${formatCurrency(totals.profit)} − ${deductions.join(" − ")}`
       : marginOf(totals.finalProfit, totals.net) || "Sin ventas";
+    // Fase 93: el efectivo entregado sale cuando hubo turnos en el periodo
+    const cash = report.cash?.sessions > 0 ? report.cash : null;
+    const kpiCount = (costs ? 4 : 3) + (cash ? 1 : 0) + (totals.surcharge > 0 ? 1 : 0);
     const products = showAllProducts ? report.products : report.products.slice(0, PRODUCTS_SHOWN);
 
     return (
       <div className={`reports ${loading ? "reports--loading" : ""}`.trim()} aria-busy={loading} key={animKey}>
-        {/* Fase 48: sin «Ver ganancias» quedan 3 cifras; la rejilla se acomoda sin hueco */}
-        <div className={`reports-kpis ${costs ? "" : "reports-kpis--three"}`.trim()}>
+        {/* De 3 a 6 cifras según los permisos y el periodo; la rejilla se acomoda */}
+        <div className={`reports-kpis ${kpiCount === 4 ? "" : "reports-kpis--three"}`.trim()}>
           {/* Pedido del 2026-11-24: el número grande es lo que quedó (neto de devoluciones); lo bruto va debajo */}
           <Kpi
             index={0}
@@ -408,8 +421,11 @@ const ReportsPage = () => {
           {costs && <Kpi index={1} label="Ganancia" value={totals.finalProfit} detail={profitDetail} tone="ok" />}
           <Kpi index={2} label="Fiado" value={totals.credit} detail="Queda en la cartera" tone={totals.credit > 0 ? "warning" : undefined} />
           <Kpi index={3} label="Descuentos" value={totals.discount} detail={`Sobre ${formatCurrency(totals.subtotal)} de lista`} />
+          {cash && (
+            <Kpi index={4} label="Efectivo entregado" value={cash.handover} detail={handoverDetail(cash)} tone={cash.toCount > 0 ? "warning" : undefined} />
+          )}
           {totals.surcharge > 0 && (
-            <Kpi index={4} label="Recargo de financieras" value={totals.surcharge} detail="Lo que pagan de más las financieras: no entra a la caja ni es ganancia" />
+            <Kpi index={5} label="Recargo de financieras" value={totals.surcharge} detail="Lo que pagan de más las financieras: no entra a la caja ni es ganancia" />
           )}
         </div>
         {costs && (

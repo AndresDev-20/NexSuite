@@ -1597,6 +1597,12 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Ábrela y déjala así: al otro día, a la hora de abrir, ese turno sale «Por contar» y «De otro día», y la caja abrió sola con su base.
 - [ ] En la auditoría, «Dejó de vender en el turno» dice «Quedó abierto de otro día».
 
+### 14.112 Efectivo entregado en Reportes de ventas (Fase 93, sin verificar por ti)
+
+- [ ] En Ventas → Reportes, elige una sucursal y un día con la caja contada: sale «Efectivo entregado» con el mismo valor de «ENTREGAS» en la «Tirilla del día».
+- [ ] Un día con un turno sin contar dice «falta 1 por contar».
+- [ ] Al filtrar por un vendedor, la tarjeta no sale.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

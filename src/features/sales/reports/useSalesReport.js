@@ -109,6 +109,10 @@ const normalizeReturns = (data) => ({
   byMethod: (data?.byMethod ?? []).map((row) => ({ method: row.method, label: row.label, amount: toNumber(row.amount) })),
 });
 
+/** Efectivo entregado de los turnos (Fase 93); null sin «Ver turnos» o al filtrar por vendedor. */
+const normalizeCash = (data) =>
+  data ? { handover: toNumber(data.handover), sessions: data.sessions, counted: data.counted, toCount: data.toCount, toReceive: data.toReceive } : null;
+
 export const normalizeReport = (report) => ({
   from: report.from,
   to: report.to,
@@ -118,6 +122,7 @@ export const normalizeReport = (report) => ({
   warranties: normalizeWarranties(report.warranties),
   returns: normalizeReturns(report.returns),
   expenses: normalizeExpenses(report.expenses),
+  cash: normalizeCash(report.cash),
   byMethod: report.byMethod.map(normalizeMethod),
   // null cuando se filtra por sucursal (los abonos no son de una sucursal)
   receivablePayments: report.receivablePayments && {

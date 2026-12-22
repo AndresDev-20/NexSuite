@@ -42,8 +42,8 @@
   gap: 12px;
 }
 
-/* Sin «Ver ganancias» (Fase 48): 3 cifras. En celular la primera ocupa la fila; en escritorio, 3 columnas */
-.reports-kpis--three > :first-child {
+/* Con 3, 5 o 6 cifras: 3 columnas en escritorio. En celular, si son impares, la primera ocupa la fila */
+.reports-kpis--three > :first-child:nth-last-child(odd) {
   grid-column: 1 / -1;
 }
 
@@ -167,7 +167,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .reports-kpis--three > :first-child {
+  .reports-kpis--three > :first-child:nth-last-child(odd) {
     grid-column: auto;
   }
 }
