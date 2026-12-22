@@ -193,7 +193,7 @@ Primero hay que aplicar la migración `chatbot-training` en cada negocio.
 - [ ] (16.13) Pregúntale al asistente «¿tienen iPhone?»: *menciona los celulares iPhone que hay* (ej. el iPhone 14 256 GB), no solo accesorios.
 
 ### 9.5 Cierre automático de los chats (16.10)
-- [ ] (16.18) Cuando Mundo celumovil tenga su número real (321 255 4294): escríbele desde otro celular; *contesta con los productos de Mundo celumovil*. En Chats, responde como vendedor: *el mensaje le llega al cliente*.
+- [ ] (16.18) Mundo celumovil ya tiene su número real (321 255 4294): escríbele desde otro celular; *contesta con los productos de Mundo celumovil*. En Chats, responde como vendedor: *el mensaje le llega al cliente*.
 
 Primero hay que aplicar la migración `chat-auto-close` en cada negocio.
 
