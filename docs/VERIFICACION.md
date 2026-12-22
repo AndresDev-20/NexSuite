@@ -1603,6 +1603,13 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Un día con un turno sin contar dice «falta 1 por contar».
 - [ ] Al filtrar por un vendedor, la tarjeta no sale.
 
+### 14.113 Existencias por páginas (Fase 94, sin verificar por ti)
+
+- [ ] Inventarios → Existencias abre rápido y abajo dice «Página 1 de …»; «Siguiente» muestra otros productos.
+- [ ] Busca un producto que no esté en la primera página: aparece.
+- [ ] En la página 3, cambia el mínimo de un producto: guarda y sigues en la página 3.
+- [ ] En Unidades con serial, baja hasta el final apenas abra: no hay filas en blanco.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

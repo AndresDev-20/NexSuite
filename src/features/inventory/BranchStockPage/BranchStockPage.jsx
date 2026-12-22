@@ -4,6 +4,7 @@ import Button from "../../../components/ui/Button/Button";
 import SearchInput from "../../../components/forms/SearchInput/SearchInput";
 import ConfirmDialog from "../../../components/feadback/ConfirmDialog/ConfirmDialog";
 import StateMessage from "../../../components/feadback/StateMessage/StateMessage";
+import Pagination from "../../../components/tables/Pagination/Pagination";
 import useToast from "../../../components/feadback/Toast/useToast";
 import usePermissions from "../../../features/auth/usePermissions";
 import NoBranchesMessage from "../../../features/branches/NoBranchesMessage";
@@ -18,6 +19,8 @@ import normalizeText from "../../../utils/normalizeText";
 import "../../../styles/listPage.css";
 
 const SKELETON_ITEMS = 5;
+// Fase 94: con miles de registros, pintarlos todos de una vez trababa la pantalla
+const PAGE_SIZE = 50;
 
 const BranchStockPage = () => {
   const { stock, loading, error, getAllStock, adjustStock, setMinimum, deleteStock } = useBranchStock();
@@ -39,6 +42,7 @@ const BranchStockPage = () => {
 
   const [query, setQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState(""); // "" · "empty" (agotados) · "low" (bajo mínimo)
+  const [page, setPage] = useState({ key: "", number: 1 });
   const [adjusting, setAdjusting] = useState(null); // registro que se está ajustando
   const [editingMinimum, setEditingMinimum] = useState(null);
   const [deleting, setDeleting] = useState(null); // registro pendiente de confirmar
@@ -74,6 +78,19 @@ const BranchStockPage = () => {
       return !term || normalizeText(`${row.productName} ${row.branchName}`).includes(term);
     });
   }, [rows, query, levelFilter]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // La página vale para la búsqueda, el filtro y la sucursal con que se eligió; si cambian, es la 1
+  const listKey = JSON.stringify([query, levelFilter, activeBranchId]);
+  const currentPage = page.key === listKey ? Math.min(page.number, pages) : 1;
+  const pageRows = useMemo(
+    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage]
+  );
+  const changePage = (next) => {
+    setPage({ key: listKey, number: next });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const emptyCount = rows.filter((row) => row.quantity <= 0).length;
   const lowCount = rows.filter((row) => row.isLow).length;
@@ -158,16 +175,20 @@ const BranchStockPage = () => {
     }
 
     return (
-      <BranchStockTable
-        stock={filtered}
-        canAdjust={canAdjust}
-        canSetMinimum={canSetMinimum}
-        canDelete={canDelete}
-        onAdjust={setAdjusting}
-        onSetMinimum={setEditingMinimum}
-        onHistory={openHistory}
-        onDelete={setDeleting}
-      />
+      <>
+        <BranchStockTable
+          key={currentPage} // al cambiar de página, la lista vuelve arriba
+          stock={pageRows}
+          canAdjust={canAdjust}
+          canSetMinimum={canSetMinimum}
+          canDelete={canDelete}
+          onAdjust={setAdjusting}
+          onSetMinimum={setEditingMinimum}
+          onHistory={openHistory}
+          onDelete={setDeleting}
+        />
+        <Pagination page={currentPage} pages={pages} total={filtered.length} onChange={changePage} />
+      </>
     );
   };
 
