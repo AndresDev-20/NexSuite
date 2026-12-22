@@ -29,6 +29,7 @@ const normalizeItem = (item) => ({
   quantity: item.quantity,
   unitPrice: toNumber(item.unitprice),
   discount: toNumber(item.discount),
+  increase: toNumber(item.increase ?? 0),
   total: toNumber(item.total),
   // Ofertas (Fase 31): el regalo y lo que rebajó la oferta (va dentro de discount)
   gift: Boolean(item.isgift),
@@ -77,6 +78,8 @@ export const normalizeSale = (sale) => ({
     : null,
   subtotal: toNumber(sale.subtotal),
   discount: toNumber(sale.discount),
+  // Fase 90: aumento a la venta (ya va dentro del total y del total de cada línea)
+  increase: toNumber(sale.increase ?? 0),
   total: toNumber(sale.total),
   // Fase 54: recargo de las financieras (aparte del total)
   surcharge: toNumber(sale.surcharge ?? 0),

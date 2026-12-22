@@ -7,7 +7,7 @@ import StateMessage from "../../../components/feadback/StateMessage/StateMessage
 import useToast from "../../../components/feadback/Toast/useToast";
 import usePermissions from "../../../features/auth/usePermissions";
 import PermissionGroups from "../../../features/administration/roles/PermissionGroups";
-import { buildPermissionGroups, groupByModule } from "../../../features/administration/roles/groupPermissions";
+import { buildPermissionGroups, groupByModule, permissionsForRole } from "../../../features/administration/roles/groupPermissions";
 import useRolePermissions from "../../../features/administration/roles/useRolePermissions";
 import { useWarehouseEnabled } from "../../../features/inventory/warehouse/warehouseApi";
 import { useClaroEnabled } from "../../claro/module/claroModule";
@@ -50,8 +50,11 @@ const RolePermissionsPage = () => {
   const toast = useToast();
   const currentRoleId = getUser()?.role?.id;
   const { can, isSystem: isSystemUser, reload: reloadAccess } = usePermissions();
-  const { role, permissions, assigned, pending, loading, error, load, togglePermission } =
+  const { role, permissions: allPermissions, assigned, pending, loading, error, load, togglePermission } =
     useRolePermissions(roleId);
+
+  // «Anular ventas» es solo de los roles del sistema: a los demás no se les ofrece
+  const permissions = useMemo(() => permissionsForRole(allPermissions, Boolean(role?.systemKey)), [allPermissions, role?.systemKey]);
 
   const [query, setQuery] = useState("");
   const [moduleName, setModuleName] = useState(null);

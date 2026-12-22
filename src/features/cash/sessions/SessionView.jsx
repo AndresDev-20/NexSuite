@@ -2,6 +2,7 @@ import { formatDateTime } from "../../administration/audit/auditOptions";
 import { formatCurrency } from "../../../utils/money";
 // Nombres de todos los medios de una venta (incluye Sistecrédito, Addi y Alocrédito, Fase 34)
 import { getMethodLabel } from "../../sales/sales/useSales";
+import StaleShiftNotice from "./StaleShiftNotice";
 import "../cash.css";
 
 /** Sobrante (+), faltante (−) o "Cuadró". */
@@ -25,6 +26,8 @@ const SessionView = ({ session, actions }) => (
       {session.status === "por_contar" && <span className="cash-tag cash-tag--pending">Por contar</span>}
       {session.status === "abierta" && <span className="cash-tag cash-tag--open">Vendiendo</span>}
     </header>
+
+    <StaleShiftNotice session={session} />
 
     <div className="my-cash__cards">
       <div className="my-cash__card">

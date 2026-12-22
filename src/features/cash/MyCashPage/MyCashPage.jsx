@@ -12,6 +12,8 @@ import useActiveBranch from "../../../features/branches/useActiveBranch";
 import CashMovementModal from "../../../features/cash/sessions/CashMovementModal";
 import CloseSessionModal from "../../../features/cash/sessions/CloseSessionModal";
 import ResumeSalesDialog from "../../../features/cash/sessions/ResumeSalesDialog";
+import StaleShiftNotice, { isStaleShift } from "../sessions/StaleShiftNotice";
+import { formatDateTime } from "../../administration/audit/auditOptions";
 import { openedToday, useCashRegisters, useMyCash, useTodayCash } from "../../../features/cash/useCash";
 import usePermissions from "../../../features/auth/usePermissions";
 import { getUser } from "../../../utils/session";
@@ -22,6 +24,7 @@ import "../../../styles/listPage.css";
 import "../cash.css";
 import CashRegisterArt from "../CashRegisterArt";
 
+const nowInColombia = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit" }).format(new Date());
 const timeOf = (iso) => new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
 /** Abrir a mano (un día especial, o una caja que no abre sola): la caja y la base contada. */
@@ -45,6 +48,8 @@ const OpenSessionForm = ({ registers, onOpen }) => {
   // Fase 88: la Caja Claro de la sede se abre con esta caja (un solo cajón), con su propia base
   const chosenRegister = registers.find((item) => String(item.id) === watch("idregister"));
   const claroPair = chosenRegister?.claroPair ?? null;
+  // Fase 92: abierta después de su hora de cierre, el reloj no la detiene hoy
+  const afterClosing = Boolean(chosenRegister?.autoOpen && nowInColombia() >= chosenRegister.closeTime);
   const askClaro = Boolean(claroPair && !claroPair.open);
 
   const submit = handleSubmit(async (values) => {
@@ -110,6 +115,11 @@ const OpenSessionForm = ({ registers, onOpen }) => {
         )}
         {claroPair?.open && <p className="my-cash__since">La {claroPair.name} ya está abierta: queda en el mismo cajón que esta caja.</p>}
         <Field label="Notas" maxLength={255} placeholder="Opcional. Ej: abre el domingo por temporada" {...register("openingnotes")} />
+        {afterClosing && (
+          <p className="cash-drawer__note" role="note">
+            <strong>{chosenRegister.name} ya pasó su hora de cierre ({chosenRegister.closeTime}).</strong> Este turno no se detiene solo hoy: cuéntalo cuando terminen. Si se olvida, mañana al abrir la caja queda por contar.
+          </p>
+        )}
         <div>
           <Button type="submit" icon="wallet" disabled={busy}>
             {busy ? "Abriendo…" : "Abrir turno"}
@@ -135,11 +145,12 @@ const TodayCard = ({ session, index = 0, canCount, canMove, canResume, onCount, 
             {session.registerName} · {session.branchName}
           </p>
           <p className="my-cash__since">
-            {session.auto ? "Abrió sola" : `Turno de ${session.userName}`} a las {timeOf(session.openedAt)} con {formatCurrency(session.openingAmount)}
+            {session.auto ? "Abrió sola" : `Turno de ${session.userName}`} {openedToday(session) ? `a las ${timeOf(session.openedAt)}` : `el ${formatDateTime(session.openedAt)}`} con {formatCurrency(session.openingAmount)}
           </p>
         </div>
         <span className={`cash-tag ${selling ? "cash-tag--open" : "cash-tag--pending"}`}>{selling ? "Vendiendo" : "Por contar"}</span>
       </header>
+      <StaleShiftNotice session={session} />
       {/* Fase 88: un solo cajón con la Caja Claro de la sede; se cuentan juntas */}
       {session.claroDrawer && !session.claroDrawer.sharedWith && (
         <p className="today-cash__claro">
@@ -148,7 +159,7 @@ const TodayCard = ({ session, index = 0, canCount, canMove, canResume, onCount, 
         </p>
       )}
 
-      {selling ? (
+      {selling && isStaleShift(session) ? null : selling ? (
         <p className="today-cash__note">
           {/* Fase 37: un turno que volvió a vender ya no se detiene a su hora */}
           {session.salesResumedAt
@@ -157,7 +168,7 @@ const TodayCard = ({ session, index = 0, canCount, canMove, canResume, onCount, 
         </p>
       ) : (
         <p className="today-cash__note today-cash__note--pending">
-          Dejó de vender{session.salesClosedAt ? ` a las ${timeOf(session.salesClosedAt)}` : ""}; cuenta el efectivo: quedan{" "}
+          Dejó de vender{session.salesClosedAt ? (openedToday(session) ? ` a las ${timeOf(session.salesClosedAt)}` : ` el ${formatDateTime(session.salesClosedAt)}`) : ""}; cuenta el efectivo: quedan{" "}
           {formatCurrency(session.registerBase ?? session.openingAmount)} en la caja y el resto se le entrega al administrador.
         </p>
       )}

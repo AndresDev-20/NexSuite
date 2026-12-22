@@ -511,6 +511,7 @@ const FIELD_LABELS = {
   creditlimit: "Cupo de crédito",
   overLimit: "Pasó el cupo",
   discount: "Descuento",
+  increase: "Aumento",
   discountreason: "Motivo del descuento",
   surcharge: "Recargo",
   surchargepercent: "% de recargo",
@@ -542,6 +543,7 @@ const FIELD_LABELS = {
   handover: "Entregado",
   late: "Tarde",
   auto: "Automático",
+  leftOpen: "Quedó abierto de otro día",
   builtin: "Del sistema",
   code: "Código",
   kind: "Tipo",
@@ -578,7 +580,7 @@ export const getFieldLabel = (field) => FIELD_LABELS[field] ?? humanize(field);
 
 const MONEY_FIELDS = new Set([
   "cost_price", "sale_price", "price", "listprice", "amount", "value", "total", "paid", "paidamount", "owed", "balance",
-  "credit", "creditlimit", "discount", "surcharge", "cash", "inCash", "outOfCash", "refund", "cost", "unitcost",
+  "credit", "creditlimit", "discount", "increase", "surcharge", "cash", "inCash", "outOfCash", "refund", "cost", "unitcost",
   "unitprice", "openingamount", "openingbase", "expected", "counted", "difference", "handover", "applied",
 ]);
 // «counted»/«expected»/«difference» también se usan en la toma física como unidades: solo son dinero en la caja

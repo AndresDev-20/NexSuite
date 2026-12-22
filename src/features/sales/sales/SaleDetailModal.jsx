@@ -161,7 +161,7 @@ const SaleSheet = ({ saleId, getSale, voidSale, changeSeller, onSellerChanged, o
   if (loading) return <p className="sheet__loading">Cargando la venta…</p>;
   if (error) return <p className="sheet__error">{error}</p>;
 
-  // Anular: con el permiso, venta completada y su turno de caja abierto (el servidor lo vuelve a revisar)
+  // Anular: solo el Administrador y el Developer (Fase 91; los demás devuelven), venta completada y su turno de caja abierto (el servidor lo vuelve a revisar)
   // Con devoluciones ya no se anula (Fase 46)
   const canVoid = Boolean(voidSale) && can("sales.void") && !sale.isVoided && sale.sessionOpen !== false && sale.returnedTotal === 0;
   // Devolver (Fase 46): con «Hacer devoluciones», venta completada y algo por devolver (el servidor lo vuelve a revisar)
@@ -264,6 +264,12 @@ const SaleSheet = ({ saleId, getSale, voidSale, changeSeller, onSellerChanged, o
             <span className="sheet__kpi-label">Cobro de la tienda (va en el total)</span>
           </div>
         )}
+        {sale.increase > 0 && (
+          <div className="sheet__kpi">
+            <span className="sheet__kpi-value">+ {formatCurrency(sale.increase)}</span>
+            <span className="sheet__kpi-label">Aumento</span>
+          </div>
+        )}
         {sale.discount > 0 && (
           <div className="sheet__kpi">
             <span className="sheet__kpi-value">{formatCurrency(sale.discount)}</span>
@@ -296,6 +302,7 @@ const SaleSheet = ({ saleId, getSale, voidSale, changeSeller, onSellerChanged, o
                 <span className="sheet__row-meta">
                   {item.sku} · {item.quantity} × {formatCurrency(item.unitPrice)}
                   {!item.gift && item.discount - item.offerDiscount > 0 && ` − ${formatCurrency(item.discount - item.offerDiscount)}`}
+                  {item.increase > 0 && ` + ${formatCurrency(item.increase)}`}
                 </span>
                 {item.returnedQty > 0 && (
                   <span className="sheet__row-meta">

@@ -67,7 +67,7 @@ const normalizeTotals = (totals = {}) => ({
 });
 
 /** ¿El turno abrió hoy (hora de Colombia)? Solo esos vuelven a vender (Fase 37; el servidor también lo revisa). */
-const colombiaDay = (value) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(value));
+export const colombiaDay = (value) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(value));
 export const openedToday = (session) => Boolean(session?.openedAt) && colombiaDay(session.openedAt) === colombiaDay(new Date());
 
 export const normalizeSession = (session) => ({

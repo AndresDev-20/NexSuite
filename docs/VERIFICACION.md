@@ -1577,6 +1577,26 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] Pistolea uno ya vendido o de otra sede: dice qué pasó con él. Lo prestado sale en «Están afuera, no las busques».
 - [ ] Recarga la página: lo pistoleado sigue. «Empezar de nuevo» lo borra; las existencias no cambian.
 
+### 14.109 Aumento a la venta (Fase 90, sin verificar por ti)
+
+- [ ] Vender: agrega un producto de $20.000 y escribe 10.000 en «Aumento a la venta». El total queda en $30.000 y el pago se llena solo.
+- [ ] Cobra e imprime en tirilla y en carta: el producto sale a $30.000 y no dice «Aumento» en ninguna parte. Con descuento, el descuento sí sale.
+- [ ] Abre la venta en Ventas: ahí sí dice cuánto se aumentó.
+- [ ] Devuelve ese producto: se devuelven los $30.000 que pagó el cliente.
+- [ ] Con «Venta por Claro» el campo no sale, y un vendedor sin «Dar descuentos» no lo ve.
+
+### 14.110 Anular ventas solo para el Administrador (Fase 91, sin verificar por ti)
+
+- [ ] Con el Administrador, abre una venta de un turno abierto: salen «Devolver» y «Anular venta».
+- [ ] Con un Gerente de sucursal, la misma venta solo muestra «Devolver».
+- [ ] Administrativo → Roles → Permisos del Gerente: «Anular ventas» ya no aparece para activarlo.
+
+### 14.111 Ningún turno pasa al otro día (Fase 92, sin verificar por ti)
+
+- [ ] Después de la hora de cierre, en Mi caja de hoy, elige la caja para abrirla a mano: advierte que ese turno no se detiene solo hoy.
+- [ ] Ábrela y déjala así: al otro día, a la hora de abrir, ese turno sale «Por contar» y «De otro día», y la caja abrió sola con su base.
+- [ ] En la auditoría, «Dejó de vender en el turno» dice «Quedó abierto de otro día».
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

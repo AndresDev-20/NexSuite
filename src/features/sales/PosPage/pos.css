@@ -1253,6 +1253,46 @@
   border-radius: 14px;
 }
 
+/* Fase 90: descuento y aumento a la venta, uno al lado del otro (en el celular, uno debajo del otro) */
+.pos__adjust {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 10px;
+}
+
+.pos__adjust-field {
+  --adjust: var(--color-text-muted);
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.pos__adjust-field--down.is-on {
+  --adjust: var(--danger);
+}
+
+.pos__adjust-field--up.is-on {
+  --adjust: var(--success);
+}
+
+.pos__adjust-field.is-on {
+  border-color: var(--adjust);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--adjust) 12%, transparent);
+}
+
+.pos__adjust-field .field__prefix {
+  font-weight: 700;
+  color: var(--adjust);
+}
+
+.pos__adjust-field .field__input--with-prefix {
+  padding-left: 42px;
+}
+
 /* Total en tarjeta oscura */
 .pos__totals {
   position: relative;

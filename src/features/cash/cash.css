@@ -806,3 +806,53 @@
 .handover-card__amount--claro span {
   color: var(--red-700);
 }
+
+/* ---------- Turno de otro día (Fase 92) ---------- */
+.cash-tag--stale {
+  color: var(--red-700, #b91c1c);
+  background-color: color-mix(in srgb, var(--red-500) 12%, transparent);
+}
+
+.stale-shift {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  color: var(--color-text);
+  background-color: color-mix(in srgb, var(--warning, #f59e0b) 12%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--warning, #f59e0b) 45%, transparent);
+  border-radius: 12px;
+}
+
+.my-cash .stale-shift,
+.today-cash .stale-shift {
+  margin: 0;
+}
+
+.stale-shift__icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--warning, #f59e0b);
+}
+
+.stale-shift strong {
+  font-size: 0.92rem;
+}
+
+.stale-shift p {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.today-cash .my-cash__actions {
+  flex-wrap: wrap;
+}
+
+.today-cash .my-cash__actions > * {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}

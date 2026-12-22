@@ -10,6 +10,7 @@ import { RowAction, RowActions } from "../../../components/tables/RowActions/Row
 import NoBranchesMessage from "../../../features/branches/NoBranchesMessage";
 import useActiveBranch from "../../../features/branches/useActiveBranch";
 import { formatDateTime } from "../../../features/administration/audit/auditOptions";
+import StaleShiftNotice, { isStaleShift } from "../sessions/StaleShiftNotice";
 import SessionView from "../../../features/cash/sessions/SessionView";
 import ResumeSalesDialog from "../../../features/cash/sessions/ResumeSalesDialog";
 import PrintClosingButton from "../PrintClosingButton";
@@ -85,6 +86,7 @@ const columns = [
       return (
         <div className="cash-cell">
           <span className={`cash-tag ${tag.tone ? `cash-tag--${tag.tone}` : ""}`.trim()}>{tag.label}</span>
+          {isStaleShift(session) && <span className="cash-tag cash-tag--stale">De otro día</span>}
           {pendingHandover && <span className="cash-tag cash-tag--pending">Por recibir</span>}
           {session.receivedAt && <span className="cash-tag cash-tag--received">Recibido</span>}
         </div>
@@ -239,6 +241,10 @@ const SessionsPage = () => {
     }
     return (
       <>
+        {/* Fase 92: solo el que sigue vendiendo desde otro día; los «por contar» llevan su etiqueta en la lista */}
+        {items.filter((session) => session.status === "abierta").map((session) => (
+          <StaleShiftNotice key={session.id} session={session} />
+        ))}
         <DataTable
           caption="Turnos de caja"
           columns={columns}

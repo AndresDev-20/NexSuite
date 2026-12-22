@@ -35,8 +35,9 @@ export const PERMISSION_CATALOG = [
       },
       {
         code: "sales.void",
+        adminOnly: true, // solo roles del sistema (Fase 91): a los demás no se les muestra ni se les puede dar
         label: "Anular ventas",
-        description: "Anular con motivo una venta mal registrada mientras su turno de caja siga abierto: todo vuelve al inventario, la caja y la cartera.",
+        description: "Anular con motivo una venta mal registrada mientras su turno de caja siga abierto: todo vuelve al inventario, la caja y la cartera. Solo lo tiene el Administrador.",
       },
       {
         code: "sales.return",

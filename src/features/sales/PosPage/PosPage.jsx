@@ -123,6 +123,7 @@ const PosPage = () => {
   const [handoffNotes, setHandoffNotes] = useState([]);
   const handoffApplied = useRef(null);
   const [discount, setDiscount] = useState("");
+  const [increase, setIncrease] = useState(""); // Fase 90: aumento a toda la venta
   const [payments, setPayments] = useState([emptyPayment()]);
   const [multiPercent, setMultiPercent] = useState(""); // Fase 87.6: % de la venta con varias financieras ("" = sale solo)
   const [notes, setNotes] = useState("");
@@ -329,11 +330,12 @@ const PosPage = () => {
       setClaroSoon(Date.now());
       return;
     }
-    setParked({ lines, claroLines, customerId, discount, payments, notes, plan, down, giftChoices, saleKey });
+    setParked({ lines, claroLines, customerId, discount, increase, payments, notes, plan, down, giftChoices, saleKey });
     setLines(parked?.lines ?? []);
     setClaroLines(parked?.claroLines ?? []);
     setCustomerId(parked?.customerId || customerId);
     setDiscount(parked?.discount ?? "");
+    setIncrease(parked?.increase ?? "");
     setPayments(parked?.payments ?? [emptyPayment()]);
     setNotes(parked?.notes ?? "");
     setPlan(parked?.plan ?? emptyPlan());
@@ -420,7 +422,10 @@ const PosPage = () => {
   const lineDiscounts = lines.reduce((sum, line) => sum + Math.min(cents(line.discount), lineGross(line)), 0) + courtesyValue;
   // Lo de Claro se suma aparte: no lleva descuentos ni ofertas
   const claroTotal = claroTotalCents(claroLines);
-  const total = Math.max(subtotal - lineDiscounts - offers.savings - cents(discount), 0) + claroTotal;
+  // Fase 90: el aumento sube el precio de los productos de la tienda (a lo de Claro no se le aplica)
+  const priced = lines.some((line) => lineNet(line) > 0);
+  const increaseTotal = canDiscount && priced ? cents(increase) : 0;
+  const total = Math.max(subtotal - lineDiscounts - offers.savings - cents(discount), 0) + increaseTotal + claroTotal;
   const cartEmpty = lines.length === 0 && claroLines.length === 0;
   // Con un solo pago, su valor es el total (se calcula al mostrar, no se guarda aparte); si es fiado,
   // la cuota inicial va primero y lo fiado es el resto
@@ -532,6 +537,7 @@ const PosPage = () => {
     setClaroLines([]);
     setCustomerId("");
     setDiscount("");
+    setIncrease("");
     setPayments([emptyPayment()]);
     setMultiPercent("");
     setNotes("");
@@ -577,6 +583,7 @@ const PosPage = () => {
           ...gifts.items,
         ],
         ...(canDiscount && cents(discount) > 0 && { discount: Number(discount) }),
+        ...(increaseTotal > 0 && { increase: pesos(increaseTotal) }),
         ...(claroLines.length > 0 && { claroItems: claroPayload(claroLines) }),
         payments: effectivePayments
           .filter((payment) => cents(payment.amount) > 0)
@@ -1101,17 +1108,38 @@ const PosPage = () => {
                 }}
               />
             </div>
+            {/* Fase 90: el aumento al lado del descuento; lo de Claro no lleva aumento */}
             {canDiscount && (
-              <Field
-                label="Descuento a la venta ($)"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={12}
-                placeholder="0"
-                onInput={sanitizeDecimal}
-                value={discount}
-                onChange={(event) => setDiscount(event.target.value)}
-              />
+              <div className="pos__adjust">
+                <Field
+                  className={`pos__adjust-field pos__adjust-field--down ${cents(discount) > 0 ? "is-on" : ""}`.trim()}
+                  label="Descuento a la venta"
+                  prefix="−$"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={12}
+                  placeholder="0"
+                  hint="Le baja al total"
+                  onInput={sanitizeDecimal}
+                  value={discount}
+                  onChange={(event) => setDiscount(event.target.value)}
+                />
+                {!claroMode && (
+                  <Field
+                    className={`pos__adjust-field pos__adjust-field--up ${cents(increase) > 0 ? "is-on" : ""}`.trim()}
+                    label="Aumento a la venta"
+                    prefix="+$"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={12}
+                    placeholder="0"
+                    hint="Le sube al total"
+                    onInput={sanitizeDecimal}
+                    value={increase}
+                    onChange={(event) => setIncrease(event.target.value)}
+                  />
+                )}
+              </div>
             )}
           </div>
 
@@ -1136,6 +1164,12 @@ const PosPage = () => {
               <div>
                 <dt>Descuentos</dt>
                 <dd>− {formatCurrency(pesos(lineDiscounts - courtesyValue + cents(discount)))}</dd>
+              </div>
+            )}
+            {increaseTotal > 0 && (
+              <div>
+                <dt>Aumento</dt>
+                <dd key={increaseTotal}>+ {formatCurrency(pesos(increaseTotal))}</dd>
               </div>
             )}
             {storeFee > 0 && (

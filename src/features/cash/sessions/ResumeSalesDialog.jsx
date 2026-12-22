@@ -16,7 +16,7 @@ const ResumeSalesDialog = ({ session, onConfirm, onClose }) => (
         </>
       )
     }
-    detail="Es el mismo turno: lo vendido sigue ahí y al contarlo entra todo. Ya no se detiene sola a su hora: cuando terminen, se cuenta con «Contar y cerrar ya»."
+    detail="Es el mismo turno: lo vendido sigue ahí y al contarlo entra todo. Ya no se detiene sola a su hora: cuando terminen, se cuenta con «Contar y cerrar ya». Si se olvida, mañana al abrir la caja queda por contar."
     confirmLabel="Volver a vender"
     confirmIcon="refresh"
     confirmVariant="primary"

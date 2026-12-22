@@ -1,6 +1,12 @@
 import normalizeText from "../../../utils/normalizeText";
 import { PERMISSION_CATALOG } from "./permissionCatalog";
 
+const ADMIN_ONLY = new Set(PERMISSION_CATALOG.flatMap((group) => group.permissions.filter((item) => item.adminOnly).map((item) => item.code)));
+
+/** Los permisos que se le pueden dar a un rol: a uno que no es del sistema no se le ofrecen los que son solo del Administrador. */
+export const permissionsForRole = (dbPermissions, isSystemRole) =>
+  isSystemRole ? dbPermissions : dbPermissions.filter((permission) => !ADMIN_ONLY.has(permission.code));
+
 const OTHERS_TITLE = "Otros permisos";
 
 /** «Ventas · Cartera» → módulo «Ventas», sección «Cartera»; «Caja» → módulo «Caja», sin sección. */
@@ -47,7 +53,7 @@ export const buildPermissionGroups = (dbPermissions, query = "", hiddenFeatures 
       const id = idByCode.get(permission.code);
 
       if (id === undefined) {
-        missing.push(permission.code);
+        if (!permission.adminOnly) missing.push(permission.code);
         return;
       }
 
