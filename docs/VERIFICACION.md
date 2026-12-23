@@ -1611,6 +1611,12 @@ Para dejarle a cada persona solo su sucursal: cuando el producto no está en la 
 - [ ] En la página 3, cambia el mínimo de un producto: guarda y sigues en la página 3.
 - [ ] En Unidades con serial, baja hasta el final apenas abra: no hay filas en blanco.
 
+### 14.114 Falta por cobrar en el reporte y en Inicio (Fase 95, sin verificar por ti)
+
+- [ ] Ventas → Reportes, un periodo con ventas fiadas: la tarjeta dice «Falta por cobrar», cuánto se fió y cuánto se ha descontado.
+- [ ] Registra un abono en Cartera a una de esas ventas: al volver al reporte, la tarjeta bajó ese valor.
+- [ ] En Inicio, debajo de «Ventas registradas», sale el mismo valor para el mismo periodo.
+
 ## 15. Producción (cuando montes el VPS)
 
 Sigue `docs/DESPLIEGUE.md` y su **lista final** (sección 19), una vez por empresa. Además:

@@ -46,6 +46,8 @@ const normalizeFigures = (row) => ({
   discount: toNumber(row.discount),
   total: toNumber(row.total),
   credit: toNumber(row.credit),
+  // Fase 95: lo que falta hoy por cobrar de esas ventas fiadas
+  creditOwed: toNumber(row.creditOwed ?? row.credit),
   // Fase 54: recargo de las financieras (aparte de lo vendido)
   surcharge: toNumber(row.surcharge ?? 0),
   cost: row.cost === undefined ? null : toNumber(row.cost),

@@ -66,6 +66,13 @@ const handoverDetail = ({ counted, toCount, toReceive }) =>
     .filter(Boolean)
     .join(" · ");
 
+/** Fase 95: lo que se fió en esas fechas y cuánto ya se descontó (abonos y devoluciones). */
+const creditDetail = ({ credit, creditOwed }) => {
+  const settled = credit - creditOwed;
+  const status = creditOwed <= 0 ? "ya no deben nada" : settled > 0 ? `ya se descontaron ${formatCurrency(settled)}` : "sin abonos todavía";
+  return `Se fió ${formatCurrency(credit)} en estas fechas · ${status}`;
+};
+
 const Section = ({ title, subtitle, index = 0, children }) => (
   <section className="list-page__card reports-section" style={{ "--i": index }}>
     <header className="reports-section__head">
@@ -265,7 +272,7 @@ const MoneyIn = ({ report, branchFiltered, onOpen }) => {
       {credit && (
         <p className="reports-note">
           Además se fiaron <strong>{formatCurrency(credit.amount)}</strong> ({credit.count} {credit.count === 1 ? "venta" : "ventas"}): no es dinero
-          recibido, queda en la cartera.
+          recibido. Lo que falta por cobrar está en Cartera.
         </p>
       )}
       {branchFiltered && <p className="reports-note">Los abonos de cartera no son de una sucursal: para verlos, elige «Todas mis sucursales».</p>}
@@ -419,7 +426,13 @@ const ReportsPage = () => {
             }
           />
           {costs && <Kpi index={1} label="Ganancia" value={totals.finalProfit} detail={profitDetail} tone="ok" />}
-          <Kpi index={2} label="Fiado" value={totals.credit} detail="Queda en la cartera" tone={totals.credit > 0 ? "warning" : undefined} />
+          <Kpi
+            index={2}
+            label={totals.credit > 0 ? "Falta por cobrar" : "Fiado"}
+            value={totals.creditOwed}
+            detail={totals.credit > 0 ? creditDetail(totals) : "Sin ventas fiadas"}
+            tone={totals.creditOwed > 0 ? "warning" : undefined}
+          />
           <Kpi index={3} label="Descuentos" value={totals.discount} detail={`Sobre ${formatCurrency(totals.subtotal)} de lista`} />
           {cash && (
             <Kpi index={4} label="Efectivo entregado" value={cash.handover} detail={handoverDetail(cash)} tone={cash.toCount > 0 ? "warning" : undefined} />

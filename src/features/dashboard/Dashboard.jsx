@@ -671,7 +671,8 @@ function Dashboard() {
         icon: "invoice",
         label: "Ventas registradas",
         value: sold.report.totals.count,
-        hint: `${formatCurrency(sold.report.totals.credit)} fiado`,
+        // Fase 95: lo que falta hoy de lo fiado (antes decía todo lo fiado y no bajaba con los abonos)
+        hint: sold.report.totals.credit > 0 ? `Falta por cobrar ${formatCurrency(sold.report.totals.creditOwed)} de ${formatCurrency(sold.report.totals.credit)} fiado` : "Sin ventas fiadas",
         trend: sold.trends?.count ?? null,
         spark: sold.buckets.map((bucket) => bucket.count),
         to: reportLink,
